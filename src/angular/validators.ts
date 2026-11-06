@@ -1,5 +1,5 @@
 import { validateField } from '../core/form';
-import type { ValidateFieldContext } from '../core/form';
+import type { CardFieldName, ValidateFieldContext } from '../core/form';
 import { validateExpiry } from '../core/domain/validation';
 import { AbstractControl, ValidationErrors, ValidatorFn } from '@angular/forms';
 
@@ -10,10 +10,12 @@ import { AbstractControl, ValidationErrors, ValidatorFn } from '@angular/forms';
  * the raw value must never be echoed into `control.errors`, as consumers
  * commonly serialize it into logging/analytics. The core `errorCode` is
  * added alongside the legacy key so integrators can branch on one stable
- * identifier across all bindings.
+ * identifier across all bindings. `field` is typed as `CardFieldName` so a
+ * mistyped name is a compile error rather than a silently always-passing
+ * validator (core falls back to "non-empty passes" for unknown fields).
  */
 function coreFieldValidator(
-  field: string,
+  field: CardFieldName,
   legacyErrorKey: string,
   context?: (control: AbstractControl) => ValidateFieldContext,
 ): ValidatorFn {

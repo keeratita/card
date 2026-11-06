@@ -7,10 +7,9 @@ import {
   enforceHttps,
   fetchJsonWithTimeout,
   normalizeNetworkError,
-  normalizeText,
-  toFourDigitYear,
 } from './base';
-import { cleanDigits } from '../formatters/card-formatter';
+import { normalizeText } from '../security';
+import { cleanDigits, toFourDigitYear } from '../formatters/card-formatter';
 import { validateCardFieldsStrict } from './validate-card';
 import {
   MAX_CARD_NUMBER_LENGTH,

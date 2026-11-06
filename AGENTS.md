@@ -23,7 +23,7 @@ src/
     security.ts       # sanitizeInput, escapeHtml — applied to all user input before rendering
     domain/           # card.ts, brand.ts, token.ts, validation.ts, optional-fields.ts, card-brand-logos.ts
     form/             # Framework-agnostic form state machine: validateField, buildCard, masking, caret, success summary
-    form/combobox.ts  # Shared combobox core (comboboxReduce, comboboxFilter, computeDropdownPlacement) used by all 3 bindings
+    form/combobox.ts  # Shared combobox core (comboboxReduce, comboboxFilter, comboboxKeyCommand, isComboboxKeyHandled, computeDropdownPlacement) used by all 3 bindings; the key-command pair is also public on the `.` entry for custom bindings
     formatters/       # card-formatter.ts: formatCardNumber, formatExpiry, formatCvc, cleanDigits
     adapters/         # base.ts (errors), stripe.ts, omise.ts, validate-card.ts
   vanilla/            # Vanilla JS: CardForm (inline), CardModal (popover checkout), autocomplete dropdowns, styles.scss
@@ -119,7 +119,8 @@ finding is dev/release tooling. Current state — read this before "cleaning up"
   `basic-ftp ^5.x`, a line with no patched release; 6.2.1+ fixes the quadratic-time directory-listing
   parser (GHSA-c475-qrg2-pj4r). `get-uri` only uses basic-ftp for `ftp:` fetches, and basic-ftp v6's sole
   breaking change (separate transfer hosts now off by default) does not apply there.
-- **`release-it` v21 + `@release-it/bumper` v8.** v21 pins patched `undici` (7.29.1); v8 of bumper is the
+- **`release-it` v21 + `@release-it/bumper` v8.** v21 pins a patched `undici`
+  (currently 7.30.1 — it tracks release-it's own pin); v8 of bumper is the
   release-it-21-compatible peer. Bumper 8 still honours the `text/typescript` bump of `PACKAGE_VERSION`.
 - **TypeScript stays on 6.x.** `@angular/compiler-cli` v22 peers `typescript >=6.0 <6.1`, so TypeScript 7
   is not installable against the Angular toolchain the build runs on (`ngc -p tsconfig.ngc.partial.json`).

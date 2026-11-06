@@ -1,6 +1,3 @@
-import { sanitizeInput } from '../security';
-import { cleanDigits } from '../formatters/card-formatter';
-
 const HTTPS_ERROR_MESSAGE =
   'SECURITY: Payment operations require HTTPS. Please access the site over a secure connection.';
 
@@ -26,31 +23,6 @@ export function toFormUrlEncoded(
         `${encodeURIComponent(key)}=${encodeURIComponent(String(value))}`,
     )
     .join('&');
-}
-
-/**
- * Normalizes a free-text card field for a vault request: strips control
- * characters, trims, optionally transforms (case folding), then clamps to the
- * gateway-allowed length. Shared by all adapters so neither can drift on how
- * far user input is sanitized before it leaves the browser.
- */
-export function normalizeText(
-  value: string,
-  maxLength: number,
-  transform: (value: string) => string = (v) => v,
-): string {
-  return transform(sanitizeInput(value).trim()).slice(0, maxLength);
-}
-
-/**
- * Expands a 2-digit expiry year to 4 digits (`28` → `2028`), leaving a
- * 4-digit year untouched. Both vault APIs expect `YYYY`. Extra digits are
- * clamped to 4 — the same bound `validateExpiry` checked before the payload
- * was built.
- */
-export function toFourDigitYear(expYear: string): string {
-  const clean = cleanDigits(expYear).slice(0, 4);
-  return clean.length === 2 ? `20${clean}` : clean;
 }
 
 export const DEFAULT_TIMEOUT_MS = 30_000;

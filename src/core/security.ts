@@ -7,6 +7,20 @@ export function sanitizeInput(value: string): string {
 }
 
 /**
+ * Normalizes a free-text field for a vault request: strips control
+ * characters, trims, optionally transforms (case folding), then clamps to the
+ * gateway-allowed length. Shared by all adapters so neither can drift on how
+ * far user input is sanitized before it leaves the browser.
+ */
+export function normalizeText(
+  value: string,
+  maxLength: number,
+  transform: (value: string) => string = (v) => v,
+): string {
+  return transform(sanitizeInput(value).trim()).slice(0, maxLength);
+}
+
+/**
  * Escape HTML special characters to prevent XSS attacks.
  * Strips null bytes first, then escapes: & < > " '
  */

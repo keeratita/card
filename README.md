@@ -22,7 +22,7 @@ No SDK scripts or CDN tags. The library posts straight to the vault REST APIs, s
 npm install @keeratita/card
 ```
 
-Install `react`/`react-dom` separately if you use the React entry, and `@angular/core`/`@angular/forms` for the Angular entry — all four are optional peer dependencies.
+Install `react`/`react-dom` separately if you use the React entry — **React 18 or 19 is required** (the entry uses `useId`; the last line supporting React 16.8/17 is `v3.0.x`). Install `@angular/core`/`@angular/forms` for the Angular entry — all four are optional peer dependencies.
 
 ## Stylesheet
 

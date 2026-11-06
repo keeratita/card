@@ -285,6 +285,7 @@ let nextInstanceId = 0;
                 #searchInput
                 type="text"
                 class="country-select-search-input"
+                [id]="searchId"
                 role="combobox"
                 [placeholder]="searchPlaceholder"
                 [attr.aria-label]="searchPlaceholder"
@@ -386,6 +387,8 @@ export class CountrySelectComponent {
   readonly listId = `${this.uid}-list`;
   /** Stable trigger id, referenced by the label's `for`. */
   readonly triggerId = `${this.uid}-trigger`;
+  /** Stable search-input id, used as the focus fallback (see `open`). */
+  readonly searchId = `${this.uid}-search`;
   /** Stable label id, referenced by the trigger's `aria-labelledby`. */
   readonly labelId = `${this.uid}-label`;
 
@@ -488,9 +491,14 @@ export class CountrySelectComponent {
     // Focus the search input once the open state has rendered. A
     // `setTimeout(0)` raced change detection and could fire before the
     // input existed; `afterNextRender` runs right after the commit that
-    // creates it.
+    // creates it. Mirror `focusTrigger`: the JIT test harness never
+    // resolves signal queries, so fall back to the stable id there.
     afterNextRender(
-      () => this.searchInputRef()?.nativeElement?.focus(),
+      () =>
+        (
+          this.searchInputRef()?.nativeElement ??
+          this.hostElement.nativeElement.querySelector(`#${this.searchId}`)
+        )?.focus(),
       { injector: this.injector },
     );
   }

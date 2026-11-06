@@ -32,6 +32,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Breaking (requires a major release): React 18 is now the minimum.** The
+  React entry's `peerDependencies` narrowed from `^16.8.0 || ^17.0.0 ||
+  ^18.0.0 || ^19.0.0` to `^18.0.0 || ^19.0.0`, and `CountryAutocomplete` now
+  calls `useId()` (React 18+) unconditionally — React 16.8/17 consumers
+  installed through non-blocking package managers would otherwise crash at
+  render on a semver-allowed patch/minor. Release the next version as
+  **4.0.0** and link `docs/react-usage.md` → Quick Start for the migration
+  note; apps that cannot move off 16/17 stay on `v3.0.x`.
+- **React `useCardForm` failure copy changed** (de-duplicated with the
+  vanilla/Angular bindings, which already shipped these strings): the
+  client-side validation failure `paymentError` / `onError` message is now
+  `"Please correct the invalid fields above."` (was `"Please correct the
+  invalid fields."`) and the generic tokenize-failure fallback is now
+  `"Payment processing failed. Please try again."` (was `"Payment processing
+  failed."`). Consumers that match these strings (tests, analytics alert
+  filters) should update their matchers; error `name`/shape are unchanged.
 - `addressLine2` is now consistently optional across all bindings: an empty
   value no longer fails `validateField` (was already optional in Angular), and
   the vanilla form no longer marks it `required`.

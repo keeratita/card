@@ -69,6 +69,22 @@ describe('Angular Components - CountrySelectComponent', () => {
       expect(list).not.toBeNull();
     });
 
+    it('should focus the search input when the dropdown opens', async () => {
+      createComponent();
+      openDropdown();
+      await fixture.whenStable();
+      fixture.detectChanges();
+
+      const search = fixture.nativeElement.querySelector(
+        '.country-select-search-input',
+      ) as HTMLInputElement;
+      expect(search).not.toBeNull();
+      // AOT takes the `viewChild` branch; the stable id is the fallback the
+      // JIT harness (where signal queries never resolve) actually exercises.
+      expect(search.id).toBe(fixture.componentInstance.searchId);
+      expect(document.activeElement).toBe(search);
+    });
+
     it('should close the dropdown when clicking outside the component', () => {
       createComponent();
       openDropdown();

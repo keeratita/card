@@ -336,7 +336,7 @@ describe('Vanilla CardForm', () => {
       });
       
       const postalCodeInput = document.querySelector('.card-postalCode-input');
-      expect(postalCodeInput).toBeDefined();
+      expect(postalCodeInput).not.toBeNull();
     });
 
     it('should render billing address fields with billing preset', () => {
@@ -345,11 +345,42 @@ describe('Vanilla CardForm', () => {
         preset: 'billing'
       });
       
-      expect(document.querySelector('.card-addressLine1-input')).toBeDefined();
-      expect(document.querySelector('.card-city-input')).toBeDefined();
-      expect(document.querySelector('.card-state-input')).toBeDefined();
-      expect(document.querySelector('.card-postalCode-input')).toBeDefined();
-      expect(document.querySelector('.card-country-input')).toBeDefined();
+      // querySelector returns null (never undefined), so toBeDefined()
+      // proves nothing — assert the elements actually exist. The country row
+      // renders a hidden value input (`.country-value-input`), not a
+      // `.card-country-input`.
+      expect(document.querySelector('.card-addressLine1-input')).not.toBeNull();
+      expect(document.querySelector('.card-city-input')).not.toBeNull();
+      expect(document.querySelector('.card-state-input')).not.toBeNull();
+      expect(document.querySelector('.card-postalCode-input')).not.toBeNull();
+      expect(document.querySelector('.country-value-input')).not.toBeNull();
+    });
+
+    it('validates the country field when the visible autocomplete input blurs', () => {
+      new CardForm('#card-form-container', {
+        adapter: mockAdapter,
+        fields: ['country'],
+      });
+
+      const hidden = document.querySelector(
+        '.country-value-input',
+      ) as HTMLInputElement;
+      const visible = document.querySelector(
+        '.country-autocomplete-container .autocomplete-input',
+      ) as HTMLInputElement;
+      expect(hidden).not.toBeNull();
+      expect(visible).not.toBeNull();
+
+      // One character is not a valid ISO code; blur must surface the error
+      // even though the hidden input never receives focus itself.
+      hidden.value = 'X';
+      visible.dispatchEvent(new Event('blur'));
+
+      expect(document.querySelector('#card-country-error')?.textContent).toBeTruthy();
+      expect(
+        hidden.closest('.ios-input-row')?.classList.contains('invalid'),
+      ).toBe(true);
+      expect(visible.getAttribute('aria-invalid')).toBe('true');
     });
 
     it('should render contact fields with contact preset', () => {

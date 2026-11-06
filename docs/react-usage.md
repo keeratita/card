@@ -18,6 +18,10 @@ This document provides comprehensive guidance on integrating the `@keeratita/car
 
 ## Quick Start
 
+**Prerequisites:** React 18 or 19. The React entry builds on `useId`, which
+does not exist in React 16.8/17; apps on those versions must stay on
+`@keeratita/card` v3.0.x or pin `--legacy-peer-deps` at their own risk.
+
 The fastest way to get started is to use the provided utility functions directly in your React components:
 
 ```tsx

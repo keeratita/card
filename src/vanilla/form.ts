@@ -21,21 +21,21 @@ import {
   restoreCaret,
   buildSuccessSummary,
 } from '../core/form';
-import type { CardFormValuesLike } from '../core/form';
+import type { CardFieldName, CardFormValuesLike } from '../core/form';
 import { isThenable } from '../core/form/is-thenable';
 import { escapeHtml } from './internal/security';
 import { MAX_EXPIRY_DISPLAY_LENGTH } from '../core/constants';
 import { CountryAutocomplete } from './components/country-autocomplete';
 
 /** Maps DOM field ids (`card-number`) to core `CardFieldName`s (`number`). */
-const CORE_FIELD_NAMES = new Map<string, string>([
+const CORE_FIELD_NAMES = new Map<string, CardFieldName>([
   ['card-number', 'number'],
   ['card-expiry', 'expiry'],
   ['card-cvc', 'cvc'],
   ['card-name', 'name'],
 ]);
 
-function toCoreFieldName(fieldId: string): string {
+function toCoreFieldName(fieldId: string): CardFieldName | string {
   return CORE_FIELD_NAMES.get(fieldId) ?? fieldId;
 }
 

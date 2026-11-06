@@ -6,6 +6,7 @@ import {
   formatPhone,
   isCardLengthValid,
   reformatExpiryDate,
+  toFourDigitYear,
   validateCardNumberLength,
 } from '../../src/core/formatters/card-formatter';
 
@@ -222,5 +223,37 @@ describe('all-brands length window', () => {
   it('truncates a CVC to the length its brand actually prints', () => {
     expect(formatCvc('1234', '378282246310005')).toBe('1234'); // amex keeps 4
     expect(formatCvc('1234', '4111111111111111')).toBe('123'); // visa keeps 3
+  });
+});
+
+describe('toFourDigitYear', () => {
+  // Single source for the 2-digit→20xx century rule shared by validateExpiry
+  // and both vault payload builders. A regression here sends a rejected year
+  // to Stripe and Omise simultaneously.
+  it('expands a 2-digit year', () => {
+    expect(toFourDigitYear('28')).toBe('2028');
+    expect(toFourDigitYear('00')).toBe('2000');
+  });
+
+  it('passes a 4-digit year through untouched', () => {
+    expect(toFourDigitYear('2028')).toBe('2028');
+  });
+
+  it('never double-prefixes the century', () => {
+    expect(toFourDigitYear('2028')).not.toBe('202028');
+  });
+
+  it('clamps extra digits to 4 before deciding', () => {
+    expect(toFourDigitYear('20288')).toBe('2028');
+  });
+
+  it('strips non-digits first', () => {
+    expect(toFourDigitYear('12/31')).toBe('1231');
+    expect(toFourDigitYear('2\u00078')).toBe('2028');
+  });
+
+  it('leaves shorter-than-2-digit remainders alone', () => {
+    expect(toFourDigitYear('8')).toBe('8');
+    expect(toFourDigitYear('')).toBe('');
   });
 });

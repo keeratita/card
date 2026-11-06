@@ -1,4 +1,5 @@
 import { detectCardBrand, getExpectedCvcLength } from './brand';
+import { toFourDigitYear } from '../formatters/card-formatter';
 import {
   MAX_CARD_NUMBER_LENGTH,
   MIN_CARD_NUMBER_LENGTH,
@@ -47,14 +48,17 @@ export function validateExpiry(expMonth: string, expYear: string): boolean {
   const month = Number.parseInt(monthStr, 10);
   if (Number.isNaN(month) || month < 1 || month > 12) return false;
 
-  let year = Number.parseInt(yearStr, 10);
-  if (Number.isNaN(year)) return false;
-
+  let year: number;
   if (yearStr.length === 2) {
-    year = 2000 + year;
-  } else if (yearStr.length !== 4) {
+    // Single source for the 2-digit→20xx century rule (adapters build their
+    // vault payloads with the same helper).
+    year = Number.parseInt(toFourDigitYear(yearStr), 10);
+  } else if (yearStr.length === 4) {
+    year = Number.parseInt(yearStr, 10);
+  } else {
     return false;
   }
+  if (Number.isNaN(year)) return false;
 
   if (year > 2100) return false;
 

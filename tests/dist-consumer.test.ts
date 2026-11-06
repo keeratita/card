@@ -147,6 +147,8 @@ describeBuilt('published artifacts', () => {
         'validateField',
         'filterCountries',
         'comboboxReduce',
+        'comboboxKeyCommand',
+        'isComboboxKeyHandled',
         'computeDropdownPlacement',
         'StripeAdapter',
         'OmiseAdapter',
@@ -166,6 +168,10 @@ describeBuilt('published artifacts', () => {
     });
     // Exact-code semantics reached the bundle.
     expect(core.filterCountries('t').some((c) => c.code === 'TD')).toBe(false);
+    // The shared combobox key map shipped with its focus contract intact.
+    expect(
+      core.comboboxKeyCommand('Escape', { isOpen: true }, 'search', {}),
+    ).toEqual({ type: 'close', restoreFocusToTrigger: true });
   });
 
   it('vanilla and react entries resolve and export their widgets', async () => {

@@ -122,7 +122,7 @@ describe('CountryAutocomplete Component', () => {
       fireEvent.click(input);
 
       const dropdown = document.querySelector('.country-autocomplete-dropdown');
-      expect(dropdown).toBeDefined();
+      expect(dropdown).not.toBeNull();
     });
 
     it('should show search input when dropdown opens', () => {
@@ -208,6 +208,8 @@ describe('CountryAutocomplete Component', () => {
       }
 
       expect(document.querySelector('.country-autocomplete-dropdown')).toBeNull();
+      // The key map's restoreFocusToTrigger must catch keyboard users.
+      expect(document.activeElement).toBe(input);
     });
   });
 
@@ -223,7 +225,7 @@ describe('CountryAutocomplete Component', () => {
 
       // Get the list before filtering to verify it exists
       const list = document.querySelector('.country-autocomplete-list');
-      expect(list).toBeDefined();
+      expect(list).not.toBeNull();
 
       // Type in search input
       if (list) {
@@ -931,7 +933,7 @@ describe('CountryAutocomplete Component', () => {
       fireEvent.click(input);
 
       const dropdown = document.querySelector('.country-autocomplete-dropdown');
-      expect(dropdown).toBeDefined();
+      expect(dropdown).not.toBeNull();
     });
 
     it('should display value without requiring onChange handler for basic rendering', () => {
@@ -1016,6 +1018,92 @@ describe('CountryAutocomplete Component', () => {
       expect(search.isConnected).toBe(false);
       other.remove();
       outside.remove();
+    });
+
+    it('moves focus into the search input when the dropdown opens', () => {
+      // The open effect schedules the focus on a frame; stub rAF into a
+      // queue so it can be flushed deterministically. Focus landing inside
+      // the popover also proves showPopover() ran: a closed popover is
+      // display:none and its descendants are unfocusable.
+      const frames: Array<FrameRequestCallback> = [];
+      const rafSpy = vi
+        .spyOn(window, 'requestAnimationFrame')
+        .mockImplementation((cb) => frames.push(cb));
+      const cancelSpy = vi
+        .spyOn(window, 'cancelAnimationFrame')
+        .mockImplementation(() => {});
+      const showSpy = vi.spyOn(HTMLElement.prototype, 'showPopover');
+      try {
+        const { container } = render(
+          <CountryAutocomplete value="" onChange={mockOnChange} />,
+        );
+        const trigger = container.querySelector(
+          '.country-autocomplete-input',
+        ) as HTMLInputElement;
+        fireEvent.click(trigger);
+        frames.forEach((cb) => cb(0));
+
+        const search = document.querySelector(
+          '.country-autocomplete-search',
+        ) as HTMLInputElement;
+        expect(search).not.toBeNull();
+        expect(document.activeElement).toBe(search);
+        expect(showSpy).toHaveBeenCalled();
+      } finally {
+        showSpy.mockRestore();
+        rafSpy.mockRestore();
+        cancelSpy.mockRestore();
+      }
+    });
+
+    it('restores focus to the trigger when ESC closes the list via the document fallback', () => {
+      const { container } = render(
+        <CountryAutocomplete value="" onChange={mockOnChange} />,
+      );
+      const trigger = container.querySelector(
+        '.country-autocomplete-input',
+      ) as HTMLInputElement;
+      fireEvent.click(trigger);
+      const search = document.querySelector(
+        '.country-autocomplete-search',
+      ) as HTMLInputElement;
+      search.focus();
+      expect(document.activeElement).toBe(search);
+
+      // The keydown targets the document directly: only the document-level
+      // fallback listener runs (the input's key map never sees it), so this
+      // is the path a highlighted row reached by Tab takes on Escape.
+      fireEvent.keyDown(document, { key: 'Escape' });
+
+      expect(
+        document.querySelector('.country-autocomplete-dropdown'),
+      ).toBeNull();
+      expect(document.activeElement).toBe(trigger);
+    });
+
+    it('syncs state when the UA light-dismisses the popover (toggle event)', () => {
+      const { container } = render(
+        <CountryAutocomplete value="" onChange={mockOnChange} />,
+      );
+      const trigger = container.querySelector(
+        '.country-autocomplete-input',
+      ) as HTMLInputElement;
+      fireEvent.click(trigger);
+
+      const popover = container.querySelector('[popover]') as HTMLElement;
+      expect(popover).not.toBeNull();
+
+      // jsdom has no ToggleEvent; mirror the polyfill's event shape.
+      // fireEvent (not raw dispatchEvent) so the resulting state update is
+      // flushed inside act().
+      const toggle = new Event('toggle');
+      Object.assign(toggle, { newState: 'closed' });
+      fireEvent(popover, toggle);
+
+      // React must learn the list is gone instead of rendering it open.
+      expect(
+        document.querySelector('.country-autocomplete-dropdown'),
+      ).toBeNull();
     });
   });
 });

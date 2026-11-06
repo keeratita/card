@@ -3,7 +3,6 @@ import { act, renderHook } from '@testing-library/react';
 import type { ChangeEvent, FocusEvent } from 'react';
 import { useCardForm, CardFormValues, UseCardFormParams } from '../../src/react/useCardForm';
 import type { PaymentGateway } from '../../src/core/domain/card';
-import { CARD_FORM_TEXT_EN } from '../../src/lang/en';
 
 /**
  * Returns a controllable promise so tests can step through the tokenize flow.
@@ -304,14 +303,16 @@ describe('React useCardForm Hook', () => {
       });
 
       expect(tokenize).not.toHaveBeenCalled();
-      // The copy comes from the shared lang table — all three bindings must
-      // announce the same client-side failure identically.
+      // Pin the shipped copy literally: all three bindings must announce the
+      // same client-side failure identically, and consumers match on these
+      // strings — a wrong lang key or renamed entry must fail here, not in
+      // someone's error dashboard.
       expect(result.current.paymentError).toBe(
-        CARD_FORM_TEXT_EN.validationError,
+        'Please correct the invalid fields above.',
       );
       // The documented onError contract covers client-side validation failures
       expect(onError).toHaveBeenCalledWith(
-        new Error(CARD_FORM_TEXT_EN.validationError),
+        new Error('Please correct the invalid fields above.'),
       );
     });
 
@@ -437,6 +438,33 @@ describe('React useCardForm Hook', () => {
         await result2.current.handleSubmit();
       });
       expect(tokenize2).toHaveBeenCalledTimes(1);
+    });
+
+    it('falls back to the shared failure copy when tokenize rejects with a non-Error', async () => {
+      // Adapters are free to reject with anything; the contract is that a
+      // non-Error rejection still yields the lang-table copy, not undefined.
+      const tokenize = vi.fn().mockRejectedValue('boom');
+      const adapter = createMockAdapter(tokenize as PaymentGateway['tokenize']);
+      const onError = vi.fn();
+      const { result } = renderHook(() => useCardForm({ adapter, onError }));
+
+      act(() => {
+        Object.entries(VALID_CARD_VALUES).forEach(([name, value]) => {
+          result.current.setFieldValue(name as keyof CardFormValues, value);
+        });
+      });
+
+      await act(async () => {
+        await result.current.handleSubmit();
+      });
+
+      expect(result.current.paymentError).toBe(
+        'Payment processing failed. Please try again.',
+      );
+      expect(onError).toHaveBeenCalledWith(
+        new Error('Payment processing failed. Please try again.'),
+      );
+      expect(result.current.isTokenizing).toBe(false);
     });
 
     it('should ignore re-entrant submits while a tokenize is in flight', async () => {

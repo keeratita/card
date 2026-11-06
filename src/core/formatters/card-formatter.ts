@@ -12,6 +12,18 @@ export function cleanDigits(value: string): string {
   return value.replace(/\D/g, '');
 }
 
+/**
+ * Expands a 2-digit expiry year to 4 digits (`28` → `2028`), leaving a
+ * 4-digit year untouched. Both vault APIs expect `YYYY`. Extra digits are
+ * clamped to 4 — the same bound `validateExpiry` checks before the payload
+ * is built. Single source for the century rule: `validateExpiry` derives its
+ * 2-digit case from this function.
+ */
+export function toFourDigitYear(expYear: string): string {
+  const clean = cleanDigits(expYear).slice(0, 4);
+  return clean.length === 2 ? `20${clean}` : clean;
+}
+
 export function formatCardNumber(value: string): string {
   const clean = cleanDigits(value);
   const brand = detectCardBrand(clean);

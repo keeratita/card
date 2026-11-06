@@ -417,4 +417,52 @@ describe('Angular Validators', () => {
       expect(result).toBeNull();
     });
   });
+
+  // The factory maps an unknown field name to core's "non-empty passes"
+  // fallback, so these two validators had no invalid-value coverage at all:
+  // a mistyped field or swapped legacy key would keep every test green while
+  // accepting garbage. Pin the exact invalid descriptor for each.
+  describe('factory invalid descriptors', () => {
+    it('rejects a whitespace-only cardholder name with legacy + core keys', () => {
+      const validator = cardholderNameValidator();
+      const control: MockAbstractControl = {
+        value: '   ',
+        root: null,
+        get: () => null,
+      };
+
+      expect(validator(control)).toEqual({
+        cardholderNameInvalid: true,
+        invalidName: true,
+      });
+    });
+
+    it('rejects a one-letter country code with legacy + core keys', () => {
+      const validator = countryValidator();
+      const control: MockAbstractControl = {
+        value: 'U',
+        root: null,
+        get: () => null,
+      };
+
+      expect(validator(control)).toEqual({
+        countryInvalid: true,
+        invalidCountry: true,
+      });
+    });
+
+    it('rejects a whitespace-only country code', () => {
+      const validator = countryValidator();
+      const control: MockAbstractControl = {
+        value: '   ',
+        root: null,
+        get: () => null,
+      };
+
+      expect(validator(control)).toEqual({
+        countryInvalid: true,
+        invalidCountry: true,
+      });
+    });
+  });
 });

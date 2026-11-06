@@ -8,6 +8,10 @@ import '@angular/compiler';
 // this polyfill its dropdown can never "open" in tests and focus never lands
 // inside it. Emulate just the API surface the component relies on: opening
 // restores visibility and a `toggle` event fires, mirroring the browser.
+// Note: the polyfill is feature-detected at load time. If a future jsdom
+// ships the native Popover API these tests run against the real (stricter)
+// implementation — triage any resulting focus-suite drift as an upgrade
+// artifact, not flakiness.
 if (
   typeof HTMLElement !== 'undefined' &&
   typeof (HTMLElement.prototype as Partial<HTMLElement>).showPopover !==
@@ -31,6 +35,15 @@ if (
         );
       }
       if (isOpen(this)) return;
+      // Native invariant: at most one popover may be "showing" — the browser
+      // light-dismisses the previous one. Mirror it, otherwise a regression
+      // that drops a close path would grow two open dropdowns with the
+      // suite still green.
+      document
+        .querySelectorAll<HTMLElement>('[data-popover-open="true"]')
+        .forEach((other) => {
+          if (other !== this) other.hidePopover();
+        });
       this.setAttribute('data-popover-open', 'true');
       // Undo jsdom's closed-popover `display: none` gate.
       this.style.display = 'block';
