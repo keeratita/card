@@ -147,8 +147,12 @@ const sampleCart: CartItem[] = [
         transform: translateY(-1px);
       }
       .btn-primary:disabled {
-        background-color: rgba(255, 255, 255, 0.05);
-        color: rgba(255, 255, 255, 0.55);
+        /* Stay brand-blue and dim (React multi-step demo parity): the
+           Continue button gates on shipping fields, the Pay button on
+           processing — gray-ghost would read as broken. */
+        background-color: #0a84ff;
+        color: white;
+        opacity: 0.6;
         box-shadow: none;
         cursor: not-allowed;
         transform: none;
@@ -233,6 +237,12 @@ const sampleCart: CartItem[] = [
         margin-bottom: 20px;
         color: #30d158;
       }
+      .payment-error {
+        color: #ff453a;
+        font-size: 14px;
+        margin: 12px 0 0 0;
+      }
+
       .confirmation-text {
         color: rgba(255, 255, 255, 0.55);
         margin-bottom: 20px;
@@ -313,7 +323,10 @@ const sampleCart: CartItem[] = [
 
         <!-- Shipping Step -->
         @if (currentStep() === 'shipping') {
-          <div>
+          <!-- The [formGroup] wrapper is what binds the formControlName inputs
+               below; without it the controls stay empty and the Continue
+               button can never enable. -->
+          <form [formGroup]="shippingForm" (ngSubmit)="$event.preventDefault()">
             <h2>Shipping Information</h2>
             <div class="form-group">
               <label>Full Name</label>
@@ -364,12 +377,14 @@ const sampleCart: CartItem[] = [
             </div>
             <div class="btn-group">
               <button
+                type="button"
                 class="btn btn-secondary"
                 (click)="currentStep.set('cart')"
               >
                 Back
               </button>
               <button
+                type="button"
                 class="btn btn-primary"
                 (click)="goToPayment()"
                 [disabled]="
@@ -380,7 +395,7 @@ const sampleCart: CartItem[] = [
                 Continue to Payment
               </button>
             </div>
-          </div>
+          </form>
         }
 
         <!-- Payment Step -->
@@ -461,10 +476,14 @@ const sampleCart: CartItem[] = [
                 />
               </div>
 
+              @if (error()) {
+                <p class="payment-error" role="alert">{{ error() }}</p>
+              }
+
               <button
                 type="submit"
                 class="btn btn-primary"
-                [disabled]="paymentForm.invalid || processing()"
+                [disabled]="processing()"
               >
                 {{
                   processing()
@@ -558,7 +577,11 @@ export class MultiStepCheckoutComponent {
   }
 
   async onPaymentSubmit(): Promise<void> {
-    if (this.paymentForm.invalid) return;
+    if (this.paymentForm.invalid) {
+      this.paymentForm.markAllAsTouched();
+      this.error.set('Please correct the invalid fields above.');
+      return;
+    }
 
     this.processing.set(true);
     this.error.set(null);

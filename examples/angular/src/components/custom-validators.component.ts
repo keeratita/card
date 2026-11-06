@@ -268,7 +268,7 @@ import { stripeAdapter } from '../shared/adapters';
 
         <button
           type="submit"
-          [disabled]="form.invalid || processing()"
+          [disabled]="processing()"
           class="submit-btn"
         >
           {{ processing() ? 'Processing...' : 'Submit' }}
@@ -330,7 +330,11 @@ const form = createCardFormGroup({ preset: 'billing', fields: ['email', 'postalC
   }
 
   async onSubmit() {
-    if (this.form.invalid) return;
+    if (this.form.invalid) {
+      this.form.markAllAsTouched();
+      this.error.set('Please correct the invalid fields above.');
+      return;
+    }
 
     this.processing.set(true);
     this.error.set(null);

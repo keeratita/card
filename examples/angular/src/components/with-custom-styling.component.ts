@@ -71,7 +71,7 @@ import { stripeAdapter } from '../shared/adapters';
         <button
           type="submit"
           class="ios-submit dark-submit"
-          [disabled]="form.invalid || isProcessing()"
+          [disabled]="isProcessing()"
         >
           {{ isProcessing() ? 'Processing...' : 'Pay Now' }}
         </button>
@@ -180,7 +180,11 @@ export class DarkThemeCardFormComponent {
   }
 
   async handleSubmit() {
-    if (this.form.invalid) return;
+    if (this.form.invalid) {
+      this.form.markAllAsTouched();
+      this.error.set('Please correct the invalid fields above.');
+      return;
+    }
 
     this.isProcessing.set(true);
     this.error.set(null);
@@ -271,7 +275,7 @@ export class DarkThemeCardFormComponent {
         <button
           type="submit"
           class="ios-submit corporate-submit"
-          [disabled]="form.invalid || isProcessing()"
+          [disabled]="isProcessing()"
         >
           {{ isProcessing() ? 'Processing...' : 'Process Payment' }}
         </button>
@@ -429,7 +433,11 @@ export class CorporateCardFormComponent {
   }
 
   async handleSubmit() {
-    if (this.form.invalid) return;
+    if (this.form.invalid) {
+      this.form.markAllAsTouched();
+      this.error.set('Please correct the invalid fields above.');
+      return;
+    }
 
     this.isProcessing.set(true);
     this.error.set(null);
@@ -517,7 +525,7 @@ export class CorporateCardFormComponent {
         <button
           type="submit"
           class="ios-submit gradient-submit"
-          [disabled]="form.invalid || isProcessing()"
+          [disabled]="isProcessing()"
         >
           {{ isProcessing() ? 'Processing...' : 'Pay Now' }}
         </button>
@@ -634,7 +642,11 @@ export class GradientCardFormComponent {
   }
 
   async handleSubmit() {
-    if (this.form.invalid) return;
+    if (this.form.invalid) {
+      this.form.markAllAsTouched();
+      this.error.set('Please correct the invalid fields above.');
+      return;
+    }
 
     this.isProcessing.set(true);
     this.error.set(null);
@@ -721,7 +733,7 @@ export class GradientCardFormComponent {
         <button
           type="submit"
           class="ios-submit minimal-submit"
-          [disabled]="form.invalid || isProcessing()"
+          [disabled]="isProcessing()"
         >
           →
         </button>
@@ -839,7 +851,11 @@ export class MinimalCardFormComponent {
   }
 
   async handleSubmit() {
-    if (this.form.invalid) return;
+    if (this.form.invalid) {
+      this.form.markAllAsTouched();
+      this.error.set('Please correct the invalid fields above.');
+      return;
+    }
 
     this.isProcessing.set(true);
     this.error.set(null);

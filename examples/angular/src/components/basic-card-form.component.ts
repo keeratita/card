@@ -499,7 +499,7 @@ type CardFormPreset = 'none' | 'us' | 'billing' | 'contact';
 
         <button
           type="submit"
-          [disabled]="form.invalid || processing()"
+          [disabled]="processing()"
           class="submit-btn"
         >
           {{ processing() ? 'Processing...' : 'Pay Now' }}
@@ -684,6 +684,7 @@ ${this.getPresetFields()}`;
 
     // Check if form is valid
     if (this.form.invalid) {
+      this.form.markAllAsTouched();
       this.error.set('Please fill in all required fields.');
       return;
     }

@@ -267,7 +267,7 @@ import { stripeAdapter } from '../shared/adapters';
 
         <button
           type="submit"
-          [disabled]="form.invalid || processing()"
+          [disabled]="processing()"
           class="submit-btn"
         >
           {{ processing() ? 'Processing...' : 'Pay Now' }}
@@ -388,7 +388,11 @@ export class MyComponent {
   }
 
   async onSubmit() {
-    if (this.form.invalid) return;
+    if (this.form.invalid) {
+      this.form.markAllAsTouched();
+      this.error.set('Please correct the invalid fields above.');
+      return;
+    }
 
     this.processing.set(true);
     this.error.set(null);

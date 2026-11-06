@@ -194,7 +194,7 @@ import { stripeAdapter, omiseAdapter } from '../shared/adapters';
         <button
           type="submit"
           class="submit-btn"
-          [disabled]="form.invalid || isProcessing()"
+          [disabled]="isProcessing()"
         >
           {{ isProcessing() ? 'Processing...' : 'Pay with Omise' }}
         </button>
@@ -243,7 +243,11 @@ async function handleSubmit(data) {
   }
 
   async handleSubmit() {
-    if (this.form.invalid) return;
+    if (this.form.invalid) {
+      this.form.markAllAsTouched();
+      this.error.set('Please correct the invalid fields above.');
+      return;
+    }
 
     this.isProcessing.set(true);
     this.error.set(null);
@@ -440,7 +444,7 @@ async function handleSubmit(data) {
         <button
           type="submit"
           class="submit-btn"
-          [disabled]="form.invalid || isProcessing()"
+          [disabled]="isProcessing()"
         >
           {{ isProcessing() ? 'Processing...' : 'Complete Purchase' }}
         </button>
@@ -489,7 +493,11 @@ async function handleSubmit(data) {
   }
 
   async handleSubmit() {
-    if (this.form.invalid) return;
+    if (this.form.invalid) {
+      this.form.markAllAsTouched();
+      this.error.set('Please correct the invalid fields above.');
+      return;
+    }
 
     this.isProcessing.set(true);
 

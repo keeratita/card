@@ -443,7 +443,7 @@ import { stripeAdapter, omiseAdapter } from '../shared/adapters';
 
         <button
           type="submit"
-          [disabled]="form.invalid || processing()"
+          [disabled]="processing()"
           class="submit-btn"
         >
           {{ processing() ? 'Processing...' : 'Submit Payment' }}
@@ -592,6 +592,7 @@ ${this.getPresetFields()}`;
 
     // Check if form is valid
     if (!formValue || this.form.invalid) {
+      this.form.markAllAsTouched();
       this.error.set('Please fill in all required fields.');
       return;
     }

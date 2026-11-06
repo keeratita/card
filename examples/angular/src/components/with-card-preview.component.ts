@@ -248,7 +248,7 @@ import { stripeAdapter } from '../shared/adapters';
             <button
               type="submit"
               class="submit-btn"
-              [disabled]="form.invalid || isProcessing()"
+              [disabled]="isProcessing()"
             >
               {{ isProcessing() ? 'Processing...' : 'Pay Now' }}
             </button>
@@ -303,7 +303,11 @@ export class CardFormWithLivePreviewComponent {
   }
 
   async handleSubmit() {
-    if (this.form.invalid) return;
+    if (this.form.invalid) {
+      this.form.markAllAsTouched();
+      this.error.set('Please correct the invalid fields above.');
+      return;
+    }
 
     this.isProcessing.set(true);
     this.error.set(null);
@@ -507,7 +511,7 @@ export class CardFormWithLivePreviewComponent {
         <button
           type="submit"
           class="submit-btn"
-          [disabled]="form.invalid || isProcessing()"
+          [disabled]="isProcessing()"
         >
           {{ isProcessing() ? 'Processing...' : 'Complete Purchase' }}
         </button>
@@ -550,7 +554,11 @@ export class CompactCardPreviewComponent {
   }
 
   async handleSubmit() {
-    if (this.form.invalid) return;
+    if (this.form.invalid) {
+      this.form.markAllAsTouched();
+      this.error.set('Please correct the invalid fields above.');
+      return;
+    }
 
     this.isProcessing.set(true);
     this.error.set(null);
