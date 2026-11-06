@@ -58,6 +58,9 @@ export function validateExpiry(expMonth: string, expYear: string): boolean {
   } else {
     return false;
   }
+  // yearStr is digit-filtered above, so parseInt can never yield NaN here;
+  // the guard stays as belt-and-braces for future refactors of the filter.
+  /* istanbul ignore if -- digits-only yearStr makes NaN unreachable */
   if (Number.isNaN(year)) return false;
 
   if (year > 2100) return false;

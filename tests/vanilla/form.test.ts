@@ -912,3 +912,203 @@ describe('Vanilla CardForm — branch chasers (coverage)', () => {
     expect(msg?.innerText).toBe('Payment processing failed. Please try again.');
   });
 });
+
+describe('Vanilla CardForm — tampered DOM & defensive paths (coverage)', () => {
+  function makeForm(
+    options: Partial<CardFormOptions> = {},
+  ): CardForm {
+    document.body.innerHTML = '<div id="card-form-container"></div>';
+    return new CardForm('#card-form-container', {
+      adapter: {
+        name: 'Stripe',
+        tokenize: async () => ({ id: 'tok_1', gateway: 'stripe', raw: {} }),
+      },
+      ...options,
+    });
+  }
+
+  function setInput(selector: string, value: string): HTMLInputElement {
+    const el = document.querySelector<HTMLInputElement>(
+      `#card-form-container ${selector}`,
+    )!;
+    el.value = value;
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+    return el;
+  }
+
+  function fireBlur(selector: string): void {
+    document
+      .querySelector(selector)!
+      .dispatchEvent(new Event('blur', { bubbles: false }));
+  }
+
+  function fillValidCard(): void {
+    setInput('.card-number-input', '4242 4242 4242 4242');
+    setInput('.card-expiry-input', '12 / 30');
+    setInput('.card-cvc-input', '123');
+    setInput('.card-name-input', 'Jane Doe');
+  }
+
+  function submit(): void {
+    document
+      .querySelector('form')!
+      .dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+  }
+
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+  it('binds blur validators to expiry and name too', () => {
+    makeForm();
+    fireBlur('.card-expiry-input');
+    expect(
+      document
+        .querySelector('.card-expiry-input')!
+        .closest('.ios-input-row')!
+        .classList.contains('invalid'),
+    ).toBe(true);
+
+    fireBlur('.card-name-input');
+    expect(
+      document
+        .querySelector('.card-name-input')!
+        .closest('.ios-input-row')!
+        .classList.contains('invalid'),
+    ).toBe(true);
+  });
+
+  it('survives typing when the 3D-preview chrome was removed from the DOM', () => {
+    makeForm();
+    for (const sel of [
+      '.card-num-preview',
+      '.card-brand-logo',
+      '.card-expiry-preview',
+      '.card-cvc-preview',
+      '.card-holder-preview',
+    ]) {
+      document.querySelector(sel)?.remove();
+    }
+    expect(() => {
+      setInput('.card-number-input', '4242 4242 4242 4242');
+      setInput('.card-expiry-input', '12 / 30');
+      setInput('.card-cvc-input', '123');
+      setInput('.card-name-input', 'Jane Doe');
+    }).not.toThrow();
+    // Inputs still format even with no preview to mirror into.
+    expect(document.querySelector<HTMLInputElement>('.card-number-input')!.value)
+      .toBe('4242 4242 4242 4242');
+  });
+
+  it('country selection works when the field error span was removed', () => {
+    makeForm({ fields: ['country'] });
+    document.querySelector('#card-country-error')?.remove();
+
+    const visible = document.querySelector<HTMLInputElement>(
+      '.country-autocomplete-container .autocomplete-input',
+    )!;
+    visible.dispatchEvent(new Event('focus', { bubbles: false }));
+    visible.value = 'Thail';
+    visible.dispatchEvent(new Event('input', { bubbles: true }));
+    const thai = [
+      ...document.querySelectorAll<HTMLElement>('.autocomplete-result'),
+    ].find((r) => r.textContent?.includes('Thailand'))!;
+    thai.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+
+    expect(
+      document.querySelector<HTMLInputElement>('.country-value-input')!.value,
+    ).toBe('TH');
+  });
+
+  it('validateField tolerates a missing field-error element', () => {
+    makeForm();
+    document.querySelector('#card-number-error')?.remove();
+    setInput('.card-number-input', '1234');
+    expect(() => fireBlur('.card-number-input')).not.toThrow();
+    expect(
+      document
+        .querySelector('.card-number-input')!
+        .closest('.ios-input-row')!
+        .classList.contains('invalid'),
+    ).toBe(true);
+  });
+
+  it('invalid submit without the form-level error node still reports via onError', async () => {
+    const onError = vi.fn();
+    makeForm({ onError });
+    document.querySelector('.validation-error-msg')?.remove();
+    submit();
+    await settle();
+    expect(onError).toHaveBeenCalledWith(
+      new Error('Please correct the invalid fields above.'),
+    );
+  });
+
+  it('valid submit runs without the form-level error node', async () => {
+    const onSubmit = vi.fn();
+    makeForm({ onSubmit });
+    fillValidCard();
+    document.querySelector('.validation-error-msg')?.remove();
+    submit();
+    await settle();
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+  });
+
+  it('awaits nothing when onSubmit returns a plain value', async () => {
+    const onSubmit = vi.fn(() => 42);
+    makeForm({ onSubmit });
+    fillValidCard();
+    submit();
+    await settle();
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+    expect(document.querySelector('.token-detail')).not.toBeNull();
+  });
+
+  it('degrades gracefully when core inputs vanish before submit', async () => {
+    // A host page that strips form nodes must not crash the submit path:
+    // every `?.value ?? ''` and `if (input)` guard in the flow is exercised.
+    makeForm({ fields: ['email'] });
+    for (const sel of [
+      '.card-number-input',
+      '.card-expiry-input',
+      '.card-cvc-input',
+      '.card-name-input',
+      '.card-email-input',
+      '.token-status',
+      '.token-detail',
+      '.validation-error-msg',
+    ]) {
+      document.querySelector(sel)?.remove();
+    }
+    expect(() => submit()).not.toThrow();
+    await settle();
+  });
+
+  it('masks the number without last-four when it is cleared mid-flight', async () => {
+    makeForm();
+    fillValidCard();
+    submit();
+    // Same-tick tamper: values were already snapshotted, but the success
+    // panel still reads the (now empty) number input.
+    (document.querySelector<HTMLInputElement>('.card-number-input')!).value =
+      '';
+    await settle();
+    expect(
+      document.querySelector<HTMLInputElement>('.card-number-input')!.value,
+    ).toBe('•••• •••• •••• ');
+  });
+
+  it('catches non-Error rejections without the form error node', async () => {
+    const onError = vi.fn();
+    makeForm({
+      onError,
+      adapter: {
+        name: 'Stripe',
+        tokenize: () => Promise.reject('gateway exploded'),
+      },
+    });
+    fillValidCard();
+    document.querySelector('.validation-error-msg')?.remove();
+    submit();
+    await settle();
+    expect(onError).toHaveBeenCalled();
+  });
+});

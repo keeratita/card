@@ -108,3 +108,14 @@ describe('updateCardFormGroup — defaulted config (coverage)', () => {
     expect(group.controls.email.valid).toBe(true); // required removed
   });
 });
+
+describe('updateCardFormGroup — format-free optional fields (coverage)', () => {
+  it('applies only the required validator to fields without a format check', () => {
+    const group = createCardFormGroup({ preset: 'none' });
+    updateCardFormGroup(group, { fields: ['city'] });
+
+    expect(group.controls.city.invalid).toBe(true); // required
+    group.controls.city.setValue('  Anytown  ');
+    expect(group.controls.city.valid).toBe(true); // no format validator ran
+  });
+});

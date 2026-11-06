@@ -654,6 +654,59 @@ describe('Angular Components - CountrySelectComponent defensive instance paths (
     expect(() => scroll.scrollHighlightedIntoView()).not.toThrow(); // id '' → early return
   });
 
+  it('drops the deferred resize clamp when the list closes first', () => {
+    // rAF is captured so we decide when the queued clamp runs — by then the
+    // dropdown is closed, exercising the isOpen re-check inside the frame.
+    const rafCalls: FrameRequestCallback[] = [];
+    const realRaf = globalThis.requestAnimationFrame;
+    globalThis.requestAnimationFrame = ((cb: FrameRequestCallback) => {
+      rafCalls.push(cb);
+      return rafCalls.length;
+    }) as typeof globalThis.requestAnimationFrame;
+    try {
+      const component = create().componentInstance;
+      open();
+      window.dispatchEvent(new Event('resize')); // queues the clamp
+      open(); // second trigger click closes
+      expect(component.isOpen()).toBe(false);
+      expect(() => rafCalls.forEach((cb) => cb(0))).not.toThrow();
+    } finally {
+      globalThis.requestAnimationFrame = realRaf;
+    }
+  });
+
+  it('outside-click close skips focus restoration when focus was never inside', () => {
+    const component = create().componentInstance;
+    open();
+    const trigger = fixture.nativeElement.querySelector(
+      '.country-select-trigger',
+    ) as HTMLElement;
+    (document.activeElement as HTMLElement | null)?.blur();
+
+    component.onDocumentClick(new MouseEvent('click') as unknown as MouseEvent);
+    fixture.detectChanges();
+
+    expect(component.isOpen()).toBe(false);
+    // focusWasInside was false → focusTrigger() must NOT have run.
+    expect(document.activeElement).not.toBe(trigger);
+  });
+
+  it('opens from ArrowDown without seeding a search query', () => {
+    const component = create().componentInstance;
+    const trigger = fixture.nativeElement.querySelector(
+      '.country-select-trigger',
+    ) as HTMLElement;
+    // ArrowDown's open command carries no query → the `!== undefined`
+    // guard skips the setQuery dispatch.
+    trigger.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }),
+    );
+    fixture.detectChanges();
+
+    expect(component.isOpen()).toBe(true);
+    expect(component.searchQuery()).toBe('');
+  });
+
   it('openDropdown is idempotent while already open', () => {
     const component = create().componentInstance;
     open();

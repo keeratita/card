@@ -550,3 +550,41 @@ describe('OmiseAdapter — vault error mapping (coverage)', () => {
     );
   });
 });
+
+describe('Adapters — vault response missing the token id (coverage)', () => {
+  const card: Card = {
+    number: '4242424242424242',
+    expMonth: '12',
+    expYear: '2030',
+    cvc: '123',
+    name: 'Jane Doe',
+  };
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('Stripe defaults the token id to an empty string', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({ id: '' }),
+    }));
+    const adapter = new StripeAdapter({ publicKey: 'pk_test_stripe_key' });
+    const token = await adapter.tokenize(card);
+    expect(token.id).toBe('');
+    expect(token.gateway).toBe('stripe');
+  });
+
+  it('Omise defaults the token id to an empty string', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({ object: 'token' }),
+    }));
+    const adapter = new OmiseAdapter({ publicKey: 'pkey_test_omise_key' });
+    const token = await adapter.tokenize(card);
+    expect(token.id).toBe('');
+    expect(token.gateway).toBe('omise');
+  });
+});

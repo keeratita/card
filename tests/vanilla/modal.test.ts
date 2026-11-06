@@ -692,3 +692,68 @@ describe('Vanilla CardModal — option & focus branches (coverage)', () => {
     expect(() => modal.close()).not.toThrow();
   });
 });
+
+describe('Vanilla CardModal — submit lifecycle edge paths (coverage)', () => {
+  const adapter: PaymentGateway = {
+    name: 'Stripe',
+    tokenize: vi.fn().mockResolvedValue({ id: 'tok_1', gateway: 'stripe', raw: {} }),
+  };
+
+  afterEach(() => {
+    _closeAllModals();
+    document.body.innerHTML = '';
+    document.body.style.overflow = '';
+    vi.restoreAllMocks();
+  });
+
+  function submitValidModalForm(): HTMLFormElement {
+    const formEl = document.querySelector(
+      '.modal-overlay form',
+    ) as HTMLFormElement;
+    const values: Array<[string, string]> = [
+      ['.card-number-input', '4242 4242 4242 4242'],
+      ['.card-expiry-input', '12 / 30'],
+      ['.card-cvc-input', '123'],
+      ['.card-name-input', 'John Doe'],
+    ];
+    for (const [sel, value] of values) {
+      (formEl.querySelector(sel) as HTMLInputElement).value = value;
+    }
+    formEl.dispatchEvent(
+      new Event('submit', { bubbles: true, cancelable: true }),
+    );
+    return formEl;
+  }
+
+  it('runs the success lifecycle with no consumer onSubmit at all', async () => {
+    const modal = new CardModal({ adapter });
+    modal.open();
+    submitValidModalForm();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(adapter.tokenize).toHaveBeenCalledTimes(1);
+    // The wrapper's onSubmit bridge completes without the `originalOnSubmit`
+    // branch and schedules the delayed close — destroying now must be clean.
+    expect(() => modal.destroy()).not.toThrow();
+  });
+
+  it('skips autofocus when the overlay was emptied before the first frame', () => {
+    // Capture the rAF callbacks so we control when autofocus runs.
+    const rafCalls: FrameRequestCallback[] = [];
+    vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => {
+      rafCalls.push(cb);
+      return rafCalls.length;
+    });
+
+    const modal = new CardModal({ adapter });
+    modal.open();
+    // The queued autofocus callback now runs against an empty overlay:
+    // querySelector finds no input/button, so the guard must pass silently.
+    document.querySelector('.modal-overlay')!.innerHTML = '';
+    expect(() => {
+      rafCalls.forEach((cb) => cb(0));
+      modal.destroy();
+    }).not.toThrow();
+    vi.unstubAllGlobals();
+  });
+});

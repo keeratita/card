@@ -74,6 +74,7 @@ export class CardModal {
     });
 
     const closeBtnEl = this.overlayEl.querySelector('.modal-close-btn');
+    /* istanbul ignore else -- the close button is part of the overlay template built above */
     if (closeBtnEl) {
       closeBtnEl.addEventListener('click', () => this.close());
     }

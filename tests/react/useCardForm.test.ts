@@ -637,3 +637,59 @@ describe('React useCardForm — branch completions (coverage)', () => {
     expect(tokenize.mock.calls[0][0].email).toBe('jane@example.com');
   });
 });
+
+describe('React useCardForm — failure reporting & mask re-typing (coverage)', () => {
+  it('reports a tokenization failure even without an onError handler', async () => {
+    const tokenize = vi
+      .fn()
+      .mockRejectedValue(new Error('card declined by issuer'));
+    const { result } = renderHook(() =>
+      useCardForm({ adapter: createMockAdapter(tokenize) }),
+    );
+
+    act(() => {
+      Object.entries(VALID_CARD_VALUES).forEach(([name, value]) => {
+        result.current.setFieldValue(name as keyof CardFormValues, value);
+      });
+    });
+    await act(async () => {
+      await result.current.handleSubmit();
+    });
+
+    // The params.onError guard must not crash when the hook was created
+    // without one — paymentError still carries the vault message.
+    expect(result.current.paymentError).toBe('card declined by issuer');
+  });
+
+  it('replaces rather than appends when the user retypes over the success mask', async () => {
+    const tokenize = vi.fn().mockResolvedValue({
+      id: 'tok_1',
+      gateway: 'stripe',
+      raw: {},
+    });
+    const { result } = renderHook(() =>
+      useCardForm({ adapter: createMockAdapter(tokenize) }),
+    );
+
+    act(() => {
+      Object.entries(VALID_CARD_VALUES).forEach(([name, value]) => {
+        result.current.setFieldValue(name as keyof CardFormValues, value);
+      });
+    });
+    await act(async () => {
+      await result.current.handleSubmit();
+    });
+    // Post-success the number field holds the masked display value.
+    expect(result.current.values.number).toBe('•••• •••• •••• 4242');
+
+    // Digits that do NOT start with the masked last-four (the user cleared
+    // and typed fresh digits over the bullets) replace the value outright,
+    // instead of slicing a "tail" off a non-matching prefix.
+    act(() => {
+      result.current.handleChange({
+        target: { name: 'number', value: '•••• •••• •••• 111' },
+      } as ChangeEvent<HTMLInputElement>);
+    });
+    expect(result.current.values.number).toBe('111');
+  });
+});

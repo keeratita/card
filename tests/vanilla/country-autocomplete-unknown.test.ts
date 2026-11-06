@@ -53,3 +53,34 @@ describe('Vanilla CountryAutocomplete — unknown-code render fallbacks (coverag
     expect((name?.textContent ?? '').trim().length).toBeGreaterThan(0);
   });
 });
+
+describe('Vanilla CountryAutocomplete — unknown-code selection guard (coverage)', () => {
+  let container: HTMLDivElement;
+
+  beforeEach(() => {
+    container = document.createElement('div');
+    document.body.appendChild(container);
+  });
+
+  afterEach(() => {
+    container.remove();
+    document
+      .querySelectorAll('.autocomplete-dropdown-wrapper, .autocomplete-dropdown')
+      .forEach((el) => el.remove());
+  });
+
+  it('dropping a click on an unresolvable code never calls onSelect', () => {
+    const onSelect = vi.fn();
+    new CountryAutocomplete({ container, onSelect });
+
+    const input = container.querySelector<HTMLInputElement>('.autocomplete-input')!;
+    input.click();
+    const first = document.querySelector<HTMLElement>('.autocomplete-result')!;
+    expect(first).toBeDefined();
+    first.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+
+    // findCountryByCode is stubbed to miss → the `if (country)` guard in the
+    // onSelect bridge must swallow the selection, not emit a broken country.
+    expect(onSelect).not.toHaveBeenCalled();
+  });
+});

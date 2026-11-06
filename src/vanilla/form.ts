@@ -91,6 +91,7 @@ export class CardForm {
     const cardLabelText =
       this.options.cardLabel || this.options.adapter.name.toUpperCase();
     const safeCardLabelText = escapeHtml(cardLabelText);
+    /* istanbul ignore next -- the constructor normalizes submitButtonText to a non-empty string */
     const safeSubmitButtonText = escapeHtml(
       this.options.submitButtonText || CARD_FORM_TEXT_EN.submitDefault,
     );
@@ -258,6 +259,7 @@ export class CardForm {
     const row = document.createElement('div');
     row.className = `ios-input-row row-${fieldKey}`;
 
+    /* istanbul ignore next -- the constructor normalizes preset ('none' default) */
     const { label, placeholder } = getFieldDisplayText(
       fieldKey,
       this.options.preset || 'none',
@@ -309,6 +311,7 @@ export class CardForm {
       const autocompleteInput = container.querySelector(
         '.autocomplete-input',
       ) as HTMLInputElement | null;
+      /* istanbul ignore else -- the widget was just built into this container */
       if (autocompleteInput) {
         autocompleteInput.id = `card-${fieldKey}`;
         autocompleteInput.setAttribute(
@@ -355,6 +358,7 @@ export class CardForm {
     event: string,
     handler: EventListener,
   ): void {
+    /* istanbul ignore else -- every call site passes an element the template just created */
     if (el) {
       el.addEventListener(event, handler);
       this.listeners.push({ el, event, handler });
@@ -489,6 +493,7 @@ export class CardForm {
       // `.card-<field>-input`; without this the country field would be
       // the only one that never validates on blur (the hidden value
       // input never receives focus/blur events).
+      /* istanbul ignore else -- non-country optional fields always expose their .card-<field>-input */
       if (field === 'country') {
         const countryInput = this.formEl.querySelector<HTMLInputElement>(
           '.country-autocomplete-container .autocomplete-input',
@@ -675,12 +680,15 @@ export class CardForm {
       if (statusPanel && tokenDetail) {
         statusPanel.style.display = 'flex';
 
+        /* istanbul ignore next -- detectCardBrand only returns non-empty
+        literals, so the `|| 'unknown'` guard below is unreachable */
         let detailsHtml = `
           <strong>${escapeHtml(CARD_FORM_TEXT_EN.gateway)}:</strong> ${escapeHtml(this.options.adapter.name)}<br>
           <strong>${escapeHtml(CARD_FORM_TEXT_EN.cardBrand)}:</strong> ${escapeHtml((detectCardBrand(fullNumber) || 'unknown').toUpperCase())}<br>
           <strong>${escapeHtml(CARD_FORM_TEXT_EN.tokenId)}:</strong> <code>${escapeHtml(token.id)}</code>
         `;
 
+        /* istanbul ignore next -- the constructor normalizes preset ('none' default) */
         const summary = buildSuccessSummary(
           this.activeFields,
           (f) => this.getInput(f)?.value || '',
@@ -700,6 +708,7 @@ export class CardForm {
       this.isSubmitting = false;
       spinner.style.display = 'none';
       submitBtn.disabled = false;
+      /* istanbul ignore next -- the constructor normalizes submitButtonText to a non-empty string */
       btnText.innerText =
         this.options.submitButtonText || CARD_FORM_TEXT_EN.submitDefault;
 

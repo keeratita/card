@@ -1006,3 +1006,64 @@ describe('AutocompleteDropdown — unguarded-row & stale-state paths (coverage)'
     expect(search.getAttribute('aria-activedescendant')).toBe('');
   });
 });
+
+describe('AutocompleteDropdown — container-level guards & teardown (coverage)', () => {
+  let container: HTMLDivElement;
+  const options = [
+    { value: 'th', label: 'Thailand' },
+    { value: 'de', label: 'Germany' },
+  ];
+
+  beforeEach(() => {
+    container = document.createElement('div');
+    document.body.appendChild(container);
+  });
+
+  afterEach(() => {
+    container.remove();
+    document
+      .querySelectorAll('.autocomplete-dropdown-wrapper, .autocomplete-dropdown')
+      .forEach((el) => el.remove());
+  });
+
+  it('ignores pointer events that land on the results container itself', () => {
+    const onSelect = vi.fn();
+    const dropdown = new AutocompleteDropdown({ container, options, onSelect });
+    container.querySelector<HTMLInputElement>('.autocomplete-input')!.click();
+
+    const results = (document.querySelector('.autocomplete-results') ??
+      document.querySelector('.autocomplete-dropdown')) as HTMLElement;
+    // No .autocomplete-result ancestor → both row handlers bail out.
+    expect(() => {
+      results.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      results.dispatchEvent(new MouseEvent('mousemove', { bubbles: true }));
+    }).not.toThrow();
+    expect(onSelect).not.toHaveBeenCalled();
+    expect(
+      document.querySelectorAll('.autocomplete-result.highlighted').length,
+    ).toBe(0);
+  });
+
+  it('closing works when the search input was removed from the DOM', () => {
+    const dropdown = new AutocompleteDropdown({ container, options, onSelect: vi.fn() });
+    const input = container.querySelector<HTMLInputElement>('.autocomplete-input')!;
+    input.click();
+    document.querySelector('.autocomplete-search-input')?.remove();
+
+    input.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }),
+    );
+    expect(
+      document.querySelector<HTMLElement>('.autocomplete-dropdown')?.style.display,
+    ).toBe('none');
+  });
+
+  it('destroy is idempotent with a pre-removed wrapper and a detached dropdown', () => {
+    const dropdown = new AutocompleteDropdown({ container, options, onSelect: vi.fn() });
+    container.querySelector<HTMLInputElement>('.autocomplete-input')!.click();
+
+    container.querySelector('.autocomplete-dropdown-wrapper')?.remove();
+    expect(() => dropdown.destroy()).not.toThrow(); // wrapper already gone
+    expect(() => dropdown.destroy()).not.toThrow(); // dropdown already detached
+  });
+});

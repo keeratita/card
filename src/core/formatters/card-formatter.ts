@@ -131,6 +131,10 @@ export function validateCardNumberLength(
   const brand = detectCardBrand(clean);
 
   // Brands absent from the table fall back to the all-brands bounds.
+  // detectCardBrand only ever returns keys the table already carries
+  // (including `unknown`), so the `||` fallback is a guard for a future
+  // brand added to the detector but not yet to the table.
+  /* istanbul ignore next -- every detectCardBrand result is in the table */
   const [minLength, maxLength] = BRAND_LENGTH_RANGES[brand] || [
     MIN_CARD_NUMBER_LENGTH,
     MAX_CARD_NUMBER_LENGTH,

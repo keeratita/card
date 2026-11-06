@@ -707,8 +707,10 @@ export class CountrySelectComponent {
       this.scrollHighlightedIntoView();
       return;
     }
+    /* istanbul ignore else -- comboboxKeyCommand only ever returns open/close/move/select for handled keys */
     if (command.type === 'select') {
       const highlighted = this.filteredCountries()[this.highlightedIndex()];
+      /* istanbul ignore else -- the reducer resets the highlight when the query (and with it the filtered list) changes */
       if (highlighted) this.selectCountry(highlighted);
     }
   }

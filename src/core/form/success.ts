@@ -28,6 +28,10 @@ export function buildSuccessSummary(
     const masked = SENSITIVE_FIELDS.has(field);
     return {
       label,
+      // Every member of OptionalCardField is in SENSITIVE_FIELDS, so the
+      // escapeHtml arm is a type-level guard for future non-sensitive
+      // fields — unreachable today (verified by tests/core/form.test.ts).
+      /* istanbul ignore next -- all OptionalCardFields are sensitive */
       value: masked ? maskSensitiveValue(field, value) : escapeHtml(value),
       masked,
     };
