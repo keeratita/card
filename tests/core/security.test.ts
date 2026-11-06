@@ -36,7 +36,7 @@ describe('normalizeText', () => {
     expect(normalizeText('x'.repeat(60), 45)).toBe('x'.repeat(45));
   });
 
-  it('applies the optional case transform after trimming', () => {
+  it('applies the optional case transform, then clamps', () => {
     expect(normalizeText('  usa  ', 2, (v) => v.toUpperCase())).toBe('US');
     expect(normalizeText('  JOHN@Example.COM  ', 50, (v) => v.toLowerCase())).toBe(
       'john@example.com',

@@ -170,7 +170,12 @@ describeBuilt('published artifacts', () => {
     expect(core.filterCountries('t').some((c) => c.code === 'TD')).toBe(false);
     // The shared combobox key map shipped with its focus contract intact.
     expect(
-      core.comboboxKeyCommand('Escape', { isOpen: true }, 'search', {}),
+      core.comboboxKeyCommand(
+        'Escape',
+        { isOpen: true, query: 'japan', highlightedIndex: 2 },
+        'search',
+        {},
+      ),
     ).toEqual({ type: 'close', restoreFocusToTrigger: true });
   });
 

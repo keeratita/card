@@ -1105,5 +1105,36 @@ describe('CountryAutocomplete Component', () => {
         document.querySelector('.country-autocomplete-dropdown'),
       ).toBeNull();
     });
+
+    it('keeps at most one popover open when a second widget opens', () => {
+      // Exercises the polyfill's single-open invariant (it mirrors native
+      // light-dismiss by hiding the prior popover). If a binding ever drops
+      // a close path, two dropdowns would be visible here and this fails —
+      // without it the polyfill safeguard sits untested.
+      const { container } = render(
+        <>
+          <CountryAutocomplete value="" onChange={mockOnChange} />
+          <CountryAutocomplete value="" onChange={mockOnChange} />
+        </>,
+      );
+      const triggers = container.querySelectorAll<HTMLInputElement>(
+        '.country-autocomplete-input',
+      );
+      expect(triggers).toHaveLength(2);
+
+      fireEvent.click(triggers[0]);
+      expect(
+        container.querySelectorAll('.country-autocomplete-dropdown'),
+      ).toHaveLength(1);
+
+      fireEvent.click(triggers[1]);
+
+      // Exactly one dropdown remains, and it belongs to the second widget.
+      const open = container.querySelectorAll('.country-autocomplete-dropdown');
+      expect(open).toHaveLength(1);
+      const popovers = container.querySelectorAll('[popover]');
+      expect(popovers[0].hasAttribute('data-popover-open')).toBe(false);
+      expect(popovers[1].contains(open[0])).toBe(true);
+    });
   });
 });

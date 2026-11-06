@@ -184,7 +184,9 @@ export function CountryAutocomplete({
   // Handle ESC key to close dropdown (Fallback for jsdom/older browsers)
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape') {
+      if (event.key === 'Escape' && !event.defaultPrevented) {
+        // Respect an ancestor that already handled Escape (host-app modal,
+        // dialog): a consumed event must not also dismiss this list.
         // Same rule as the key-map path and click-outside: focus that sat
         // inside the list (e.g. on a highlighted row reached by Tab) must
         // land back on the trigger instead of dropping to <body>.

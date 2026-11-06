@@ -236,11 +236,9 @@ describe('toFourDigitYear', () => {
   });
 
   it('passes a 4-digit year through untouched', () => {
+    // Also pins the no-double-century rule: a `20`-prefix regression would
+    // yield '202028' here.
     expect(toFourDigitYear('2028')).toBe('2028');
-  });
-
-  it('never double-prefixes the century', () => {
-    expect(toFourDigitYear('2028')).not.toBe('202028');
   });
 
   it('clamps extra digits to 4 before deciding', () => {

@@ -35,7 +35,10 @@ const CORE_FIELD_NAMES = new Map<string, CardFieldName>([
   ['card-name', 'name'],
 ]);
 
-function toCoreFieldName(fieldId: string): CardFieldName | string {
+function toCoreFieldName(fieldId: string): string {
+  // The safety guarantee lives in the typed Map above (mistyped values are
+  // compile errors); the fallback is an arbitrary DOM id, so the return is
+  // plain string.
   return CORE_FIELD_NAMES.get(fieldId) ?? fieldId;
 }
 
