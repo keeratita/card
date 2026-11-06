@@ -8,6 +8,8 @@
  * validate-before-save/reload behaviour.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { ComponentHarness } from '@angular/cdk/testing';
+import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
 import { TestBed, getTestBed } from '@angular/core/testing';
 import {
   BrowserDynamicTestingModule,
@@ -284,5 +286,128 @@ describe('Angular Examples - KeySettings', () => {
       expect(localStorage.getItem(STORAGE)).toBeNull();
       expect(reload).toHaveBeenCalledTimes(1);
     });
+  });
+});
+
+/**
+ * Component-harness coverage for the same dialog, driven through
+ * @angular/cdk harnesses — the supported public surface for dialog specs.
+ */
+class KeySettingsOverlayHarness extends ComponentHarness {
+  static hostSelector = 'app-key-settings-overlay';
+
+  private overlay = this.locatorForOptional('.settings-overlay');
+  private stripeInput = this.locatorForOptional('#stripeKeyInput');
+  private omiseInput = this.locatorForOptional('#omiseKeyInput');
+  private errorEl = this.locatorForOptional('.settings-error');
+
+  private allButtons = this.locatorForAll('.settings-btn');
+
+  async isOpen(): Promise<boolean> {
+    return (await this.overlay()) !== null;
+  }
+
+  async typeStripe(value: string): Promise<void> {
+    const input = await this.stripeInput();
+    if (input) {
+      await input.clear();
+      await input.sendKeys(value);
+    }
+  }
+
+  async clickButton(name: 'Clear' | 'Save & reload' | 'Cancel'): Promise<void> {
+    const buttons = await this.allButtons();
+    for (const b of buttons) {
+      if ((await b.text()).trim() === name) {
+        await b.click();
+        return;
+      }
+    }
+    throw new Error(`no button named ${name}`);
+  }
+
+  async getErrorText(): Promise<string> {
+    const el = await this.errorEl();
+    return el ? (await el.text()).trim() : '';
+  }
+}
+
+describe('Angular Examples - KeySettings overlay (harness)', () => {
+  let reload: ReturnType<typeof vi.fn>;
+
+  beforeEach(() => {
+    localStorage.clear();
+    reload = vi.fn();
+    vi.stubGlobal('location', { reload });
+  });
+
+  afterEach(() => {
+    TestBed.resetTestingModule();
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  async function openOverlay() {
+    TestBed.configureTestingModule({
+      imports: [KeySettingsComponent, KeySettingsOverlayComponent],
+    });
+    const triggerFixture = TestBed.createComponent(KeySettingsComponent);
+    triggerFixture.detectChanges();
+    const overlayFixture = TestBed.createComponent(KeySettingsOverlayComponent);
+    overlayFixture.detectChanges();
+    if (!overlayFixture.nativeElement.isConnected) {
+      document.body.appendChild(overlayFixture.nativeElement);
+    }
+
+    const harness = await TestbedHarnessEnvironment.harnessForFixture(
+      overlayFixture,
+      KeySettingsOverlayHarness,
+    );
+
+    const trigger = triggerFixture.nativeElement.querySelector(
+      '.shell-settings-button',
+    ) as HTMLElement;
+    trigger.click();
+    triggerFixture.detectChanges();
+    overlayFixture.detectChanges();
+    return { harness, overlayFixture };
+  }
+
+  it('saves a valid key pair and reloads — via harness interactions', async () => {
+    const { harness, overlayFixture } = await openOverlay();
+    expect(await harness.isOpen()).toBe(true);
+
+    await harness.typeStripe('pk_test_harness_key');
+    overlayFixture.detectChanges();
+    await harness.clickButton('Save & reload');
+    overlayFixture.detectChanges();
+
+    expect(loadDemoKeys().stripe).toBe('pk_test_harness_key');
+    expect(reload).toHaveBeenCalledTimes(1);
+  });
+
+  it('surfaces the validation error without storing — via harness reads', async () => {
+    const { harness, overlayFixture } = await openOverlay();
+
+    await harness.typeStripe('sk_live_harness');
+    overlayFixture.detectChanges();
+    await harness.clickButton('Save & reload');
+    overlayFixture.detectChanges();
+
+    expect(await harness.getErrorText()).toMatch(/publishable key starting with pk_/);
+    expect(localStorage.getItem(STORAGE)).toBeNull();
+    expect(reload).not.toHaveBeenCalled();
+    expect(await harness.isOpen()).toBe(true);
+  });
+
+  it('Clear wipes storage and reloads', async () => {
+    saveDemoKeys('pk_test_existing', 'pkey_test_existing');
+    const { harness, overlayFixture } = await openOverlay();
+
+    await harness.clickButton('Clear');
+    overlayFixture.detectChanges();
+
+    expect(localStorage.getItem(STORAGE)).toBeNull();
+    expect(reload).toHaveBeenCalledTimes(1);
   });
 });
