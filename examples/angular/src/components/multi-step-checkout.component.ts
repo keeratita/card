@@ -9,7 +9,7 @@ import { Component, signal, computed, inject } from '@angular/core';
 import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
 import { createCardFormGroup, formatCardNumber, formatExpiry } from '@keeratita/card/angular';
 import { stripeAdapter, omiseAdapter } from '../shared/adapters';
-import { StripeAdapter, OmiseAdapter } from '@keeratita/card';
+import { StripeAdapter, OmiseAdapter, getFieldErrorMessage } from '@keeratita/card';
 
 type CheckoutStep = 'cart' | 'shipping' | 'payment' | 'confirmation';
 
@@ -200,6 +200,24 @@ const sampleCart: CartItem[] = [
         outline: none;
         border-color: #0a84ff;
         box-shadow: 0 0 0 3px rgba(10, 132, 255, 0.12);
+      }
+      /* Per-field invalid feedback, mirroring the React demo's red-border
+         treatment. Reactive forms add ng-invalid/ng-touched on the inputs,
+         and onPaymentSubmit's markAllAsTouched() surfaces every failing
+         field on a submit attempt. */
+      .form-input.ng-invalid.ng-touched {
+        border-color: #ff453a;
+        background-color: rgba(255, 69, 58, 0.08);
+      }
+      .form-input.ng-invalid.ng-touched:focus {
+        border-color: #ff453a;
+        box-shadow: 0 0 0 3px rgba(255, 69, 58, 0.15);
+      }
+      .field-error {
+        color: #ff453a;
+        font-size: 12px;
+        margin: 4px 0 0 0;
+        display: block;
       }
       .form-input::placeholder {
         color: rgba(255, 255, 255, 0.2);
@@ -440,6 +458,9 @@ const sampleCart: CartItem[] = [
                   placeholder="4242 4242 4242 4242"
                   (input)="onCardNumberInput($event)"
                 />
+                @if (fieldError('number')) {
+                  <span class="field-error" role="alert">{{ fieldError('number') }}</span>
+                }
               </div>
 
               <!-- Expiry and CVC -->
@@ -453,6 +474,9 @@ const sampleCart: CartItem[] = [
                     placeholder="MM/YY"
                     (input)="onExpiryInput($event)"
                   />
+                  @if (fieldError('expiry')) {
+                    <span class="field-error" role="alert">{{ fieldError('expiry') }}</span>
+                  }
                 </div>
                 <div class="form-group">
                   <label>CVC</label>
@@ -462,6 +486,9 @@ const sampleCart: CartItem[] = [
                     class="form-input"
                     placeholder="123"
                   />
+                  @if (fieldError('cvc')) {
+                    <span class="field-error" role="alert">{{ fieldError('cvc') }}</span>
+                  }
                 </div>
               </div>
 
@@ -474,6 +501,9 @@ const sampleCart: CartItem[] = [
                   class="form-input"
                   placeholder="John Doe"
                 />
+                @if (fieldError('name')) {
+                  <span class="field-error" role="alert">{{ fieldError('name') }}</span>
+                }
               </div>
 
               @if (error()) {
@@ -574,6 +604,17 @@ export class MultiStepCheckoutComponent {
 
   goToPayment(): void {
     this.currentStep.set('payment');
+  }
+
+  /**
+   * Per-field invalid copy, shown once the user has left the field (or after
+   * a submit attempt marks everything touched). The message comes from the
+   * shared core so it is byte-identical to what the React binding's hook
+   * renders for the same failure.
+   */
+  fieldError(name: 'number' | 'expiry' | 'cvc' | 'name'): string | null {
+    const control = this.paymentForm.get(name);
+    return control && control.invalid && control.touched ? getFieldErrorMessage(name) : null;
   }
 
   async onPaymentSubmit(): Promise<void> {
