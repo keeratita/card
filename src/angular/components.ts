@@ -51,6 +51,11 @@ let nextInstanceId = 0;
     '(window:resize)': 'onWindowResize()',
   },
   styles: [`
+    /* Dark-first chrome mirroring the library house style — the React
+       binding's .country-autocomplete-* rules in src/vanilla/styles.scss
+       and the vanilla combobox — so all three bindings look identical:
+       translucent white controls on dark glass, iOS-blue focus, rgba text
+       scale ($text-primary #fff / $text-secondary rgba(255,255,255,0.55)). */
     .country-select-wrapper {
       position: relative;
     }
@@ -59,32 +64,43 @@ let nextInstanceId = 0;
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 10px;
       padding: 12px 14px;
-      border: 1px solid #d0d7de;
-      border-radius: 6px;
-      background-color: #fff;
+      border: 1.5px solid rgba(255, 255, 255, 0.1);
+      border-radius: 8px;
+      background-color: rgba(255, 255, 255, 0.05);
+      color: #ffffff;
       cursor: pointer;
       transition: all 0.15s ease;
       font-size: 15px;
     }
 
     .country-select-trigger:hover {
-      border-color: #0366d6;
+      border-color: rgba(255, 255, 255, 0.25);
+      background-color: rgba(255, 255, 255, 0.07);
     }
 
     .country-select-trigger.open {
-      border-color: #0366d6;
-      box-shadow: 0 0 0 3px rgba(3, 102, 214, 0.1);
+      border-color: #0a84ff;
+      box-shadow: 0 0 0 3px rgba(10, 132, 255, 0.12);
+    }
+
+    .country-select-trigger:focus-visible {
+      outline: none;
+      border-color: #0a84ff;
+      box-shadow: 0 0 0 3px rgba(10, 132, 255, 0.12);
     }
 
     .country-select-trigger.invalid {
-      border-color: #cf222e;
+      border-color: #ff453a;
+      background-color: rgba(255, 69, 58, 0.08);
     }
 
     .country-select-display {
       display: flex;
       align-items: center;
       gap: 10px;
+      min-width: 0;
     }
 
     .country-select-flag {
@@ -92,15 +108,19 @@ let nextInstanceId = 0;
     }
 
     .country-select-name {
-      color: #24292e;
+      color: #ffffff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .country-select-placeholder {
-      color: #6e7781;
+      color: rgba(255, 255, 255, 0.55);
     }
 
     .country-select-arrow {
-      color: #586069;
+      color: rgba(255, 255, 255, 0.5);
+      font-size: 12px;
       transition: transform 0.2s ease;
     }
 
@@ -113,37 +133,62 @@ let nextInstanceId = 0;
       top: calc(100% + 4px);
       left: 0;
       right: 0;
-      background: #fff;
-      border: 1px solid #d0d7de;
-      border-radius: 8px;
-      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+      background: rgba(10, 11, 14, 0.95);
+      backdrop-filter: blur(40px) saturate(190%);
+      -webkit-backdrop-filter: blur(40px) saturate(190%);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 14px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(255, 255, 255, 0.05);
       overflow: hidden;
     }
 
     .country-select-search {
       padding: 12px;
-      border-bottom: 1px solid #e1e4e8;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
     }
 
     .country-select-search-input {
       width: 100%;
       padding: 10px 12px;
-      border: 1px solid #d0d7de;
-      border-radius: 6px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 8px;
+      background-color: rgba(255, 255, 255, 0.05);
+      color: #ffffff;
       font-size: 14px;
       transition: all 0.15s ease;
       box-sizing: border-box;
     }
 
+    .country-select-search-input::placeholder {
+      color: rgba(255, 255, 255, 0.3);
+    }
+
     .country-select-search-input:focus {
       outline: none;
-      border-color: #0366d6;
-      box-shadow: 0 0 0 3px rgba(3, 102, 214, 0.1);
+      border-color: #0a84ff;
+      box-shadow: 0 0 0 3px rgba(10, 132, 255, 0.12);
     }
 
     .country-select-list {
       max-height: 240px;
       overflow-y: auto;
+    }
+
+    .country-select-list::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    .country-select-list::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    .country-select-list::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.2);
+      border-radius: 3px;
+    }
+
+    .country-select-list::-webkit-scrollbar-thumb:hover {
+      background: rgba(255, 255, 255, 0.3);
     }
 
     .country-select-item {
@@ -156,18 +201,18 @@ let nextInstanceId = 0;
     }
 
     .country-select-item:hover {
-      background-color: #f6f8fa;
+      background-color: rgba(255, 255, 255, 0.08);
     }
 
     .country-select-item.selected {
-      background-color: #f1f8ff;
-      border-left: 3px solid #0366d6;
+      background-color: rgba(10, 132, 255, 0.15);
     }
 
-    /* Keyboard highlight must be unmistakable next to hover and selection:
-       solid brand blue with white text (>= 4.5:1 against #0366d6). */
+    /* Keyboard highlight must stay unmistakable next to hover (0.08 white)
+       and the selected row (0.15 blue): the stronger translucent brand
+       blue matches the React binding's .country-autocomplete-item. */
     .country-select-item.highlighted {
-      background-color: #0366d6;
+      background-color: rgba(10, 132, 255, 0.2);
     }
 
     .country-select-item.highlighted .country-select-item-name,
@@ -181,19 +226,19 @@ let nextInstanceId = 0;
 
     .country-select-item-name {
       flex: 1;
-      color: #24292e;
+      color: #ffffff;
       font-size: 14px;
     }
 
     .country-select-item-code {
-      color: #586069;
+      color: rgba(255, 255, 255, 0.55);
       font-size: 12px;
     }
 
     .country-select-no-results {
       padding: 20px;
       text-align: center;
-      color: #586069;
+      color: rgba(255, 255, 255, 0.55);
       font-size: 14px;
     }
 
@@ -205,12 +250,12 @@ let nextInstanceId = 0;
       display: block;
       margin-bottom: 8px;
       font-weight: 500;
-      color: #24292e;
+      color: rgba(255, 255, 255, 0.55);
       font-size: 14px;
     }
 
     .ios-label .required-star {
-      color: #cf222e;
+      color: #ff453a;
     }
 
     .visually-hidden {
