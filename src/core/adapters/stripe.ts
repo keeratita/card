@@ -88,6 +88,14 @@ export class StripeAdapter implements PaymentGateway {
       }>('https://api.stripe.com/v1/tokens', {
         method: 'POST',
         headers: {
+          // Stripe authenticates /v1/tokens with the API key in the
+          // Authorization header. The docs' canonical form is HTTP Basic
+          // (`-u pk_…:` — key as username, empty password) with Bearer as
+          // the documented equivalent for cross-origin (browser) requests —
+          // Stripe's own "no API key provided" error even instructs
+          // `Authorization: Bearer <key>`. Verified against
+          // docs.stripe.com/api/authentication: a publishable key parses
+          // under both schemes (2026-11).
           Authorization: `Bearer ${this.publicKey}`,
           'Content-Type': 'application/x-www-form-urlencoded',
           'User-Agent': `@keeratita/card/${PACKAGE_VERSION}`,

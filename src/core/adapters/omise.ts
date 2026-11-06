@@ -84,6 +84,9 @@ function buildOmisePayload(
       (v) => v.toLowerCase(),
     );
 
+  // HTTP Basic with the public key as username and an empty password —
+  // exactly the docs' `curl -u $OMISE_PUBLIC_KEY:` form (docs.omise.co/api/
+  // tokens); the Token API accepts public-key auth only. Verified 2026-11.
   const credential = publicKey + ':';
   return {
     body: toFormUrlEncoded(payload),
