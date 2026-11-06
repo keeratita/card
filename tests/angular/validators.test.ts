@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import {
   creditCardValidator,
   expiryValidator,
@@ -464,5 +464,52 @@ describe('Angular Validators', () => {
         invalidCountry: true,
       });
     });
+  });
+});
+
+describe('Angular Validators — cross-control path tolerance (coverage)', () => {
+  // The sibling-read helper must never throw: an unreachable root must
+  // degrade to "no cross-validation context", not break the form.
+  it('tolerates a control whose root.get throws', () => {
+    const validator = cvcValidator('number');
+    const control = {
+      value: '123',
+      root: {
+        get() {
+          throw new Error('control registry exploded');
+        },
+      },
+      get: () => null,
+    };
+    expect(validator(control as never)).toBeNull();
+  });
+
+  it('tolerates a missing sibling and a nullish value', () => {
+    const validator = cvcValidator('number');
+    const missing = {
+      value: '123',
+      root: { get: () => null },
+      get: () => null,
+    };
+    expect(validator(missing as never)).toBeNull();
+
+    const empty = {
+      value: '123',
+      root: { get: () => ({ value: null, root: null, get: () => null }) },
+      get: () => null,
+    };
+    expect(validator(empty as never)).toBeNull();
+  });
+
+  it('skips the sibling read entirely without a path', () => {
+    const read = vi.fn();
+    const validator = cvcValidator(); // no cross path
+    const control = {
+      value: '123',
+      root: { get: read },
+      get: () => null,
+    };
+    expect(validator(control as never)).toBeNull();
+    expect(read).not.toHaveBeenCalled();
   });
 });

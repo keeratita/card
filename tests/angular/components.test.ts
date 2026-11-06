@@ -217,3 +217,13 @@ describe('Angular Components - renderOptionalFieldHtml', () => {
     });
   });
 });
+describe('Angular Components - renderOptionalFieldHtml defensive paths (coverage)', () => {
+  it('renders nothing for an unknown field key', () => {
+    const html = renderOptionalFieldHtml(
+      'notAField' as unknown as Parameters<typeof renderOptionalFieldHtml>[0],
+      'none',
+      'notAField',
+    );
+    expect(html).toBe('');
+  });
+});

@@ -368,3 +368,29 @@ describe("comboboxReduce 'open' seeding", () => {
     });
   });
 });
+
+describe('Branch completions (coverage)', () => {
+  it('moveHighlight wraps up past the first row (and clamps negatives)', () => {
+    expect(moveHighlight(0, 'up', 5)).toBe(4);
+    expect(moveHighlight(3, 'up', 5)).toBe(2);
+    expect(moveHighlight(-2, 'up', 5)).toBe(0);
+  });
+
+  it('comboboxFilter ignores nullish queries via the ?? fallback', () => {
+    const items = [{ value: 'a', label: 'Alpha' }];
+    expect(comboboxFilter(items, null as unknown as string)).toEqual(items);
+  });
+
+  it('comboboxFilter matches on the value prefix only when opted in', () => {
+    // 'kli' is a value prefix but appears nowhere in the label. Default:
+    // value must match EXACTLY, so no hit. Opt-in: value-prefix/contains
+    // counts, so the row lands in the contains bucket.
+    const items = [{ value: 'klingon', label: 'Somewhere' }];
+    expect(comboboxFilter(items, 'kli')).toEqual([]);
+    expect(comboboxFilter(items, 'kli', { includeValuePrefixMatch: true })).toEqual(
+      items,
+    );
+    // Exact value match works even without the opt-in.
+    expect(comboboxFilter(items, 'klingon')).toEqual(items);
+  });
+});

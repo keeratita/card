@@ -283,3 +283,88 @@ describe('buildSuccessSummary', () => {
     expect(city?.value).toBe('*** masked ***');
   });
 });
+
+describe('Branch completions (coverage)', () => {
+  it('parseExpiry survives a nullish value', () => {
+    expect(parseExpiry(null as unknown as string)).toEqual({
+      month: '',
+      year: '',
+    });
+  });
+
+  it('buildCard copies only non-empty active optional fields', () => {
+    const base = {
+      number: '4242424242424242',
+      expMonth: '12',
+      expYear: '2030',
+      cvc: '123',
+      name: 'JANE',
+      email: 'jane@example.com',
+      phone: '',
+      city: 'Bangkok',
+    } as Record<string, string>;
+    const card = buildCard(base, ['email', 'phone', 'city']);
+    expect(card.email).toBe('jane@example.com');
+    expect(card.city).toBe('Bangkok');
+    // Empty active fields are omitted, never carried as ''
+    expect('phone' in card).toBe(false);
+  });
+
+  it('buildCard is unchanged with no active fields', () => {
+    const card = buildCard({
+      number: '4242',
+      expMonth: '1',
+      expYear: '30',
+      cvc: '1',
+      name: 'A',
+    });
+    expect(card).not.toHaveProperty('email');
+  });
+
+  it('buildSuccessSummary masks every sensitive field', () => {
+    // Every member of OptionalCardField is in SENSITIVE_FIELDS, so the
+    // escapeHtml arm of the masked ternary is a defensive default only.
+    const items = buildSuccessSummary(
+      ['email', 'phone'],
+      (field) => (field === 'email' ? 'jane@example.com' : '+66 123 4567'),
+      'with_billing',
+    );
+    expect(items[0].masked).toBe(true);
+    expect(items[0].value).toBe('j***@***.com');
+    expect(items[1].masked).toBe(true);
+    expect(items[1].value).toBe('+***-****67');
+  });
+
+  it('validateField passes always-optional fields even when empty', () => {
+    expect(validateField('addressLine2', '').isValid).toBe(true);
+  });
+
+  it('validateField treats unknown non-optional keys as required-but-present', () => {
+    expect(validateField('totallyUnknownField', '').isValid).toBe(false);
+    expect(validateField('totallyUnknownField', 'x').isValid).toBe(true);
+  });
+});
+
+describe('buildCard — name fallback (coverage)', () => {
+  it('defaults a missing name to the empty string', () => {
+    const card = buildCard({
+      number: '4242424242424242',
+      expMonth: '12',
+      expYear: '2030',
+      cvc: '123',
+      name: undefined as unknown as string,
+    });
+    expect(card.name).toBe('');
+  });
+});
+
+describe('validateField — nullish value guard (coverage)', () => {
+  it('treats a nullish value as empty via the ?? fallback', () => {
+    expect(validateField('number', undefined as unknown as string).isValid).toBe(
+      false,
+    );
+    expect(validateField('addressLine2', undefined as unknown as string).isValid).toBe(
+      true,
+    );
+  });
+});

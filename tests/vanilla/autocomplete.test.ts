@@ -722,3 +722,287 @@ describe('AutocompleteDropdown Public API', () => {
     });
   });
 });
+describe('AutocompleteDropdown — positioning & pointer guards (coverage)', () => {
+  let container: HTMLDivElement;
+  const options = [
+    { value: 'th', label: 'Thailand' },
+    { value: 'de', label: 'Germany' },
+  ];
+
+  beforeEach(() => {
+    container = document.createElement('div');
+    document.body.appendChild(container);
+  });
+
+  afterEach(() => {
+    container.remove();
+    document
+      .querySelectorAll('.autocomplete-dropdown-wrapper, .autocomplete-dropdown')
+      .forEach((el) => el.remove());
+    vi.unstubAllGlobals();
+  });
+
+  function open(dropdown: AutocompleteDropdown): HTMLInputElement {
+    const input = container.querySelector<HTMLInputElement>('.autocomplete-input')!;
+    input.click();
+    return input;
+  }
+
+  it('throws when a string container selector matches nothing', () => {
+    expect(
+      () =>
+        new AutocompleteDropdown({
+          container: '#definitely-not-in-the-dom',
+          options,
+          onSelect: vi.fn(),
+        }),
+    ).toThrow('Container element not found');
+  });
+
+  it('repositions on window resize and scroll while open (rAF-coalesced)', () => {
+    vi.stubGlobal('btoa', undefined);
+    const rafCalls: FrameRequestCallback[] = [];
+    vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => {
+      rafCalls.push(cb);
+      return rafCalls.length;
+    });
+
+    const dropdown = new AutocompleteDropdown({
+      container,
+      options,
+      onSelect: vi.fn(),
+    });
+    open(dropdown);
+
+    window.dispatchEvent(new Event('resize'));
+    window.dispatchEvent(new Event('scroll'));
+    // Coalesced: multiple events before the frame schedule a single rAF.
+    expect(rafCalls.length).toBe(1);
+    rafCalls.forEach((cb) => cb(0));
+
+    // Closed dropdown: the guard short-circuits before rAF.
+    const input = container.querySelector<HTMLInputElement>('.autocomplete-input')!;
+    input.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
+    );
+    const before = rafCalls.length;
+    window.dispatchEvent(new Event('resize'));
+    expect(rafCalls.length).toBe(before);
+  });
+
+  it('highlights on row mousemove and restores selection on mouseleave', () => {
+    const dropdown = new AutocompleteDropdown({
+      container,
+      options,
+      onSelect: vi.fn(),
+    });
+    open(dropdown);
+
+    const results = document.querySelector('.autocomplete-results') ??
+      document.querySelector('.autocomplete-dropdown')!;
+    const rows = [...document.querySelectorAll<HTMLElement>('.autocomplete-result')];
+    expect(rows.length).toBe(2);
+
+    rows[1].dispatchEvent(new MouseEvent('mousemove', { bubbles: true }));
+    expect(rows[1].className).toContain('highlighted');
+
+    results.dispatchEvent(new MouseEvent('mouseleave', { bubbles: false }));
+    // No selection made: highlight returns to "none" (-1), so no row is hot.
+    expect(
+      document.querySelectorAll('.autocomplete-result.highlighted').length,
+    ).toBe(0);
+
+    void dropdown;
+  });
+
+  it('survives arrow keys and Enter when no options match', () => {
+    const onSelect = vi.fn();
+    const dropdown = new AutocompleteDropdown({ container, options, onSelect });
+    open(dropdown);
+    // Filtering lives on the dropdown's own search field, not the trigger.
+    const search = document.querySelector<HTMLInputElement>(
+      '.autocomplete-search-input',
+    )!;
+    expect(search).toBeDefined();
+    search.value = 'zzzz';
+    search.dispatchEvent(new Event('input', { bubbles: true }));
+    expect(document.querySelectorAll('.autocomplete-result').length).toBe(0);
+
+    for (const key of ['ArrowDown', 'ArrowUp', 'ArrowDown', 'Enter']) {
+      search.dispatchEvent(
+        new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }),
+      );
+      // The trigger keeps its own keydown listener too; exercise both paths.
+      container
+        .querySelector<HTMLInputElement>('.autocomplete-input')!
+        .dispatchEvent(
+          new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }),
+        );
+    }
+    expect(onSelect).not.toHaveBeenCalled();
+  });
+
+  it('out-of-range selectOption calls are no-ops', () => {
+    const onSelect = vi.fn();
+    const dropdown = new AutocompleteDropdown({ container, options, onSelect });
+    open(dropdown);
+    const internal = dropdown as unknown as {
+      selectOption(i: number): void;
+      close(): void;
+    };
+    internal.selectOption(99);
+    internal.selectOption(-1);
+    expect(onSelect).not.toHaveBeenCalled();
+
+    // Closing an already-closed dropdown is a guarded no-op (462).
+    internal.close();
+    expect(() => internal.close()).not.toThrow();
+  });
+});
+
+describe('AutocompleteDropdown — unguarded-row & stale-state paths (coverage)', () => {
+  let container: HTMLDivElement;
+  const options = [
+    { value: 'th', label: 'Thailand' },
+    { value: 'de', label: 'Germany' },
+  ];
+
+  beforeEach(() => {
+    container = document.createElement('div');
+    document.body.appendChild(container);
+  });
+
+  afterEach(() => {
+    container.remove();
+    document
+      .querySelectorAll('.autocomplete-dropdown-wrapper, .autocomplete-dropdown')
+      .forEach((el) => el.remove());
+    vi.unstubAllGlobals();
+  });
+
+  function build(onSelect = vi.fn()): AutocompleteDropdown {
+    return new AutocompleteDropdown({ container, options, onSelect });
+  }
+
+  function resultsEl(): HTMLElement {
+    return (document.querySelector('.autocomplete-results') ??
+      document.querySelector('.autocomplete-dropdown')) as HTMLElement;
+  }
+
+  function appendRow(attrs: Record<string, string>): HTMLElement {
+    const row = document.createElement('div');
+    row.className = 'autocomplete-result';
+    for (const [k, v] of Object.entries(attrs)) row.setAttribute(k, v);
+    resultsEl().appendChild(row);
+    return row;
+  }
+
+  it('ignores result clicks whose row has no or out-of-range data-index', () => {
+    const onSelect = vi.fn();
+    const dropdown = build(onSelect);
+    container.querySelector<HTMLInputElement>('.autocomplete-input')!.click();
+
+    appendRow({}).dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    appendRow({ 'data-index': 'not-a-number' }).dispatchEvent(
+      new MouseEvent('click', { bubbles: true }),
+    );
+    appendRow({ 'data-index': '99' }).dispatchEvent(
+      new MouseEvent('click', { bubbles: true }),
+    );
+    expect(onSelect).not.toHaveBeenCalled();
+
+    // Same guards on the hover path: no highlight change must be applied.
+    const internals = dropdown as unknown as { highlightedIndex: number };
+    const before = internals.highlightedIndex;
+    appendRow({ 'data-index': '-5' }).dispatchEvent(
+      new MouseEvent('mousemove', { bubbles: true }),
+    );
+    appendRow({}).dispatchEvent(new MouseEvent('mousemove', { bubbles: true }));
+    expect(internals.highlightedIndex).toBe(before);
+  });
+
+  it('mouseleave on a closed dropdown short-circuits', () => {
+    const dropdown = build();
+    const input = container.querySelector<HTMLInputElement>('.autocomplete-input')!;
+    input.click(); // open, then close again
+    input.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
+    );
+
+    // Guard at the top of the mouseleave handler: must not throw or dispatch.
+    expect(() =>
+      resultsEl().dispatchEvent(new MouseEvent('mouseleave', { bubbles: false })),
+    ).not.toThrow();
+    void dropdown;
+  });
+
+  it('ArrowDown on the closed trigger opens with an empty query', () => {
+    const dropdown = build();
+    const input = container.querySelector<HTMLInputElement>('.autocomplete-input')!;
+    // The open command carries no query here → the `?? ''` arm of open().
+    input.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }),
+    );
+    expect(document.querySelector<HTMLElement>('.autocomplete-dropdown')?.style.display).not.toBe('none');
+    expect(document.querySelectorAll('.autocomplete-result').length).toBe(2);
+    void dropdown;
+  });
+
+  it('a printable key while closed opens the list pre-filtered by the typed char', () => {
+    const dropdown = build();
+    const input = container.querySelector<HTMLInputElement>('.autocomplete-input')!;
+    // No prior click — the keydown itself must issue the open command with
+    // the character as its query (the `command.query ?? ''` non-null arm).
+    input.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'g', bubbles: true, cancelable: true }),
+    );
+    const dropdownEl = document.querySelector<HTMLElement>('.autocomplete-dropdown');
+    expect(dropdownEl?.style.display).not.toBe('none');
+    const names = [...document.querySelectorAll('.autocomplete-result')].map(
+      (r) => r.textContent,
+    );
+    expect(names.some((t) => t?.includes('Germany'))).toBe(true);
+    void dropdown;
+  });
+
+  it('uses the rendered dropdown height when placing (offsetHeight > 0)', () => {
+    const rafCalls: FrameRequestCallback[] = [];
+    vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => {
+      rafCalls.push(cb);
+      return rafCalls.length;
+    });
+
+    const dropdown = build();
+    container.querySelector<HTMLInputElement>('.autocomplete-input')!.click();
+
+    const dropdownEl = document.querySelector<HTMLElement>('.autocomplete-dropdown')!;
+    Object.defineProperty(dropdownEl, 'offsetHeight', {
+      value: 240,
+      configurable: true,
+    });
+    window.dispatchEvent(new Event('resize'));
+    expect(rafCalls.length).toBe(1);
+    rafCalls.forEach((cb) => cb(0)); // reposition() with the real height
+
+    // No exception and the dropdown remains placed; jsdom gives top: 0px
+    // (getBoundingClientRect is zero-sized), so assert only placement ran.
+    expect(dropdownEl.style.display).not.toBe('none');
+  });
+
+  it('announceActiveOption clears the IDREF for a stale highlight index', () => {
+    const dropdown = build();
+    container.querySelector<HTMLInputElement>('.autocomplete-input')!.click();
+    const internals = dropdown as unknown as {
+      state: { highlightedIndex: number };
+      updateHighlight(): void;
+    };
+    // State drifted ahead of the rendered rows (e.g. filter shrank without
+    // a reset): the `?.id ?? ''` fallback must blank the IDREF, not crash.
+    internals.state.highlightedIndex = 99;
+    expect(() => internals.updateHighlight()).not.toThrow();
+    const search = document.querySelector<HTMLInputElement>(
+      '.autocomplete-search-input',
+    )!;
+    expect(search.getAttribute('aria-activedescendant')).toBe('');
+  });
+});

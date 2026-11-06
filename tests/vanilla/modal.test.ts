@@ -559,3 +559,136 @@ describe('Vanilla CardModal', () => {
     });
   });
 });
+describe('Vanilla CardModal — focus trap (coverage)', () => {
+  const adapter: PaymentGateway = {
+    name: 'Stripe',
+    tokenize: async () => ({ id: 'tok_1', gateway: 'stripe', raw: {} }),
+  };
+
+  afterEach(() => {
+    _closeAllModals();
+    document.body.innerHTML = '';
+    document.body.style.overflow = '';
+  });
+
+  function openModal(): CardModal {
+    const modal = new CardModal({ adapter });
+    modal.open();
+    return modal;
+  }
+
+  function tab(shift = false): KeyboardEvent {
+    const event = new KeyboardEvent('keydown', {
+      key: 'Tab',
+      shiftKey: shift,
+      bubbles: true,
+      cancelable: true,
+    });
+    document.dispatchEvent(event);
+    return event;
+  }
+
+  it('wraps focus from the last element back to the first on Tab', () => {
+    openModal();
+    const focusable = [
+      ...document.querySelectorAll<HTMLElement>(
+        '.modal-overlay input, .modal-overlay button',
+      ),
+    ];
+    expect(focusable.length).toBeGreaterThan(1);
+
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    last.focus();
+    expect(document.activeElement).toBe(last);
+
+    const event = tab();
+    expect(event.defaultPrevented).toBe(true);
+    expect(document.activeElement).toBe(first);
+  });
+
+  it('wraps focus from the first element back to the last on Shift+Tab', () => {
+    openModal();
+    const focusable = [
+      ...document.querySelectorAll<HTMLElement>(
+        '.modal-overlay input, .modal-overlay button',
+      ),
+    ];
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    first.focus();
+
+    const event = tab(true);
+    expect(event.defaultPrevented).toBe(true);
+    expect(document.activeElement).toBe(last);
+  });
+
+  it('leaves non-Tab keys and empty overlays alone', () => {
+    openModal();
+    const other = new KeyboardEvent('keydown', {
+      key: 'a',
+      bubbles: true,
+      cancelable: true,
+    });
+    document.dispatchEvent(other);
+    expect(other.defaultPrevented).toBe(false);
+
+    // Emptying the overlay takes every focusable out of the trap's scope;
+    // a Tab then must pass through instead of crashing on [0]/[len-1].
+    const overlay = document.querySelector('.modal-overlay')!;
+    const keep = [...overlay.children];
+    overlay.innerHTML = '';
+    const emptyTab = tab();
+    expect(emptyTab.defaultPrevented).toBe(false);
+    keep.forEach((child) => overlay.appendChild(child));
+  });
+});
+
+describe('Vanilla CardModal — option & focus branches (coverage)', () => {
+  const adapter: PaymentGateway = {
+    name: 'Stripe',
+    tokenize: async () => ({ id: 'tok_1', gateway: 'stripe', raw: {} }),
+  };
+
+  afterEach(() => {
+    _closeAllModals();
+    document.body.innerHTML = '';
+    document.body.style.overflow = '';
+  });
+
+  it('awaits the consumer onSubmit before auto-closing', async () => {
+    const animateSpy = vi.fn(() => ({}));
+    Element.prototype.animate = animateSpy as unknown as typeof Element.prototype.animate;
+    const onSubmit = vi.fn().mockResolvedValue(undefined);
+    const modal = new CardModal({ adapter, onSubmit });
+    modal.open();
+
+    const formEl = document.querySelector(
+      '.modal-overlay form',
+    ) as HTMLFormElement;
+    const values: Array<[string, string]> = [
+      ['.card-number-input', '4242 4242 4242 4242'],
+      ['.card-expiry-input', '12 / 30'],
+      ['.card-cvc-input', '123'],
+      ['.card-name-input', 'John Doe'],
+    ];
+    for (const [sel, value] of values) {
+      (formEl.querySelector(sel) as HTMLInputElement).value = value;
+    }
+    formEl.dispatchEvent(
+      new Event('submit', { bubbles: true, cancelable: true }),
+    );
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+    modal.destroy();
+  });
+
+  it('closing without a previous focus target does not throw', () => {
+    const modal = new CardModal({ adapter });
+    modal.open();
+    (modal as unknown as { previousFocus: HTMLElement | null }).previousFocus =
+      null;
+    expect(() => modal.close()).not.toThrow();
+  });
+});

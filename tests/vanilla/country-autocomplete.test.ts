@@ -305,3 +305,46 @@ describe('CountryAutocomplete Component', () => {
     });
   });
 });
+describe('Vanilla CountryAutocomplete — selection wiring (coverage)', () => {
+  let container: HTMLDivElement;
+
+  beforeEach(() => {
+    container = document.createElement('div');
+    document.body.appendChild(container);
+  });
+
+  afterEach(() => {
+    container.remove();
+    document
+      .querySelectorAll('.autocomplete-dropdown-wrapper, .autocomplete-dropdown')
+      .forEach((el) => el.remove());
+  });
+
+  it('maps a picked row back through findCountryByCode into onSelect', () => {
+    const onSelect = vi.fn();
+    new CountryAutocomplete({ container, onSelect });
+
+    const input = container.querySelector<HTMLInputElement>('.autocomplete-input')!;
+    input.click();
+    input.value = 'Thail';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+
+    const thai = [...document.querySelectorAll<HTMLElement>('.autocomplete-result')].find(
+      (r) => r.textContent?.includes('Thailand'),
+    )!;
+    expect(thai).toBeDefined();
+    thai.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+
+    expect(onSelect).toHaveBeenCalledTimes(1);
+    const [code, country] = onSelect.mock.calls[0];
+    expect(code).toBe('TH');
+    expect(country.name).toBe('Thailand');
+  });
+
+  it('refreshOptions() rebuilds the list without throwing', () => {
+    const onSelect = vi.fn();
+    const picker = new CountryAutocomplete({ container, onSelect });
+    expect(() => picker.refreshOptions()).not.toThrow();
+    expect(picker.getValue()).toBe('');
+  });
+});

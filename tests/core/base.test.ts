@@ -2,6 +2,8 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import {
   toFormUrlEncoded,
   enforceHttps,
+  fetchWithTimeout,
+  normalizeNetworkError,
   PaymentGatewayError,
   NetworkError,
   ApiValidationError
@@ -83,5 +85,79 @@ describe('Adapter Base Utilities', () => {
       expect(error.name).toBe('ApiValidationError');
       expect(error.code).toBe('validation_error');
     });
+  });
+});
+
+describe('fetchWithTimeout', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it('passes the abort signal through and resolves the response', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true });
+    vi.stubGlobal('fetch', fetchMock);
+
+    const response = await fetchWithTimeout('https://vault.test/tokens', {
+      method: 'POST',
+    });
+
+    expect(response.ok).toBe(true);
+    const [, init] = fetchMock.mock.calls[0];
+    expect((init as RequestInit).signal).toBeInstanceOf(AbortSignal);
+    expect((init as RequestInit).method).toBe('POST');
+  });
+
+  it('aborts the in-flight request once the timeout elapses', async () => {
+    vi.useFakeTimers();
+    // A fetch that never settles on its own — only the abort signal can end it.
+    vi.stubGlobal(
+      'fetch',
+      (_url: unknown, init: RequestInit) =>
+        new Promise((_resolve, reject) => {
+          init.signal?.addEventListener('abort', () =>
+            reject(new DOMException('The operation was aborted.', 'AbortError')),
+          );
+        }),
+    );
+
+    const pending = fetchWithTimeout('https://vault.test/tokens', {}, 1000);
+    const rejection = pending.catch((err: unknown) => err);
+    await vi.advanceTimersByTimeAsync(1001);
+
+    const error = (await rejection) as DOMException;
+    expect(error.name).toBe('AbortError');
+  });
+
+  it('clears the timer on success so the process is not held open', async () => {
+    vi.useFakeTimers();
+    const clearSpy = vi.spyOn(globalThis, 'clearTimeout');
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true }));
+
+    await fetchWithTimeout('https://vault.test/tokens', {}, 5000);
+
+    expect(clearSpy).toHaveBeenCalled();
+    clearSpy.mockRestore();
+  });
+});
+
+describe('normalizeNetworkError', () => {
+  it('maps AbortError to the timeout message, keeping the cause', () => {
+    const abort = new DOMException('aborted', 'AbortError');
+    const normalized = normalizeNetworkError(abort);
+    expect(normalized.message).toBe('Request timed out.');
+    expect(normalized.cause).toBe(abort);
+  });
+
+  it('passes real Errors through untouched', () => {
+    const boom = new Error('boom');
+    expect(normalizeNetworkError(boom)).toBe(boom);
+  });
+
+  it('wraps non-Error rejections with the network message and cause', () => {
+    const normalized = normalizeNetworkError('string failure');
+    expect(normalized.message).toBe('Network connection failed.');
+    expect(normalized.cause).toBe('string failure');
+    expect(normalized).toBeInstanceOf(Error);
   });
 });

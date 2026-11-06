@@ -424,3 +424,129 @@ describe('Payment Gateway Adapters', () => {
     });
   });
 });
+
+describe('Adapter branch completions (coverage)', () => {
+  const card: Card = {
+    number: '4242424242424242',
+    expMonth: '12',
+    expYear: '2030',
+    cvc: '123',
+    name: 'Jane Doe',
+  };
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('Stripe surfaces the vault error message and code on a non-2xx response', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: false,
+      status: 402,
+      json: async () => ({
+        error: { message: 'Your card number is invalid.', code: 'card_declined' },
+      }),
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    const adapter = new StripeAdapter({ publicKey: 'pk_test_stripe_key' });
+    await expect(adapter.tokenize(card)).rejects.toBeInstanceOf(
+      ApiValidationError,
+    );
+
+    const adapter2 = new StripeAdapter({ publicKey: 'pk_test_stripe_key' });
+    try {
+      await adapter2.tokenize(card);
+      throw new Error('should have rejected');
+    } catch (err) {
+      const apiError = err as InstanceType<typeof ApiValidationError>;
+      expect(apiError.message).toBe('Your card number is invalid.');
+      expect(apiError.code).toBe('card_declined');
+    }
+  });
+
+  it('Stripe falls back to the generic message when the error body is empty', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+      ok: false,
+      status: 500,
+      json: async () => ({}),
+    }));
+
+    const adapter = new StripeAdapter({ publicKey: 'pk_test_stripe_key' });
+    await expect(adapter.tokenize(card)).rejects.toThrow(
+      'Tokenization failed via Stripe API.',
+    );
+  });
+
+  it('Omise rejects a malformed phone before any network call', async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+
+    const adapter = new OmiseAdapter({ publicKey: 'pkey_test_omise_key' });
+    await expect(
+      adapter.tokenize({ ...card, phone: '12' }),
+    ).rejects.toThrow('Invalid phone number.');
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('Omise requires a browser with base64 support', async () => {
+    vi.stubGlobal('btoa', undefined);
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ id: 'tok_1' }),
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    const adapter = new OmiseAdapter({ publicKey: 'pkey_test_omise_key' });
+    await expect(adapter.tokenize(card)).rejects.toThrow(
+      'Base64 encoding not supported',
+    );
+  });
+});
+
+describe('OmiseAdapter — vault error mapping (coverage)', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  const card: Card = {
+    number: '4242424242424242',
+    expMonth: '12',
+    expYear: '2030',
+    cvc: '123',
+    name: 'Jane Doe',
+  };
+
+  it('surfaces the Omise message and code on a non-2xx vault response', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+      ok: false,
+      status: 400,
+      json: async () => ({
+        message: 'Card number is invalid',
+        code: 'card_number_invalid',
+      }),
+    }));
+
+    const adapter = new OmiseAdapter({ publicKey: 'pkey_test_omise_key' });
+    try {
+      await adapter.tokenize(card);
+      throw new Error('should have rejected');
+    } catch (err) {
+      const apiError = err as InstanceType<typeof ApiValidationError>;
+      expect(apiError.message).toBe('Card number is invalid');
+      expect(apiError.code).toBe('card_number_invalid');
+    }
+  });
+
+  it('falls back to generic error copy when the vault body is empty', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+      ok: false,
+      status: 500,
+      json: async () => ({}),
+    }));
+
+    const adapter = new OmiseAdapter({ publicKey: 'pkey_test_omise_key' });
+    await expect(adapter.tokenize(card)).rejects.toThrow(
+      'Tokenization failed via Omise API.',
+    );
+  });
+});

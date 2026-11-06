@@ -255,3 +255,19 @@ describe('toFourDigitYear', () => {
     expect(toFourDigitYear('')).toBe('');
   });
 });
+
+describe('validateCardNumberLength — unknown-brand fallback', () => {
+  it('falls back to the all-brands bounds when the brand is unknown', () => {
+    // '9…' matches no brand table entry; bounds must come from the
+    // MIN/MAX defaults, not a per-brand range.
+    const short = validateCardNumberLength('999');
+    expect(short.isValid).toBe(false);
+
+    const ok = validateCardNumberLength('9'.repeat(16));
+    expect(ok.isValid).toBe(true);
+    expect(ok.actualLength).toBe(16);
+
+    const long = validateCardNumberLength('9'.repeat(20));
+    expect(long.isValid).toBe(false);
+  });
+});

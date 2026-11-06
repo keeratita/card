@@ -259,3 +259,25 @@ describe('card number length gate', () => {
     expect(validateCardNumber('422222222222')).toBe(false);
   });
 });
+
+describe('validateExpiry — malformed year shapes', () => {
+  it('rejects a 3-digit year', () => {
+    expect(validateExpiry('12', '203')).toBe(false);
+  });
+
+  it('rejects 1-digit and empty years', () => {
+    expect(validateExpiry('12', '0')).toBe(false);
+    expect(validateExpiry('12', '')).toBe(false);
+  });
+
+  it('strips separators before deciding the year shape', () => {
+    // '12a3' -> digits '123' (3 long) -> rejected like any malformed year.
+    expect(validateExpiry('12', '12a3')).toBe(false);
+  });
+});
+
+describe('validateExpiry — far-future guard', () => {
+  it('rejects years past 2100', () => {
+    expect(validateExpiry('12', '9999')).toBe(false);
+  });
+});

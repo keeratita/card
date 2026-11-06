@@ -575,3 +575,65 @@ describe('React useCardForm Hook', () => {
     });
   });
 });
+
+describe('React useCardForm — branch completions (coverage)', () => {
+  it('calls preventDefault when handleSubmit receives a form event', async () => {
+    const tokenize = vi.fn(createMockAdapter().tokenize);
+    const { result } = renderHook(() =>
+      useCardForm({ adapter: createMockAdapter(tokenize) }),
+    );
+
+    const preventDefault = vi.fn();
+    await act(async () => {
+      await result.current.handleSubmit({
+        preventDefault,
+      } as unknown as React.FormEvent);
+    });
+
+    expect(preventDefault).toHaveBeenCalledTimes(1);
+  });
+
+  it('includes set optional fields in submit-time validation', async () => {
+    const tokenize = vi.fn(createMockAdapter().tokenize);
+    const { result } = renderHook(() =>
+      useCardForm({ adapter: createMockAdapter(tokenize) }),
+    );
+
+    // A malformed email that the consumer typed must fail the submit gate —
+    // this is the valuesRef branch that collects defined optional keys.
+    act(() => {
+      Object.entries(VALID_CARD_VALUES).forEach(([name, value]) => {
+        result.current.setFieldValue(name as keyof CardFormValues, value);
+      });
+      result.current.setFieldValue('email', 'not-an-email');
+    });
+
+    await act(async () => {
+      await result.current.handleSubmit();
+    });
+
+    expect(result.current.errors.email).toBeTruthy();
+    expect(tokenize).not.toHaveBeenCalled();
+  });
+
+  it('submits cleanly when the optional field is valid or unset', async () => {
+    const tokenize = vi.fn().mockResolvedValue({ id: 'tok_ok', gateway: 'stripe', raw: {} });
+    const { result } = renderHook(() =>
+      useCardForm({ adapter: createMockAdapter(tokenize) }),
+    );
+
+    act(() => {
+      Object.entries(VALID_CARD_VALUES).forEach(([name, value]) => {
+        result.current.setFieldValue(name as keyof CardFormValues, value);
+      });
+      result.current.setFieldValue('email', 'jane@example.com');
+    });
+
+    await act(async () => {
+      await result.current.handleSubmit();
+    });
+
+    expect(tokenize).toHaveBeenCalledTimes(1);
+    expect(tokenize.mock.calls[0][0].email).toBe('jane@example.com');
+  });
+});

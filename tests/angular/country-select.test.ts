@@ -550,3 +550,115 @@ describe('Angular Components - CountrySelectComponent dark theme', () => {
     expect(css).not.toMatch(/background-color:\s*#fff\b/i);
   });
 });
+
+describe('Angular Components - CountrySelectComponent defensive instance paths (coverage)', () => {
+  let fixture: ComponentFixture<CountrySelectComponent>;
+
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      imports: [CountrySelectComponent],
+    }).compileComponents();
+  });
+
+  function create(): ComponentFixture<CountrySelectComponent> {
+    fixture = TestBed.createComponent(CountrySelectComponent);
+    fixture.detectChanges();
+    return fixture;
+  }
+
+  function open(): void {
+    (
+      fixture.nativeElement.querySelector('.country-select-trigger') as HTMLElement
+    ).click();
+    fixture.detectChanges();
+  }
+
+  /** Internal combobox signal, exposed for state seeding in tests. */
+  function state(component: CountrySelectComponent & Record<string, unknown>) {
+    return component['comboboxState'] as {
+      update(fn: (s: { highlightedIndex: number }) => unknown): void;
+    };
+  }
+
+  // The value signal override must land BEFORE the first detectChanges:
+  // selectedCountry() caches its first evaluation against the original
+  // (unwritable) input signal, so overriding afterwards returns stale null.
+  function createWithValue(value: string): CountrySelectComponent {
+    fixture = TestBed.createComponent(CountrySelectComponent);
+    Object.defineProperty(fixture.componentInstance, 'value', {
+      value: () => value,
+      configurable: true,
+    });
+    fixture.detectChanges();
+    return fixture.componentInstance;
+  }
+
+  it('selectedCountry maps a truthy unknown code to null (|| fallback)', () => {
+    const component = createWithValue('ZZ'); // truthy, but findCountryByCode misses
+    expect(component.selectedCountry()).toBeNull();
+  });
+
+  it('selectedCountry resolves a known code', () => {
+    const component = createWithValue('TH');
+    expect(component.selectedCountry()?.code).toBe('TH');
+  });
+
+  it('activeOptionId returns empty when the highlight index is stale', () => {
+    const component = create().componentInstance;
+    open();
+    state(component).update((s) => ({ ...s, highlightedIndex: 9999 }));
+    expect(component.activeOptionId()).toBe('');
+
+    state(component).update((s) => ({ ...s, highlightedIndex: 0 }));
+    expect(component.activeOptionId()).not.toBe('');
+  });
+
+  it('listStatus announces counts while open and nothing while closed', () => {
+    const component = create().componentInstance;
+    expect(component.listStatus()).toBe(''); // closed arm
+
+    open();
+    expect(component.listStatus()).toContain(String(component.countries.length));
+
+    const countStatus = component.listStatus();
+    state(component).update((st) => ({ ...st, query: 'zzzznomatch' }));
+    const noResultsStatus = component.listStatus();
+    expect(noResultsStatus).not.toBe(''); // no-results copy arm
+    expect(noResultsStatus).not.toBe(countStatus);
+  });
+
+  it('clearHoverHighlight is a no-op while closed (defensive guard)', () => {
+    const component = create().componentInstance;
+    component.clearHoverHighlight();
+    expect(component.highlightedIndex()).toBe(-1);
+  });
+
+  it('clearHoverHighlight restores the highlight to the selected row', () => {
+    // Open with a selection: the pointer-leave reset resolves the selected
+    // row's index against the filtered list (the `selected ? … : -1` arm).
+    const component = createWithValue('TH');
+    open();
+    state(component).update((st) => ({ ...st, highlightedIndex: 7 }));
+    component.clearHoverHighlight();
+    expect(component.highlightedIndex()).toBe(
+      component.filteredCountries().findIndex((c) => c.code === 'TH'),
+    );
+  });
+
+  it('scrollHighlightedIntoView tolerates a missing highlight id', () => {
+    const component = create().componentInstance;
+    open();
+    const scroll = component as unknown as {
+      scrollHighlightedIntoView(): void;
+    };
+    expect(() => scroll.scrollHighlightedIntoView()).not.toThrow(); // id '' → early return
+  });
+
+  it('openDropdown is idempotent while already open', () => {
+    const component = create().componentInstance;
+    open();
+    const internals = component as unknown as { openDropdown(): void };
+    expect(() => internals.openDropdown()).not.toThrow(); // isOpen guard
+    expect(component.isOpen()).toBe(true);
+  });
+});
