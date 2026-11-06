@@ -131,60 +131,43 @@
       cursor: pointer;
     }
 
-    /* --- Modal trigger --- */
-    .pay-btn {
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      width: 100%;
+    /* --- Modal trigger: styled by the library's .pay-btn rule from the
+       package stylesheet; only the demo-specific sizing lives here --- */
+    #trigger-modal-btn {
       max-width: 400px;
-      background-color: var(--ios-blue);
-      color: var(--text-primary);
-      border: none;
-      padding: 14px;
-      border-radius: 12px;
-      font-size: 15px;
-      font-weight: 600;
-      cursor: pointer;
-      box-shadow: 0 4px 16px rgba(10, 132, 255, 0.35);
-      transition: all 0.2s;
-      font-family: inherit;
-    }
-
-    .pay-btn:hover {
-      filter: brightness(1.08);
+      margin: 0 auto;
     }
   </style>
 </head>
 
 <body>
-  <div class="container">
-    <aside class="sidebar">
-      <div class="sidebar-header">
+  <div class="shell-container">
+    <aside class="shell-sidebar">
+      <div class="shell-sidebar-header">
         <h1>Card Form</h1>
         <p>Vanilla Examples</p>
       </div>
-      <nav class="nav" id="navMenu">
-        <button class="nav-button active" data-view="home">Intro</button>
-        <button class="nav-button" data-view="inline">Inline Card Form</button>
-        <button class="nav-button" data-view="modal">Modal Checkout</button>
+      <nav class="shell-nav" id="navMenu">
+        <button class="shell-nav-button active" data-view="home">Intro</button>
+        <button class="shell-nav-button" data-view="inline">Inline Card Form</button>
+        <button class="shell-nav-button" data-view="modal">Modal Checkout</button>
       </nav>
     </aside>
 
-    <main class="main">
-      <div class="content">
+    <main class="shell-main">
+      <div class="shell-content">
         <!-- INTRO / HOME -->
         <section class="view" id="view-home">
-          <div class="header">
+          <div class="shell-header">
             <h2>Card Form Examples</h2>
             <p>Explore different ways to integrate the card form library in your vanilla JavaScript applications.</p>
           </div>
-          <div class="grid">
-            <div class="card" data-view="inline">
+          <div class="shell-grid">
+            <div class="shell-card" data-view="inline">
               <h3>Inline Card Form</h3>
               <p>Drop-in inline checkout form with gateway, preset, and field configuration.</p>
             </div>
-            <div class="card" data-view="modal">
+            <div class="shell-card" data-view="modal">
               <h3>Modal Checkout</h3>
               <p>Payment form presented inside a modal dialog.</p>
             </div>
@@ -193,24 +176,24 @@
 
         <!-- INLINE MODE -->
         <section class="view" id="view-inline" hidden>
-          <div class="header">
+          <div class="shell-header">
             <h2>Inline Card Form</h2>
             <p>The <code>CardForm</code> component mounted directly into the page.</p>
           </div>
           <div class="config-slot"></div>
-          <div class="content-card">
+          <div class="shell-content-card">
             <div id="inline-container"></div>
           </div>
         </section>
 
         <!-- MODAL MODE -->
         <section class="view" id="view-modal" hidden>
-          <div class="header">
+          <div class="shell-header">
             <h2>Modal Checkout</h2>
             <p>The <code>CardModal</code> component opened on demand from a checkout button.</p>
           </div>
           <div class="config-slot"></div>
-          <div class="content-card">
+          <div class="shell-content-card">
             <button id="trigger-modal-btn" class="pay-btn">
               Trigger Checkout Modal
             </button>
@@ -415,7 +398,7 @@
     function showView(name) {
       currentView = name;
 
-      document.querySelectorAll('.nav-button').forEach(btn =>
+      document.querySelectorAll('.shell-nav-button').forEach(btn =>
         btn.classList.toggle('active', btn.dataset.view === name));
       document.querySelectorAll('.view').forEach(view => {
         view.hidden = view.id !== `view-${name}`;
@@ -434,7 +417,7 @@
     }
 
     // Navigation
-    document.querySelectorAll('.nav-button, .card[data-view]').forEach(el => {
+    document.querySelectorAll('.shell-nav-button, .shell-card[data-view]').forEach(el => {
       el.addEventListener('click', () => {
         window.location.hash = el.dataset.view;
       });

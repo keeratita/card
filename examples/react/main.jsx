@@ -102,7 +102,7 @@ function App() {
 
   // Update active nav button on hash change
   useEffect(() => {
-    const buttons = document.querySelectorAll('.nav .nav-button');
+    const buttons = document.querySelectorAll('.shell-nav .shell-nav-button');
     buttons.forEach(btn => {
       btn.classList.toggle('active', btn.dataset.example === currentView);
     });
@@ -110,8 +110,8 @@ function App() {
 
   if (currentView === 'home') {
     return (
-      <div className="content">
-        <div className="header">
+      <div className="shell-content">
+        <div className="shell-header">
           <h2>Card Form Examples</h2>
           <p>
             Explore different ways to integrate the card form library in your React applications.
@@ -119,13 +119,13 @@ function App() {
         </div>
 
         {exampleGroups.map((group) => (
-          <div key={group.category} className="category-group">
-            <h3 className="category-title">{group.category}</h3>
-            <div className="grid">
+          <div key={group.category} className="shell-category-group">
+            <h3 className="shell-category-title">{group.category}</h3>
+            <div className="shell-grid">
               {group.items.map((example) => (
                 <div
                   key={example.id}
-                  className="card"
+                  className="shell-card"
                   onClick={() => (window.location.hash = example.id)}
                 >
                   <h3>{example.title}</h3>
@@ -142,8 +142,8 @@ function App() {
   const ExampleComponent = examples[currentView] || BasicCardForm;
 
   return (
-    <div className="content">
-      <div className="content-card">
+    <div className="shell-content">
+      <div className="shell-content-card">
         <ExampleComponent />
       </div>
     </div>

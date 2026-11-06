@@ -5,9 +5,13 @@
    Single source of truth for the design tokens, the dark-glass
    page shell (sidebar + home card grid + content card), and the
    Liquid Glass treatment of the library-rendered card preview
-   (.kg-card-container). Keep the three example shells visually
-   identical by editing this file instead of copying rules into
-   an example.
+   (.kg-card-container).
+
+   All shell classes are prefixed .shell-* on purpose: the demo
+   components use generic names (.container, .grid, .card, .header,
+   .content-card, ...) internally, and unprefixed global rules here
+   would leak into every demo and break their layouts. Keep the
+   prefix when editing.
    ============================================================ */
 
 :root {
@@ -39,14 +43,38 @@ body {
   min-height: 100vh;
 }
 
+/* Dark native scrollbars (demo country lists, <pre> code blocks) instead
+   of the light default, and a slim translucent thumb throughout. */
+html {
+  color-scheme: dark;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.18);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.28);
+}
+
 /* --- Page shell: sidebar + main --- */
-.container {
+.shell-container {
   min-height: 100vh;
   display: flex;
   background-color: var(--bg-color);
 }
 
-.sidebar {
+.shell-sidebar {
   width: 220px;
   background-color: rgba(255, 255, 255, 0.02);
   border-right: 1px solid var(--border-color);
@@ -58,32 +86,32 @@ body {
   -webkit-backdrop-filter: blur(20px);
 }
 
-.sidebar-header {
+.shell-sidebar-header {
   padding: 0 8px 20px 8px;
   border-bottom: 1px solid var(--border-color);
   margin-bottom: 16px;
 }
 
-.sidebar-header h1 {
+.shell-sidebar-header h1 {
   margin: 0;
   font-size: 16px;
   font-weight: 600;
   color: var(--text-primary);
 }
 
-.sidebar-header p {
+.shell-sidebar-header p {
   margin: 4px 0 0 0;
   font-size: 12px;
   color: var(--text-secondary);
 }
 
-.nav {
+.shell-nav {
   display: flex;
   flex-direction: column;
   gap: 2px;
 }
 
-.nav-button {
+.shell-nav-button {
   padding: 8px 12px;
   text-align: left;
   border: none;
@@ -98,33 +126,33 @@ body {
   font-family: inherit;
 }
 
-.nav-button:hover {
+.shell-nav-button:hover {
   color: var(--text-primary);
   background-color: rgba(255, 255, 255, 0.04);
 }
 
-.nav-button.active {
+.shell-nav-button.active {
   color: var(--ios-blue);
   background-color: rgba(10, 132, 255, 0.12);
 }
 
-.main {
+.shell-main {
   flex: 1;
   padding: 40px 48px;
   overflow-y: auto;
   background-color: var(--bg-color);
 }
 
-.content {
+.shell-content {
   max-width: 800px;
 }
 
 /* --- Home: page header + categorized card grid --- */
-.header {
+.shell-header {
   padding: 16px 0 48px 0;
 }
 
-.header h2 {
+.shell-header h2 {
   font-size: 32px;
   color: var(--text-primary);
   font-weight: 600;
@@ -132,18 +160,18 @@ body {
   line-height: 1.2;
 }
 
-.header p {
+.shell-header p {
   font-size: 16px;
   color: var(--text-secondary);
   margin: 8px 0 0 0;
   line-height: 1.6;
 }
 
-.category-group {
+.shell-category-group {
   margin-bottom: 40px;
 }
 
-.category-title {
+.shell-category-title {
   font-size: 13px;
   font-weight: 600;
   color: var(--text-secondary);
@@ -152,13 +180,13 @@ body {
   margin: 0 0 12px 0;
 }
 
-.grid {
+.shell-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
   gap: 16px;
 }
 
-.card {
+.shell-card {
   background-color: var(--card-bg);
   border-radius: 12px;
   padding: 20px;
@@ -169,19 +197,19 @@ body {
   -webkit-backdrop-filter: blur(20px);
 }
 
-.card:hover {
+.shell-card:hover {
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
   border-color: rgba(255, 255, 255, 0.16);
 }
 
-.card h3 {
+.shell-card h3 {
   margin: 0 0 8px 0;
   font-size: 15px;
   color: var(--text-primary);
   font-weight: 600;
 }
 
-.card p {
+.shell-card p {
   margin: 0;
   color: var(--text-secondary);
   font-size: 13px;
@@ -189,7 +217,7 @@ body {
 }
 
 /* --- Demo viewport: translucent card holding one example --- */
-.content-card {
+.shell-content-card {
   background-color: var(--card-bg);
   border-radius: 16px;
   padding: 32px;

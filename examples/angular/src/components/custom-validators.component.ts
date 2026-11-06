@@ -88,7 +88,7 @@ import { stripeAdapter } from '../shared/adapters';
       input::placeholder {
         color: rgba(255, 255, 255, 0.2);
       }
-      .error-text {
+      .demo-error-text {
         color: #ff453a;
         font-size: 13px;
         margin-top: 4px;
@@ -175,7 +175,7 @@ import { stripeAdapter } from '../shared/adapters';
             "
           />
           @if (form.get('number')?.errors?.['invalidCard']) {
-            <small class="error-text">Card number failed validation</small>
+            <small class="demo-error-text">Card number failed validation</small>
           }
         </div>
 
@@ -192,7 +192,7 @@ import { stripeAdapter } from '../shared/adapters';
             "
           />
           @if (form.get('expiry')?.errors?.['invalidExpiry']) {
-            <small class="error-text">Please enter a valid expiry date</small>
+            <small class="demo-error-text">Please enter a valid expiry date</small>
           }
         </div>
 
@@ -208,7 +208,7 @@ import { stripeAdapter } from '../shared/adapters';
             "
           />
           @if (form.get('cvc')?.errors?.['invalidCvc']) {
-            <small class="error-text">Please enter a valid CVC</small>
+            <small class="demo-error-text">Please enter a valid CVC</small>
           }
         </div>
 
@@ -224,7 +224,7 @@ import { stripeAdapter } from '../shared/adapters';
             "
           />
           @if (form.get('name')?.errors?.['invalidName']) {
-            <small class="error-text">Please enter a valid name</small>
+            <small class="demo-error-text">Please enter a valid name</small>
           }
         </div>
 
@@ -240,7 +240,7 @@ import { stripeAdapter } from '../shared/adapters';
             "
           />
           @if (form.get('email')?.errors?.['invalidEmail']) {
-            <small class="error-text">Please enter a valid email</small>
+            <small class="demo-error-text">Please enter a valid email</small>
           }
         </div>
 
@@ -256,7 +256,7 @@ import { stripeAdapter } from '../shared/adapters';
             "
           />
           @if (form.get('postalCode')?.errors?.['invalidPostalCode']) {
-            <small class="error-text">Please enter a valid postal code</small>
+            <small class="demo-error-text">Please enter a valid postal code</small>
           }
         </div>
 

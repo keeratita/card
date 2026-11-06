@@ -712,8 +712,10 @@ export class GradientCardFormComponent {
   styles: [
     `
       .minimal-container {
+        /* Light card on the dark shell — matches the React minimal theme */
+        background-color: #fff;
         padding: 40px;
-        max-width: 400px;
+        max-width: 480px;
         margin: 0 auto;
       }
 
@@ -758,6 +760,12 @@ export class GradientCardFormComponent {
 
       .minimal-input {
         background-color: transparent;
+      }
+
+      /* The package stylesheet renders .ios-input placeholders for the dark
+         card; on this light card they would be invisible. */
+      .minimal-input::placeholder {
+        color: #999;
       }
 
       .ios-input.invalid {

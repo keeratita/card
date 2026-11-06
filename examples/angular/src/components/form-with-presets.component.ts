@@ -174,7 +174,7 @@ import { stripeAdapter, omiseAdapter } from '../shared/adapters';
         gap: 16px;
         margin-bottom: 16px;
       }
-      .error-text {
+      .demo-error-text {
         color: #ff453a;
         font-size: 13px;
         margin-top: 4px;
@@ -309,7 +309,7 @@ import { stripeAdapter, omiseAdapter } from '../shared/adapters';
             "
           />
           @if (form.get('number')?.invalid && form.get('number')?.touched) {
-            <small class="error-text">Please enter a valid card number</small>
+            <small class="demo-error-text">Please enter a valid card number</small>
           }
         </div>
 

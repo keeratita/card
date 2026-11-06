@@ -65,16 +65,16 @@ interface ExampleEntry {
     CountryDropdownDemoComponent,
   ],
   template: `
-    <div class="container">
-      <aside class="sidebar">
-        <div class="sidebar-header">
+    <div class="shell-container">
+      <aside class="shell-sidebar">
+        <div class="shell-sidebar-header">
           <h1>Card Form</h1>
           <p>Angular Examples</p>
         </div>
-        <nav class="nav">
+        <nav class="shell-nav">
           @for (item of navItems(); track item.id) {
             <button
-              class="nav-button"
+              class="shell-nav-button"
               [class.active]="currentView() === item.id"
               (click)="currentView.set(item.id)"
             >
@@ -83,10 +83,10 @@ interface ExampleEntry {
           }
         </nav>
       </aside>
-      <main class="main">
+      <main class="shell-main">
         @if (currentView() === 'home') {
-          <div class="content">
-            <div class="header">
+          <div class="shell-content">
+            <div class="shell-header">
               <h2>Card Form Examples</h2>
               <p>
                 Explore different ways to integrate the card form library in
@@ -94,11 +94,11 @@ interface ExampleEntry {
               </p>
             </div>
             @for (group of exampleGroups(); track group.category) {
-              <div class="category-group">
-                <h3 class="category-title">{{ group.category }}</h3>
-                <div class="grid">
+              <div class="shell-category-group">
+                <h3 class="shell-category-title">{{ group.category }}</h3>
+                <div class="shell-grid">
                   @for (example of group.items; track example.id) {
-                    <div class="card" (click)="currentView.set(example.id)">
+                    <div class="shell-card" (click)="currentView.set(example.id)">
                       <h3>{{ example.title }}</h3>
                       <p>{{ example.description }}</p>
                     </div>
@@ -109,8 +109,8 @@ interface ExampleEntry {
           </div>
         }
         @if (currentView() !== 'home') {
-          <div class="content">
-            <div class="content-card">
+          <div class="shell-content">
+            <div class="shell-content-card">
               @switch (currentView()) {
                 @case ('basic') {
                   <app-basic-card-form />

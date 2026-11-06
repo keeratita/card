@@ -113,13 +113,13 @@ import { COUNTRIES, type Country } from '@keeratita/card/angular';
         border-radius: 12px;
         margin-top: 16px;
       }
-      .country-flag {
+      .demo-country-flag {
         font-size: 32px;
       }
       .country-info {
         flex: 1;
       }
-      .country-name {
+      .demo-country-name {
         font-weight: 600;
         color: #ffffff;
         font-size: 16px;
@@ -410,9 +410,9 @@ import { COUNTRIES, type Country } from '@keeratita/card/angular';
       <!-- Selected Country Display -->
       @if (selectedCountry()) {
         <div class="country-display">
-          <span class="country-flag">{{ selectedCountry()?.emoji }}</span>
+          <span class="demo-country-flag">{{ selectedCountry()?.emoji }}</span>
           <div class="country-info">
-            <div class="country-name">{{ selectedCountry()?.name }}</div>
+            <div class="demo-country-name">{{ selectedCountry()?.name }}</div>
             <div class="country-code">
               ISO Code: {{ selectedCountry()?.code }}
             </div>
