@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@keeratita/card — Examples</title>
+    <link rel="stylesheet" href="shared/example-shell.css" />
+    <style>
+      .hub {
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 48px 24px;
+        text-align: center;
+      }
+
+      .hub-eyebrow {
+        font-size: 12px;
+        font-weight: 600;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--ios-blue);
+        margin: 0 0 12px 0;
+      }
+
+      .hub h1 {
+        font-size: 34px;
+        font-weight: 600;
+        margin: 0;
+      }
+
+      .hub > p {
+        font-size: 16px;
+        color: var(--text-secondary);
+        max-width: 560px;
+        line-height: 1.6;
+        margin: 12px 0 40px 0;
+      }
+
+      .hub-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(240px, 280px));
+        gap: 16px;
+        width: 100%;
+        max-width: 920px;
+        justify-content: center;
+      }
+
+      .hub-card {
+        text-align: left;
+        display: block;
+      }
+
+      .hub-badge {
+        display: inline-block;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        padding: 3px 10px;
+        border-radius: 999px;
+        margin-bottom: 12px;
+      }
+
+      .hub-badge-js {
+        background-color: rgba(247, 223, 30, 0.14);
+        color: #f7df1e;
+        border: 1px solid rgba(247, 223, 30, 0.35);
+      }
+
+      .hub-badge-react {
+        background-color: rgba(97, 218, 251, 0.12);
+        color: #61dafb;
+        border: 1px solid rgba(97, 218, 251, 0.35);
+      }
+
+      .hub-badge-angular {
+        background-color: rgba(221, 0, 49, 0.14);
+        color: #ff6b81;
+        border: 1px solid rgba(221, 0, 49, 0.4);
+      }
+
+      .hub-footer {
+        margin-top: 48px;
+        font-size: 12px;
+        color: var(--text-secondary);
+      }
+
+      .hub-footer code {
+        color: var(--text-primary);
+      }
+    </style>
+  </head>
+  <body>
+    <main class="hub">
+      <p class="hub-eyebrow">@keeratita/card</p>
+      <h1>Card Form Examples</h1>
+      <p>
+        The same secure, iOS-style card input in three frameworks — real-time
+        formatting, a 3D preview, and direct tokenization to Stripe and Omise.
+        Pick a framework to explore every demo.
+      </p>
+
+      <div class="hub-grid">
+        <a class="shell-card hub-card" href="vanilla/index.html">
+          <span class="hub-badge hub-badge-js">Vanilla JS</span>
+          <h3>Vanilla JavaScript</h3>
+          <p>
+            Inline checkout form and modal dialog, with a developer control
+            panel for adapters, presets, and optional fields.
+          </p>
+        </a>
+        <a class="shell-card hub-card" href="react/index.html">
+          <span class="hub-badge hub-badge-react">React 18 · 19</span>
+          <h3>React</h3>
+          <p>
+            The <code>useCardForm</code> hook, composable form components,
+            country autocomplete, and four ready-made themes.
+          </p>
+        </a>
+        <a class="shell-card hub-card" href="angular/index.html">
+          <span class="hub-badge hub-badge-angular">Angular 21+</span>
+          <h3>Angular</h3>
+          <p>
+            Standalone components, template-driven validators, form-group
+            helpers, and a multi-step checkout.
+          </p>
+        </a>
+      </div>
+
+      <p class="hub-footer">
+        Built from the published package surface — <code>@keeratita/card</code>,
+        <code>@keeratita/card/vanilla</code>, <code>@keeratita/card/react</code>,
+        <code>@keeratita/card/angular</code>.
+      </p>
+    </main>
+  </body>
+</html>

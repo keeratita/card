@@ -23,22 +23,36 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      # npm ci links the example workspaces' `file:` deps; the library build
+      # below materializes dist/ before any example consumes it.
       - run: npm ci
       - run: npm run build
+      - run: npm run build -w @keeratita/card-react-examples
+      # Relative base href so the app resolves under /<repo>/examples/angular/.
+      - run: npm run build -w @keeratita/card-angular-examples -- --base-href ./
       - run: |
-          mkdir -p site
-          cp -R examples site/examples
+          mkdir -p site/examples/react site/examples/angular
+          # Library build — the vanilla page loads it through ../../dist paths.
           cp -R dist site/dist
+          # Shared shell styles + the vanilla example (static, no bundler).
+          cp -R examples/shared site/examples/shared
+          cp -R examples/vanilla site/examples/vanilla
+          # Framework hub page linking the three demos.
+          cp examples/index.html site/examples/index.html
+          # Vite build (base './') — index.html + assets/.
+          cp -R examples/react/dist/. site/examples/react/
+          # Angular application builder writes under dist/<project>/browser/.
+          cp -R examples/angular/dist/angular-examples/browser/. site/examples/angular/
           cat > site/index.html <<'HTML'
           <!doctype html>
           <html>
             <head>
               <meta charset="utf-8" />
-              <meta http-equiv="refresh" content="0; url=examples/vanilla/index.html" />
-              <title>Demo</title>
+              <meta http-equiv="refresh" content="0; url=examples/index.html" />
+              <title>Card Form Examples</title>
             </head>
             <body>
-              <a href="examples/vanilla/index.html">Open demo</a>
+              <a href="examples/index.html">Open the examples</a>
             </body>
           </html>
           HTML
