@@ -4,6 +4,7 @@ import {
   Injectable,
   ViewChild,
   effect,
+  inject,
   signal,
 } from '@angular/core';
 import {
@@ -64,8 +65,9 @@ export class KeySettingsState {
 })
 export class KeySettingsComponent {
   readonly hasKeys = signal(hasCustomDemoKeys());
-
-  constructor(readonly state: KeySettingsState) {}
+  // inject() rather than constructor params: the Vitest JIT toolchain has
+  // no emitDecoratorMetadata, so constructor DI throws NG0202 there.
+  readonly state = inject(KeySettingsState);
 }
 
 /**
@@ -170,24 +172,23 @@ export class KeySettingsOverlayComponent {
   readonly stripeKey = signal('');
   readonly omiseKey = signal('');
   readonly error = signal('');
+  readonly state = inject(KeySettingsState);
 
   @ViewChild('stripeInput') stripeInput?: ElementRef<HTMLInputElement>;
 
-  constructor(readonly state: KeySettingsState) {
-    // Load the stored keys and focus the first field each time the dialog
-    // opens. The focus is deferred one task: on the first open the @if
-    // block (and the #stripeInput query) is created during the same
-    // change-detection pass that schedules this effect, so the ViewChild
-    // is not resolved yet when the effect body itself runs.
-    effect(() => {
-      if (!this.state.open()) return;
-      const keys = loadDemoKeys();
-      this.stripeKey.set(keys.stripe ?? '');
-      this.omiseKey.set(keys.omise ?? '');
-      this.error.set('');
-      setTimeout(() => this.stripeInput?.nativeElement.focus(), 0);
-    });
-  }
+  // Load the stored keys and focus the first field each time the dialog
+  // opens. The focus is deferred one task: on the first open the @if
+  // block (and the #stripeInput query) is created during the same
+  // change-detection pass that schedules this effect, so the ViewChild
+  // is not resolved yet when the effect body itself runs.
+  private readonly loadKeysEffect = effect(() => {
+    if (!this.state.open()) return;
+    const keys = loadDemoKeys();
+    this.stripeKey.set(keys.stripe ?? '');
+    this.omiseKey.set(keys.omise ?? '');
+    this.error.set('');
+    setTimeout(() => this.stripeInput?.nativeElement.focus(), 0);
+  });
 
   inputValue(event: Event): string {
     return (event.target as HTMLInputElement).value;
