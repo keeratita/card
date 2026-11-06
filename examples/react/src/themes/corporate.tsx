@@ -15,7 +15,9 @@ export function CorporateCardForm() {
   const [error, setError] = useState<string | null>(null);
 
   const handleSubmit = async (data: { token: Token }) => {
-    console.log('Token received:', data.token);
+    // Log only the token id: demos are copy-pasted into production, and the
+    // raw vault response carries cardholder PII (name, expiry, last4).
+    console.log('Token successfully vaulted:', data.token.id);
     setToken(data.token);
   };
 
@@ -45,57 +47,87 @@ export function CorporateCardForm() {
     const hasError = !!errors[name as keyof typeof errors];
     return {
       width: '100%',
-      padding: '10px 12px',
+      padding: '11px 12px',
+      // Explicit light fill: the shell sets `color-scheme: dark`, and the UA
+      // would otherwise paint unstyled inputs with dark form-control colors.
+      backgroundColor: '#f9fafb',
+      color: '#111827',
       border: `1px solid ${hasError ? '#ef4444' : '#d1d5db'}`,
-      borderRadius: '6px',
+      borderRadius: '8px',
       fontSize: '14px',
       fontFamily: "'SF Mono', Monaco, Consolas, monospace",
       boxSizing: 'border-box',
     };
   };
 
+  const labelStyle: React.CSSProperties = {
+    color: '#374151',
+    fontWeight: 500,
+  };
+
   return (
     <div style={{
       backgroundColor: '#ffffff',
-      border: '1px solid #d1d5db',
-      borderRadius: '8px',
+      border: '1px solid #e5e7eb',
+      borderRadius: '12px',
       maxWidth: '480px',
       margin: '0 auto',
-      boxShadow: '0 1px 3px rgba(0,0,0,0.1)'
+      overflow: 'hidden',
+      boxShadow: '0 10px 30px rgba(2, 6, 23, 0.35)'
     }}>
-      {/* Corporate Header */}
+      {/* Corporate header band */}
       <div style={{
-        backgroundColor: '#f9fafb',
-        padding: '16px 24px',
-        borderBottom: '1px solid #d1d5db',
+        backgroundColor: '#1e3a8a',
+        backgroundImage:
+          'linear-gradient(135deg, #1e3a8a 0%, #1e40af 55%, #1d4ed8 100%)',
+        padding: '18px 24px',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'space-between'
       }}>
-        <div>
-          <h2 style={{ margin: 0, fontSize: '16px', fontWeight: '600', color: '#111827' }}>
-            Secure Payment
-          </h2>
-          <p style={{ margin: '4px 0 0', fontSize: '12px', color: '#6b7280' }}>
-            Enterprise-grade encrypted transaction
-          </p>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+          <div style={{
+            width: '36px',
+            height: '36px',
+            borderRadius: '10px',
+            backgroundColor: 'rgba(255, 255, 255, 0.12)',
+            border: '1px solid rgba(255, 255, 255, 0.22)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            fontSize: '17px'
+          }}>
+            💳
+          </div>
+          <div>
+            <h2 style={{ margin: 0, fontSize: '16px', fontWeight: 600, color: '#ffffff' }}>
+              Secure Payment
+            </h2>
+            <p style={{ margin: '2px 0 0', fontSize: '12px', color: 'rgba(255, 255, 255, 0.72)' }}>
+              Enterprise-grade encrypted transaction
+            </p>
+          </div>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          {brand && (
+          {brand && brand !== 'unknown' && (
             <span style={{
               fontSize: '11px',
-              color: '#374151',
-              backgroundColor: '#f3f4f6',
-              padding: '2px 8px',
-              borderRadius: '4px',
-              textTransform: 'uppercase'
+              fontWeight: 600,
+              color: '#ffffff',
+              backgroundColor: 'rgba(255, 255, 255, 0.16)',
+              border: '1px solid rgba(255, 255, 255, 0.24)',
+              padding: '3px 10px',
+              borderRadius: '999px',
+              textTransform: 'uppercase',
+              letterSpacing: '0.06em'
             }}>
               {brand}
             </span>
           )}
           <span style={{
             fontSize: '11px',
-            color: '#059669',
+            fontWeight: 600,
+            color: '#6ee7b7',
             display: 'flex',
             alignItems: 'center',
             gap: '4px'
@@ -157,7 +189,12 @@ export function CorporateCardForm() {
           handleCvcBlur={handleCvcBlur}
           handleSubmit={onFormSubmit}
           inputStyle={inputStyle}
+          labelStyle={labelStyle}
           submitLabel="Pay Securely"
+          submitStyle={{
+            backgroundColor: '#1d4ed8',
+            letterSpacing: '0.02em',
+          }}
           showSecurityBadge
         />
       </div>

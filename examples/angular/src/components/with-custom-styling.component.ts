@@ -345,6 +345,20 @@ export class DarkThemeCardFormComponent {
         font-size: 16px;
         box-sizing: border-box;
         font-family: monospace;
+        /* The package stylesheet renders .ios-input for the dark card
+           (white text, transparent fill); this is a light card. */
+        background-color: #ffffff;
+        color: #111827;
+      }
+
+      .ios-input::placeholder {
+        color: #94a3b8;
+      }
+
+      .ios-input:focus {
+        border-color: #1e40af;
+        outline: none;
+        box-shadow: 0 0 0 3px rgba(30, 64, 175, 0.15);
       }
 
       .corporate-input {
@@ -369,6 +383,11 @@ export class DarkThemeCardFormComponent {
       .corporate-submit {
         background-color: #1e40af;
         color: white;
+        transition: background-color 0.15s ease;
+      }
+
+      .corporate-submit:hover:not(:disabled) {
+        background-color: #1e3a8a;
       }
 
       .ios-submit:disabled {

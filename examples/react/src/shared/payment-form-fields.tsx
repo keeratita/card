@@ -38,6 +38,9 @@ export interface PaymentFormFieldsProps {
   handleCvcBlur?: () => void;
   handleSubmit: (e?: React.FormEvent) => void;
   inputStyle: (name: string) => React.CSSProperties;
+  /** Optional label styling for light-background themes (the default
+   *  inherits the page's white shell text, which vanishes on white cards). */
+  labelStyle?: React.CSSProperties;
   labels?: Record<string, string>;
   placeholders?: Record<string, string>;
   isSubmitting?: boolean;
@@ -70,6 +73,7 @@ export const PaymentFormFields: React.FC<PaymentFormFieldsProps> = ({
   handleSubmit,
   isSubmitting = false,
   inputStyle,
+  labelStyle,
   labels = DEFAULT_LABELS,
   placeholders = DEFAULT_PLACEHOLDERS,
   submitLabel = (v: any) => (v.isSubmitting ? "Processing..." : "Pay Now"),
@@ -97,7 +101,7 @@ export const PaymentFormFields: React.FC<PaymentFormFieldsProps> = ({
       <div style={{ marginBottom: '16px' }}>
         <label
           htmlFor='card-number'
-          style={{ display: 'block', marginBottom: '6px', fontSize: '14px' }}
+          style={{ display: 'block', marginBottom: '6px', fontSize: '14px', ...labelStyle }}
         >
           {labels.number}
         </label>
@@ -129,7 +133,7 @@ export const PaymentFormFields: React.FC<PaymentFormFieldsProps> = ({
       <div style={{ marginBottom: '16px' }}>
         <label
           htmlFor='expiry'
-          style={{ display: 'block', marginBottom: '6px', fontSize: '14px' }}
+          style={{ display: 'block', marginBottom: '6px', fontSize: '14px', ...labelStyle }}
         >
           {labels.expiry}
         </label>
@@ -160,7 +164,7 @@ export const PaymentFormFields: React.FC<PaymentFormFieldsProps> = ({
       <div style={{ marginBottom: '16px' }}>
         <label
           htmlFor='cvc'
-          style={{ display: 'block', marginBottom: '6px', fontSize: '14px' }}
+          style={{ display: 'block', marginBottom: '6px', fontSize: '14px', ...labelStyle }}
         >
           {labels.cvc}
         </label>
@@ -192,7 +196,7 @@ export const PaymentFormFields: React.FC<PaymentFormFieldsProps> = ({
       <div style={{ marginBottom: '20px' }}>
         <label
           htmlFor='name'
-          style={{ display: 'block', marginBottom: '6px', fontSize: '14px' }}
+          style={{ display: 'block', marginBottom: '6px', fontSize: '14px', ...labelStyle }}
         >
           {labels.name}
         </label>
