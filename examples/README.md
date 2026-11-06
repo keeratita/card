@@ -8,9 +8,7 @@ Located in `./vanilla/`, this is a fully functional demonstration showcasing the
 
 ### Running the Example Locally
 
-Because the example leverages ES Modules (`<script type="module">`), modern browsers restrict loading it directly over the local file system (`file://` protocol) due to CORS security policies.
-
-To run the example correctly, you must serve it over an HTTP server:
+From the repo root:
 
 1. **Build the Library**:
    Ensure you compile the package outputs in the root folder first:
@@ -18,19 +16,26 @@ To run the example correctly, you must serve it over an HTTP server:
    npm run build
    ```
 
-2. **Start a Local HTTP Server**:
-   Start a simple server from the root of the project. You can use Python's built-in module:
+2. **Serve & open**:
    ```bash
-   python3 -m http.server 8000
+   npm run demo
    ```
-   Or use Node's `serve` package:
-   ```bash
-   npx serve -p 8000
-   ```
+   This serves the repository with `http-server` on port 3000 and opens
+   [http://localhost:3000/examples/vanilla/index.html](http://localhost:3000/examples/vanilla/index.html).
+   The script uses macOS `open` at the end; on Linux/CI (no `open` command)
+   open the URL manually — the server starts either way.
 
-3. **Browse the Demo**:
-   Open your browser and navigate to:
-   [http://localhost:8000/examples/vanilla/index.html](http://localhost:8000/examples/vanilla/index.html)
+The page uses ES Modules (`<script type="module">`), so it must be served over
+HTTP — browsers block module loading from `file://` via CORS. If you prefer a
+manual server, any static one works:
+
+```bash
+python3 -m http.server 8000    # then browse :8000/examples/vanilla/index.html
+npx serve -p 8000
+```
+
+See `vanilla/README.md` for the Intro/Inline/Modal hash routes and the
+Developer Control Panel.
 
 ## React and Angular Examples
 

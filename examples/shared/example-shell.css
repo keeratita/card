@@ -195,11 +195,21 @@ html {
   border: 1px solid var(--border-color);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
+  /* Anchors may reuse the card treatment (framework hub page). */
+  color: inherit;
+  text-decoration: none;
 }
 
 .shell-card:hover {
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
   border-color: rgba(255, 255, 255, 0.16);
+}
+
+/* Cards are activated by keyboard too (role="button" + Enter/Space) and
+   must show where the focus is. */
+.shell-card:focus-visible {
+  outline: 2px solid var(--ios-blue);
+  outline-offset: 2px;
 }
 
 .shell-card h3 {
@@ -225,6 +235,16 @@ html {
   box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
+}
+
+/* The library preview is width:100% of its .kg-card-container, so a wide
+   content card renders the 3D card enormous. Cap the column to a realistic
+   card width and center it. Scoped to the shell's content card so the modal
+   checkout (portaled outside the shell) keeps its full-width layout. */
+.shell-content-card .kg-card-container {
+  max-width: 380px;
+  margin-left: auto;
+  margin-right: auto;
 }
 
 /* --- Liquid Glass enhancement for the library card preview ---

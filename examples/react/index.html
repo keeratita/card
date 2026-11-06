@@ -22,7 +22,7 @@
           <p>React Examples</p>
         </div>
         <nav class="shell-nav" id="navMenu">
-          <button data-example="home" class="shell-nav-button active">Intro</button>
+          <button data-example="home" class="shell-nav-button active" aria-current="page">Intro</button>
           <button data-example="basic" class="shell-nav-button">Basic Form</button>
           <button data-example="presets" class="shell-nav-button">Presets</button>
           <button data-example="directives" class="shell-nav-button">Directives</button>
@@ -46,10 +46,17 @@
     <script>
       // Simple navigation handler
       const buttons = document.querySelectorAll('.shell-nav .shell-nav-button');
+      const setActive = (active) => {
+        buttons.forEach((b) => {
+          const on = b === active;
+          b.classList.toggle('active', on);
+          if (on) b.setAttribute('aria-current', 'page');
+          else b.removeAttribute('aria-current');
+        });
+      };
       buttons.forEach(btn => {
         btn.addEventListener('click', () => {
-          buttons.forEach(b => b.classList.remove('active'));
-          btn.classList.add('active');
+          setActive(btn);
           window.location.hash = btn.dataset.example;
         });
       });

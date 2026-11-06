@@ -54,11 +54,18 @@ individual optional fields.
 
 ## Demo Keys & Environment
 
-The demos fall back to mock test keys and can be overridden with env vars
-(copy `.env.example` — the page reads `import.meta.env` when present):
+The demos fall back to mock test keys. Real test keys can be supplied with
+env vars:
 
 - `VITE_STRIPE_PUBLIC_KEY` — your Stripe **publishable** key (`pk_test_…` / `pk_live_…`)
 - `VITE_OMISE_PUBLIC_KEY` — your Omise **public** key (`pkey_test_…` / `pkey_live_…`)
+
+Note: the static demo (`npm run demo`) has no bundler, so `import.meta.env`
+does not exist and `.env` files are never read — copying `.env.example` there
+does nothing. To use your own keys in the static demo, edit the fallback
+constants in `index.html` (the `publicKey:` defaults where the adapters are
+constructed). The env-var path applies when you serve the page through a
+bundler (e.g. copied into a Vite app).
 
 ⚠️ **Only public keys may ever go into `.env`.** Secret keys
 (`sk_…` Stripe, `skey_…` Omise) must never be placed in env vars or any frontend

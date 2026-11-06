@@ -2,13 +2,13 @@ import React, { useState, useEffect } from 'react';
 import { createRoot } from 'react-dom/client';
 // The library stylesheet, imported exactly as the docs instruct, so the demo
 // proves `@keeratita/card/vanilla/styles.css` resolves and styles the
-// components. This example deliberately keeps no copy of it: the demo shell
-// lives in index.html's own <style> block, and every component rule comes from
-// the published stylesheet.
+// components. This example deliberately keeps no copy of it: every component
+// rule comes from the published stylesheet.
 import '@keeratita/card/vanilla/styles.css';
-// Shared example shell (design tokens + sidebar/home/content-card layout),
-// identical to the vanilla and Angular examples. Loaded after the package
-// stylesheet so its Liquid Glass .kg-card-container treatment wins.
+// Shared example shell (design tokens + sidebar/home/content-card layout) —
+// the single source of truth for the demo shell, identical across the
+// vanilla, React, and Angular examples. Loaded after the package stylesheet
+// so its Liquid Glass .kg-card-container treatment wins.
 import '../shared/example-shell.css';
 import { BasicCardForm } from './src/basic/basic-card-form';
 import { CustomFormWithPresets } from './src/forms/custom-form-with-presets';
@@ -104,7 +104,10 @@ function App() {
   useEffect(() => {
     const buttons = document.querySelectorAll('.shell-nav .shell-nav-button');
     buttons.forEach(btn => {
-      btn.classList.toggle('active', btn.dataset.example === currentView);
+      const active = btn.dataset.example === currentView;
+      btn.classList.toggle('active', active);
+      if (active) btn.setAttribute('aria-current', 'page');
+      else btn.removeAttribute('aria-current');
     });
   }, [currentView]);
 
@@ -126,7 +129,16 @@ function App() {
                 <div
                   key={example.id}
                   className="shell-card"
+                  role="button"
+                  tabIndex={0}
                   onClick={() => (window.location.hash = example.id)}
+                  onKeyDown={(e) => {
+                    // role="button" divs owe keyboard users Enter/Space.
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      window.location.hash = example.id;
+                    }
+                  }}
                 >
                   <h3>{example.title}</h3>
                   <p>{example.description}</p>

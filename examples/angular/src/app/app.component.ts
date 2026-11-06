@@ -76,6 +76,7 @@ interface ExampleEntry {
             <button
               class="shell-nav-button"
               [class.active]="currentView() === item.id"
+              [attr.aria-current]="currentView() === item.id ? 'page' : null"
               (click)="currentView.set(item.id)"
             >
               {{ item.label }}
@@ -98,7 +99,14 @@ interface ExampleEntry {
                 <h3 class="shell-category-title">{{ group.category }}</h3>
                 <div class="shell-grid">
                   @for (example of group.items; track example.id) {
-                    <div class="shell-card" (click)="currentView.set(example.id)">
+                    <div
+                      class="shell-card"
+                      role="button"
+                      tabindex="0"
+                      (click)="currentView.set(example.id)"
+                      (keydown.enter)="currentView.set(example.id)"
+                      (keydown.space)="$event.preventDefault(); currentView.set(example.id)"
+                    >
                       <h3>{{ example.title }}</h3>
                       <p>{{ example.description }}</p>
                     </div>

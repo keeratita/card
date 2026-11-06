@@ -109,6 +109,13 @@
       font-family: inherit;
     }
 
+    /* outline:none above must not eat the keyboard focus ring */
+    .config-select:focus-visible,
+    .config-input:focus-visible {
+      outline: 2px solid var(--ios-blue);
+      outline-offset: 2px;
+    }
+
     .config-checkbox-grid {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
@@ -148,7 +155,7 @@
         <p>Vanilla Examples</p>
       </div>
       <nav class="shell-nav" id="navMenu">
-        <button class="shell-nav-button active" data-view="home">Intro</button>
+        <button class="shell-nav-button active" data-view="home" aria-current="page">Intro</button>
         <button class="shell-nav-button" data-view="inline">Inline Card Form</button>
         <button class="shell-nav-button" data-view="modal">Modal Checkout</button>
       </nav>
@@ -163,11 +170,11 @@
             <p>Explore different ways to integrate the card form library in your vanilla JavaScript applications.</p>
           </div>
           <div class="shell-grid">
-            <div class="shell-card" data-view="inline">
+            <div class="shell-card" data-view="inline" role="button" tabindex="0">
               <h3>Inline Card Form</h3>
               <p>Drop-in inline checkout form with gateway, preset, and field configuration.</p>
             </div>
-            <div class="shell-card" data-view="modal">
+            <div class="shell-card" data-view="modal" role="button" tabindex="0">
               <h3>Modal Checkout</h3>
               <p>Payment form presented inside a modal dialog.</p>
             </div>
@@ -315,7 +322,9 @@
 
     // Handles the async submission verify simulation
     function onSubmitCallback(tokenPayload) {
-      console.log('Token successfully vaulted: ', tokenPayload);
+      // Log only the token id: demos are copy-pasted into production, and
+      // the raw vault response carries cardholder PII (name, expiry, last4).
+      console.log('Token successfully vaulted:', tokenPayload.token.id);
       return new Promise((resolve, reject) => {
         setTimeout(() => {
           if (Math.random() > 0.05) {
@@ -398,8 +407,12 @@
     function showView(name) {
       currentView = name;
 
-      document.querySelectorAll('.shell-nav-button').forEach(btn =>
-        btn.classList.toggle('active', btn.dataset.view === name));
+      document.querySelectorAll('.shell-nav-button').forEach(btn => {
+        const active = btn.dataset.view === name;
+        btn.classList.toggle('active', active);
+        if (active) btn.setAttribute('aria-current', 'page');
+        else btn.removeAttribute('aria-current');
+      });
       document.querySelectorAll('.view').forEach(view => {
         view.hidden = view.id !== `view-${name}`;
       });
@@ -417,9 +430,22 @@
     }
 
     // Navigation
-    document.querySelectorAll('.shell-nav-button, .shell-card[data-view]').forEach(el => {
+    document.querySelectorAll('.shell-nav-button').forEach(el => {
       el.addEventListener('click', () => {
         window.location.hash = el.dataset.view;
+      });
+    });
+    document.querySelectorAll('.shell-card[data-view]').forEach(el => {
+      const go = () => {
+        window.location.hash = el.dataset.view;
+      };
+      el.addEventListener('click', go);
+      // role="button" divs owe keyboard users Enter/Space activation.
+      el.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          go();
+        }
       });
     });
 

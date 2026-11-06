@@ -174,7 +174,10 @@ import { stripeAdapter } from '../shared/adapters';
               form.get('number')?.invalid && form.get('number')?.touched
             "
           />
-          @if (form.get('number')?.errors?.['invalidCard']) {
+          @if (
+            form.get('number')?.touched &&
+            form.get('number')?.errors?.['invalidCardNumber']
+          ) {
             <small class="demo-error-text">Card number failed validation</small>
           }
         </div>
@@ -191,7 +194,10 @@ import { stripeAdapter } from '../shared/adapters';
               form.get('expiry')?.invalid && form.get('expiry')?.touched
             "
           />
-          @if (form.get('expiry')?.errors?.['invalidExpiry']) {
+          @if (
+            form.get('expiry')?.touched &&
+            form.get('expiry')?.errors?.['expiryInvalid']
+          ) {
             <small class="demo-error-text">Please enter a valid expiry date</small>
           }
         </div>
