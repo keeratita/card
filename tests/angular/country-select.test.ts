@@ -513,3 +513,40 @@ describe('Angular Components - CountrySelectComponent', () => {
     });
   });
 });
+
+describe('Angular Components - CountrySelectComponent dark theme', () => {
+  // Regression guard for the light-theme island: the component originally
+  // shipped hardcoded light styles (#fff surface, #0366d6 focus, #cf222e
+  // invalid), which read as a white box in the dark demos. The dark-first
+  // restyle mirrors the React .country-autocomplete tokens; if a future
+  // edit reintroduces light tokens, fail here rather than in a screenshot.
+  function componentStyles(): string {
+    const fixture = TestBed.createComponent(CountrySelectComponent);
+    fixture.detectChanges(); // force JIT compilation of ɵcmp
+    const styles = (
+      CountrySelectComponent as unknown as {
+        ɵcmp?: { styles?: Array<string | { toString(): string }> };
+      }
+    ).ɵcmp?.styles;
+    if (!styles?.length) {
+      throw new Error('ɵcmp.styles missing — JIT compilation regressed?');
+    }
+    return styles.map(String).join('\n');
+  }
+
+  it('uses the dark-first token set shared with the React autocomplete', () => {
+    const css = componentStyles();
+    expect(css).toContain('#0a84ff'); // focus/selection accent
+    expect(css).toContain('#ff453a'); // invalid accent
+    expect(css).toContain('rgba(255, 255, 255, 0.05)'); // input fill
+    expect(css).toContain('rgba(255, 255, 255, 0.1)'); // border hairline
+  });
+
+  it('keeps the GitHub-light tokens out of the stylesheet', () => {
+    const css = componentStyles();
+    for (const light of ['#0366d6', '#cf222e', '#d0d7de', '#24292e', '#e1e4e8']) {
+      expect(css).not.toContain(light);
+    }
+    expect(css).not.toMatch(/background-color:\s*#fff\b/i);
+  });
+});
