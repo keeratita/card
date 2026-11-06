@@ -48,7 +48,7 @@ client-side only, so secret keys are never needed anywhere in this app.
 
 ## Examples
 
-All example components live under `src/` (Vite single-page app — see `src/App.tsx`):
+All example components live under `src/` (Vite single-page app — see `main.jsx`):
 
 ### 1. Basic Card Form (`src/basic/basic-card-form.tsx`)
 

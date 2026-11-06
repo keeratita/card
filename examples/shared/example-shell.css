@@ -1,0 +1,260 @@
+/* ============================================================
+   Shared example shell for all @keeratita/card demos
+   (vanilla, React, and Angular examples all link this file)
+
+   Single source of truth for the design tokens, the dark-glass
+   page shell (sidebar + home card grid + content card), and the
+   Liquid Glass treatment of the library-rendered card preview
+   (.kg-card-container). Keep the three example shells visually
+   identical by editing this file instead of copying rules into
+   an example.
+   ============================================================ */
+
+:root {
+  --ios-blue: #0a84ff;
+  --ios-red: #ff453a;
+  --ios-green: #30d158;
+  --bg-color: #050608;
+  --card-bg: rgba(255, 255, 255, 0.03);
+  --border-color: rgba(255, 255, 255, 0.08);
+  --text-primary: #ffffff;
+  --text-secondary: rgba(255, 255, 255, 0.55);
+  --glass-edge: rgba(255, 255, 255, 0.22);
+  --glass-sheen: rgba(255, 255, 255, 0.16);
+  --glass-tint-a: rgba(10, 132, 255, 0.2);
+  --glass-tint-b: rgba(112, 0, 255, 0.14);
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  background-color: var(--bg-color);
+  color: var(--text-primary);
+  min-height: 100vh;
+}
+
+/* --- Page shell: sidebar + main --- */
+.container {
+  min-height: 100vh;
+  display: flex;
+  background-color: var(--bg-color);
+}
+
+.sidebar {
+  width: 220px;
+  background-color: rgba(255, 255, 255, 0.02);
+  border-right: 1px solid var(--border-color);
+  padding: 24px 16px;
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+}
+
+.sidebar-header {
+  padding: 0 8px 20px 8px;
+  border-bottom: 1px solid var(--border-color);
+  margin-bottom: 16px;
+}
+
+.sidebar-header h1 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.sidebar-header p {
+  margin: 4px 0 0 0;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.nav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.nav-button {
+  padding: 8px 12px;
+  text-align: left;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 500;
+  transition: all 0.15s ease;
+  color: var(--text-secondary);
+  background-color: transparent;
+  white-space: nowrap;
+  font-family: inherit;
+}
+
+.nav-button:hover {
+  color: var(--text-primary);
+  background-color: rgba(255, 255, 255, 0.04);
+}
+
+.nav-button.active {
+  color: var(--ios-blue);
+  background-color: rgba(10, 132, 255, 0.12);
+}
+
+.main {
+  flex: 1;
+  padding: 40px 48px;
+  overflow-y: auto;
+  background-color: var(--bg-color);
+}
+
+.content {
+  max-width: 800px;
+}
+
+/* --- Home: page header + categorized card grid --- */
+.header {
+  padding: 16px 0 48px 0;
+}
+
+.header h2 {
+  font-size: 32px;
+  color: var(--text-primary);
+  font-weight: 600;
+  margin: 0;
+  line-height: 1.2;
+}
+
+.header p {
+  font-size: 16px;
+  color: var(--text-secondary);
+  margin: 8px 0 0 0;
+  line-height: 1.6;
+}
+
+.category-group {
+  margin-bottom: 40px;
+}
+
+.category-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  margin: 0 0 12px 0;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px;
+}
+
+.card {
+  background-color: var(--card-bg);
+  border-radius: 12px;
+  padding: 20px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  border: 1px solid var(--border-color);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+}
+
+.card:hover {
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+  border-color: rgba(255, 255, 255, 0.16);
+}
+
+.card h3 {
+  margin: 0 0 8px 0;
+  font-size: 15px;
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.card p {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+/* --- Demo viewport: translucent card holding one example --- */
+.content-card {
+  background-color: var(--card-bg);
+  border-radius: 16px;
+  padding: 32px;
+  border: 1px solid var(--border-color);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+}
+
+/* --- Liquid Glass enhancement for the library card preview ---
+   Applied on top of dist/vanilla/styles.css (load order matters),
+   so every example renders the .kg-card-container preview with the
+   same translucent look. */
+.kg-card-container {
+  position: relative;
+  padding: 18px;
+  border-radius: 26px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background:
+    linear-gradient(155deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0.02) 48%, rgba(255, 255, 255, 0.08) 100%),
+    radial-gradient(circle at 12% 14%, var(--glass-tint-a) 0%, transparent 58%),
+    radial-gradient(circle at 82% 82%, var(--glass-tint-b) 0%, transparent 62%);
+  box-shadow:
+    0 32px 56px rgba(0, 0, 0, 0.5),
+    inset 0 1px 0 var(--glass-sheen);
+  -webkit-backdrop-filter: blur(26px) saturate(170%);
+  backdrop-filter: blur(26px) saturate(170%);
+  overflow: hidden;
+}
+
+.kg-card-container::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  background: linear-gradient(120deg, rgba(255, 255, 255, 0.26) 0%, rgba(255, 255, 255, 0) 38%);
+  opacity: 0.6;
+}
+
+.kg-card-container .card-front,
+.kg-card-container .card-back {
+  border-color: var(--glass-edge);
+  box-shadow:
+    0 20px 36px rgba(0, 0, 0, 0.48),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  background-image:
+    linear-gradient(140deg, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0.02) 55%, rgba(255, 255, 255, 0.08) 100%),
+    radial-gradient(circle at 100% 0%, rgba(10, 132, 255, 0.24) 0%, transparent 62%),
+    radial-gradient(circle at 0% 100%, rgba(112, 0, 255, 0.22) 0%, transparent 64%);
+}
+
+.kg-card-container .ios-grouped-list {
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background:
+    linear-gradient(160deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0.02) 64%, rgba(255, 255, 255, 0.06) 100%),
+    rgba(255, 255, 255, 0.02);
+  box-shadow:
+    0 16px 36px rgba(0, 0, 0, 0.36),
+    inset 0 1px 0 rgba(255, 255, 255, 0.15);
+  -webkit-backdrop-filter: blur(24px) saturate(165%);
+  backdrop-filter: blur(24px) saturate(165%);
+}
+
+.kg-card-container .form-section-header {
+  color: rgba(255, 255, 255, 0.72);
+  text-shadow: 0 0 14px rgba(10, 132, 255, 0.35);
+}

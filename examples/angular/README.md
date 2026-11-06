@@ -112,20 +112,3 @@ export class YourComponent {}
 
 > Note: do **not** list standalone directives in an NgModule `declarations`
 > array (that fails compilation with NG9110).
-
-## Examples
-
-All examples are standalone components (Angular 21+):
-
-```typescript
-import { Component } from '@angular/core';
-import { ReactiveFormsModule } from '@angular/forms';
-import { CardNumberDirective, CardExpiryDirective, CardCvcDirective } from '@keeratita/card/angular';
-
-@Component({
-  selector: 'app-your-component',
-  imports: [ReactiveFormsModule, CardNumberDirective, CardExpiryDirective, CardCvcDirective],
-  templateUrl: './your-component.html'
-})
-export class YourComponent { }
-```

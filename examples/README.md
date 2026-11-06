@@ -46,3 +46,13 @@ npm run demo:all      # both at once
 ```
 
 See `react/README.md` and `angular/README.md` for details.
+
+## Shared Shell
+
+All three example apps render an identical dark-glass shell (sidebar,
+categorized home card grid, content card) from a single stylesheet,
+`shared/example-shell.css` — design tokens, layout, and the Liquid Glass
+treatment of the library card preview (`.kg-card-container`). The vanilla page
+links it, the React app imports it in `main.jsx`, and the Angular app pulls it
+in from `src/styles.scss`. Keep the shells matching by editing that file
+instead of copying rules into an example.

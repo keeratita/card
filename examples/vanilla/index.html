@@ -4,7 +4,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>@keeratita/card - Integrated Demo</title>
+  <title>@keeratita/card - Vanilla Examples</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -12,61 +12,28 @@
   <!-- Load Compiled Package Stylesheet -->
   <link rel="stylesheet" href="../../dist/vanilla/styles.css">
 
+  <!-- Shared example shell (tokens + sidebar/home/content-card layout),
+       identical across the vanilla, React, and Angular examples. -->
+  <link rel="stylesheet" href="../shared/example-shell.css">
+
   <style>
-    :root {
-      --ios-blue: #0a84ff;
-      --ios-red: #ff453a;
-      --ios-green: #30d158;
-      --bg-color: #050608;
-      --card-bg: rgba(255, 255, 255, 0.03);
-      --border-color: rgba(255, 255, 255, 0.08);
-      --text-primary: #ffffff;
-      --text-secondary: rgba(255, 255, 255, 0.55);
-      --glass-edge: rgba(255, 255, 255, 0.22);
-      --glass-sheen: rgba(255, 255, 255, 0.16);
-      --glass-tint-a: rgba(10, 132, 255, 0.2);
-      --glass-tint-b: rgba(112, 0, 255, 0.14);
-    }
-
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-      -webkit-font-smoothing: antialiased;
-    }
-
-    body {
-      background-color: var(--bg-color);
-      color: var(--text-primary);
-      display: flex;
-      flex-direction: column;
-      justify-content: flex-start;
-      align-items: center;
-      min-height: 100vh;
-      padding: 40px 20px;
-      position: relative;
-      overflow-x: hidden;
-    }
-
-    /* --- DEVELOPER PANEL STYLE --- */
-    .dev-control-panel {
+    /* --- Playground configuration panel (vanilla-example only) --- */
+    .config-panel {
       width: 100%;
-      max-width: 400px;
+      max-width: 800px;
       background-color: rgba(255, 255, 255, 0.02);
       border: 1px dashed rgba(255, 255, 255, 0.12);
       border-radius: 16px;
       padding: 20px;
-      margin-bottom: 32px;
+      margin-bottom: 24px;
       display: flex;
       flex-direction: column;
       gap: 14px;
       backdrop-filter: blur(20px);
       -webkit-backdrop-filter: blur(20px);
-      z-index: 10;
     }
 
-    .dev-control-panel h4 {
+    .config-panel h4 {
       font-size: 12px;
       text-transform: uppercase;
       letter-spacing: 1.5px;
@@ -77,7 +44,13 @@
       font-weight: 700;
     }
 
-    .dev-section-title {
+    .config-panel>p {
+      font-size: 13px;
+      color: var(--text-secondary);
+      line-height: 1.5;
+    }
+
+    .config-section-title {
       font-size: 11px;
       font-weight: 600;
       text-transform: uppercase;
@@ -106,6 +79,7 @@
       border-radius: 6px;
       cursor: pointer;
       transition: all 0.2s;
+      font-family: inherit;
     }
 
     .provider-btn.active {
@@ -114,7 +88,7 @@
       box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
     }
 
-    .dev-advanced-settings {
+    .config-advanced {
       display: flex;
       flex-direction: column;
       gap: 10px;
@@ -122,8 +96,8 @@
       padding-top: 12px;
     }
 
-    .dev-select,
-    .dev-input {
+    .config-select,
+    .config-input {
       background: #1c1c1e;
       border: 1px solid var(--border-color);
       color: var(--text-primary);
@@ -132,16 +106,17 @@
       font-size: 13px;
       outline: none;
       width: 100%;
+      font-family: inherit;
     }
 
-    .dev-checkbox-grid {
+    .config-checkbox-grid {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
       gap: 8px;
       margin-top: 4px;
     }
 
-    .dev-checkbox-label {
+    .config-checkbox-label {
       display: flex;
       align-items: center;
       gap: 8px;
@@ -151,217 +126,99 @@
       user-select: none;
     }
 
-    .dev-checkbox-label input {
+    .config-checkbox-label input {
       accent-color: var(--ios-blue);
       cursor: pointer;
     }
 
-    /* --- DEMO SELECTION HEADER --- */
-    .demo-selector-container {
+    /* --- Modal trigger --- */
+    .pay-btn {
+      display: flex;
+      justify-content: center;
+      align-items: center;
       width: 100%;
       max-width: 400px;
-      display: flex;
-      flex-direction: column;
-      gap: 16px;
-      margin-bottom: 32px;
-      text-align: center;
-      z-index: 10;
-    }
-
-    .demo-selector-container h1 {
-      font-size: 28px;
-      font-weight: 700;
-      letter-spacing: -0.5px;
-    }
-
-    .demo-selector-container p {
-      font-size: 14px;
-      color: var(--text-secondary);
-    }
-
-    .demo-buttons {
-      display: flex;
-      gap: 12px;
-    }
-
-    .selector-btn {
-      flex: 1;
-      background-color: var(--card-bg);
-      color: var(--text-primary);
-      border: 1px solid var(--border-color);
-      padding: 12px;
-      border-radius: 10px;
-      cursor: pointer;
-      font-size: 14px;
-      font-weight: 600;
-      backdrop-filter: blur(20px);
-      -webkit-backdrop-filter: blur(20px);
-      transition: all 0.2s;
-    }
-
-    .selector-btn.active {
       background-color: var(--ios-blue);
-      border-color: var(--ios-blue);
+      color: var(--text-primary);
+      border: none;
+      padding: 14px;
+      border-radius: 12px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
       box-shadow: 0 4px 16px rgba(10, 132, 255, 0.35);
+      transition: all 0.2s;
+      font-family: inherit;
     }
 
-    /* --- FORM LAYOUT CONTAINER --- */
-    .container {
-      width: 100%;
-      max-width: 400px;
-      display: flex;
-      flex-direction: column;
-      gap: 32px;
-      animation: fadeIn 0.3s ease-out;
-      z-index: 10;
-    }
-
-    /* --- LIQUID GLASS ENHANCEMENTS FOR CARD + FORM --- */
-    .kg-card-container {
-      position: relative;
-      padding: 18px;
-      border-radius: 26px;
-      border: 1px solid rgba(255, 255, 255, 0.18);
-      background:
-        linear-gradient(155deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0.02) 48%, rgba(255, 255, 255, 0.08) 100%),
-        radial-gradient(circle at 12% 14%, var(--glass-tint-a) 0%, transparent 58%),
-        radial-gradient(circle at 82% 82%, var(--glass-tint-b) 0%, transparent 62%);
-      box-shadow:
-        0 32px 56px rgba(0, 0, 0, 0.5),
-        inset 0 1px 0 var(--glass-sheen);
-      -webkit-backdrop-filter: blur(26px) saturate(170%);
-      backdrop-filter: blur(26px) saturate(170%);
-      overflow: hidden;
-    }
-
-    .kg-card-container::before {
-      content: '';
-      position: absolute;
-      inset: 0;
-      pointer-events: none;
-      border-radius: inherit;
-      background: linear-gradient(120deg, rgba(255, 255, 255, 0.26) 0%, rgba(255, 255, 255, 0) 38%);
-      opacity: 0.6;
-    }
-
-    .kg-card-container .card-front,
-    .kg-card-container .card-back {
-      border-color: var(--glass-edge);
-      box-shadow:
-        0 20px 36px rgba(0, 0, 0, 0.48),
-        inset 0 1px 0 rgba(255, 255, 255, 0.22);
-      background-image:
-        linear-gradient(140deg, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0.02) 55%, rgba(255, 255, 255, 0.08) 100%),
-        radial-gradient(circle at 100% 0%, rgba(10, 132, 255, 0.24) 0%, transparent 62%),
-        radial-gradient(circle at 0% 100%, rgba(112, 0, 255, 0.22) 0%, transparent 64%);
-    }
-
-    .kg-card-container .ios-grouped-list {
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      background:
-        linear-gradient(160deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0.02) 64%, rgba(255, 255, 255, 0.06) 100%),
-        rgba(255, 255, 255, 0.02);
-      box-shadow:
-        0 16px 36px rgba(0, 0, 0, 0.36),
-        inset 0 1px 0 rgba(255, 255, 255, 0.15);
-      -webkit-backdrop-filter: blur(24px) saturate(165%);
-      backdrop-filter: blur(24px) saturate(165%);
-    }
-
-    .kg-card-container .form-section-header {
-      color: rgba(255, 255, 255, 0.72);
-      text-shadow: 0 0 14px rgba(10, 132, 255, 0.35);
-    }
-
-    #trigger-modal-btn {
-      display: none;
-      max-width: 400px;
-      margin-top: 24px;
+    .pay-btn:hover {
+      filter: brightness(1.08);
     }
   </style>
 </head>
 
 <body>
-  <!-- DEVELOPER CONFIGURATION PANEL -->
-  <div class="dev-control-panel">
-    <h4>
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
-        style="vertical-align: middle;">
-        <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
-        <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
-      </svg>
-      Developer Control Panel
-    </h4>
-    <p>Configure payment gateway. In production, this form is bound programmatically via TypeScript and does not present
-      these gateway options to customers.</p>
-
-    <div class="provider-toggle-container">
-      <button id="btn-stripe" class="provider-btn active">Stripe Adapter</button>
-      <button id="btn-omise" class="provider-btn">Omise Adapter</button>
-    </div>
-
-    <!-- ADVANCED CONFIGURATION SECTION -->
-    <div class="dev-advanced-settings">
-      <input type="text" id="dev-card-label" class="dev-input" placeholder="Custom Card Label (e.g. Visa Gold)">
-
-      <input type="text" id="dev-button-label" class="dev-input" style="margin-top: 8px;"
-        placeholder="Custom Button Text (e.g. Pay Now)">
-
-      <span class="dev-section-title" style="margin-top: 4px;">Form Preset Configuration</span>
-      <select id="dev-preset" class="dev-select">
-        <option value="none" selected>Preset: None (Core details only)</option>
-        <option value="us">Preset: US Cardholder (ZIP Code)</option>
-        <option value="billing">Preset: Full Billing Address</option>
-        <option value="contact">Preset: Contact Details</option>
-      </select>
-
-      <span class="dev-section-title" style="margin-top: 4px;">Toggle Individual Fields</span>
-      <div class="dev-checkbox-grid">
-        <label class="dev-checkbox-label">
-          <input type="checkbox" id="field-addressLine1" value="addressLine1"> Address Line 1
-        </label>
-        <label class="dev-checkbox-label">
-          <input type="checkbox" id="field-addressLine2" value="addressLine2"> Address Line 2
-        </label>
-        <label class="dev-checkbox-label">
-          <input type="checkbox" id="field-city" value="city"> City
-        </label>
-        <label class="dev-checkbox-label">
-          <input type="checkbox" id="field-state" value="state"> State / Prov
-        </label>
-        <label class="dev-checkbox-label">
-          <input type="checkbox" id="field-postalCode" value="postalCode"> Postal / ZIP
-        </label>
-        <label class="dev-checkbox-label">
-          <input type="checkbox" id="field-country" value="country" checked> Country Code
-        </label>
-        <label class="dev-checkbox-label" style="grid-column: span 2;">
-          <input type="checkbox" id="field-phone" value="phone"> Cardholder Phone
-        </label>
-        <label class="dev-checkbox-label" style="grid-column: span 2;">
-          <input type="checkbox" id="field-email" value="email"> Cardholder Email
-        </label>
+  <div class="container">
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <h1>Card Form</h1>
+        <p>Vanilla Examples</p>
       </div>
-    </div>
+      <nav class="nav" id="navMenu">
+        <button class="nav-button active" data-view="home">Intro</button>
+        <button class="nav-button" data-view="inline">Inline Card Form</button>
+        <button class="nav-button" data-view="modal">Modal Checkout</button>
+      </nav>
+    </aside>
+
+    <main class="main">
+      <div class="content">
+        <!-- INTRO / HOME -->
+        <section class="view" id="view-home">
+          <div class="header">
+            <h2>Card Form Examples</h2>
+            <p>Explore different ways to integrate the card form library in your vanilla JavaScript applications.</p>
+          </div>
+          <div class="grid">
+            <div class="card" data-view="inline">
+              <h3>Inline Card Form</h3>
+              <p>Drop-in inline checkout form with gateway, preset, and field configuration.</p>
+            </div>
+            <div class="card" data-view="modal">
+              <h3>Modal Checkout</h3>
+              <p>Payment form presented inside a modal dialog.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- INLINE MODE -->
+        <section class="view" id="view-inline" hidden>
+          <div class="header">
+            <h2>Inline Card Form</h2>
+            <p>The <code>CardForm</code> component mounted directly into the page.</p>
+          </div>
+          <div class="config-slot"></div>
+          <div class="content-card">
+            <div id="inline-container"></div>
+          </div>
+        </section>
+
+        <!-- MODAL MODE -->
+        <section class="view" id="view-modal" hidden>
+          <div class="header">
+            <h2>Modal Checkout</h2>
+            <p>The <code>CardModal</code> component opened on demand from a checkout button.</p>
+          </div>
+          <div class="config-slot"></div>
+          <div class="content-card">
+            <button id="trigger-modal-btn" class="pay-btn">
+              Trigger Checkout Modal
+            </button>
+          </div>
+        </section>
+      </div>
+    </main>
   </div>
-
-  <!-- Demo Selector -->
-  <div class="demo-selector-container">
-    <h1>@keeratita/card</h1>
-    <p>Translucent credit card form package with Liquid Glass design.</p>
-    <div class="demo-buttons">
-      <button id="sel-inline" class="selector-btn active">Inline Mode</button>
-      <button id="sel-modal" class="selector-btn">Modal Mode</button>
-    </div>
-  </div>
-
-  <!-- CONTAINER FOR INLINE MODE -->
-  <div class="container" id="inline-container"></div>
-
-  <!-- Button for triggering Modal in Modal mode -->
-  <button id="trigger-modal-btn" class="pay-btn">
-    Trigger Checkout Modal
-  </button>
 
   <!-- ES Modules script to load compiled bundle -->
   <!-- NOTE: Always use public keys (pk_..., pkey_...) — never expose secret keys (sk_..., skey_...) -->
@@ -369,15 +226,36 @@
     import { StripeAdapter, OmiseAdapter } from '../../dist/index.mjs';
     import { CardForm, CardModal } from '../../dist/vanilla/index.mjs';
 
-    // State management
-    let activeProvider = 'Stripe';
-    let currentMode = 'inline';
-    let activePreset = 'none';
-    let customCardLabel = '';
-    let customButtonLabel = '';
+    // Shared playground state (mirrored into the config panel of whichever
+    // demo view is currently shown, so both views stay in sync).
+    const state = {
+      provider: 'Stripe',
+      preset: 'none',
+      cardLabel: '',
+      buttonLabel: '',
+      fields: ['country']
+    };
 
-    let formInstance = null;
+    let currentView = 'home';
     let modalInstance = null;
+
+    const FIELD_OPTIONS = [
+      { value: 'addressLine1', label: 'Address Line 1' },
+      { value: 'addressLine2', label: 'Address Line 2' },
+      { value: 'city', label: 'City' },
+      { value: 'state', label: 'State / Prov' },
+      { value: 'postalCode', label: 'Postal / ZIP' },
+      { value: 'country', label: 'Country Code' },
+      { value: 'phone', label: 'Cardholder Phone', wide: true },
+      { value: 'email', label: 'Cardholder Email', wide: true }
+    ];
+
+    const PRESET_FIELDS = {
+      none: [],
+      us: ['postalCode'],
+      billing: ['addressLine1', 'city', 'state', 'postalCode', 'country'],
+      contact: ['email', 'phone']
+    };
 
     // Direct Stripe & Omise REST token vault mock keys
     const env = typeof import.meta.env !== 'undefined' ? import.meta.env : {};
@@ -388,19 +266,68 @@
       publicKey: env.VITE_OMISE_PUBLIC_KEY || 'pkey_test_omise_integrated_demo_key'
     });
 
-    function getActiveAdapter() {
-      return activeProvider === 'Stripe' ? stripeAdapter : omiseAdapter;
+    function escapeAttr(value) {
+      return String(value)
+        .replace(/&/g, '&amp;')
+        .replace(/"/g, '&quot;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
     }
 
-    function getSelectedFieldsList() {
-      const fields = [];
-      const checkboxes = document.querySelectorAll('.dev-checkbox-grid input[type="checkbox"]');
-      checkboxes.forEach(cb => {
-        if (cb.checked) {
-          fields.push(cb.value);
-        }
-      });
-      return fields;
+    // The config panel is re-rendered into the active view on each switch,
+    // so control ids never collide between the inline and modal views.
+    function configHtml() {
+      const providerBtn = (name, label) =>
+        `<button class="provider-btn${state.provider === name ? ' active' : ''}" data-provider="${name}">${label}</button>`;
+
+      const fieldChecks = FIELD_OPTIONS.map(f => `
+        <label class="config-checkbox-label"${f.wide ? ' style="grid-column: span 2;"' : ''}>
+          <input type="checkbox" data-field="${f.value}"${state.fields.includes(f.value) ? ' checked' : ''}> ${f.label}
+        </label>`).join('');
+
+      const presetOptions = Object.keys(PRESET_FIELDS).map(p =>
+        `<option value="${p}"${state.preset === p ? ' selected' : ''}>${presetLabel(p)}</option>`).join('');
+
+      return `
+        <div class="config-panel">
+          <h4>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+              style="vertical-align: middle;">
+              <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+              <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+            </svg>
+            Developer Control Panel
+          </h4>
+          <p>Configure payment gateway. In production, this form is bound programmatically via TypeScript and does not
+            present these gateway options to customers.</p>
+
+          <div class="provider-toggle-container">
+            ${providerBtn('Stripe', 'Stripe Adapter')}
+            ${providerBtn('Omise', 'Omise Adapter')}
+          </div>
+
+          <div class="config-advanced">
+            <input type="text" class="config-input" data-config="cardLabel" value="${escapeAttr(state.cardLabel)}"
+              placeholder="Custom Card Label (e.g. Visa Gold)">
+            <input type="text" class="config-input" data-config="buttonLabel" value="${escapeAttr(state.buttonLabel)}"
+              placeholder="Custom Button Text (e.g. Pay Now)">
+
+            <span class="config-section-title">Form Preset Configuration</span>
+            <select class="config-select" data-config="preset">${presetOptions}</select>
+
+            <span class="config-section-title">Toggle Individual Fields</span>
+            <div class="config-checkbox-grid">${fieldChecks}</div>
+          </div>
+        </div>`;
+    }
+
+    function presetLabel(preset) {
+      switch (preset) {
+        case 'us': return 'Preset: US Cardholder (ZIP Code)';
+        case 'billing': return 'Preset: Full Billing Address';
+        case 'contact': return 'Preset: Contact Details';
+        default: return 'Preset: None (Core details only)';
+      }
     }
 
     // Handles the async submission verify simulation
@@ -417,109 +344,105 @@
       });
     }
 
-    function reinitialize() {
-      // Clean up previous elements
-      if (formInstance) {
-        formInstance = null;
-      }
-      if (modalInstance) {
-        modalInstance.destroy();
-        modalInstance = null;
-      }
-
-      const inlineContainer = document.getElementById('inline-container');
-      inlineContainer.innerHTML = '';
-
-      const triggerBtn = document.getElementById('trigger-modal-btn');
-
-      const options = {
-        adapter: getActiveAdapter(),
-        preset: activePreset,
-        fields: getSelectedFieldsList(),
-        cardLabel: customCardLabel || undefined,
-        submitButtonText: customButtonLabel || undefined,
+    function formOptions() {
+      return {
+        adapter: state.provider === 'Stripe' ? stripeAdapter : omiseAdapter,
+        preset: state.preset,
+        fields: state.fields.slice(),
+        cardLabel: state.cardLabel || undefined,
+        submitButtonText: state.buttonLabel || undefined,
         onSubmit: onSubmitCallback,
         onError: (err) => console.error('Tokenization failed: ', err)
       };
+    }
 
-      if (currentMode === 'inline') {
-        triggerBtn.style.display = 'none';
-        inlineContainer.style.display = 'flex';
-        formInstance = new CardForm(inlineContainer, options);
-      } else {
-        inlineContainer.style.display = 'none';
-        triggerBtn.style.display = 'flex';
-        modalInstance = new CardModal(options);
+    function refreshDemo() {
+      if (currentView === 'inline') {
+        const inlineContainer = document.getElementById('inline-container');
+        inlineContainer.innerHTML = '';
+        new CardForm(inlineContainer, formOptions());
+      } else if (currentView === 'modal') {
+        if (modalInstance) {
+          modalInstance.destroy();
+        }
+        modalInstance = new CardModal(formOptions());
       }
     }
 
-    // Bind Dev Panel controls
-    document.getElementById('btn-stripe').addEventListener('click', () => {
-      activeProvider = 'Stripe';
-      document.getElementById('btn-stripe').classList.add('active');
-      document.getElementById('btn-omise').classList.remove('active');
-      reinitialize();
-    });
-
-    document.getElementById('btn-omise').addEventListener('click', () => {
-      activeProvider = 'Omise';
-      document.getElementById('btn-omise').classList.add('active');
-      document.getElementById('btn-stripe').classList.remove('active');
-      reinitialize();
-    });
-
-    document.getElementById('dev-card-label').addEventListener('input', (e) => {
-      customCardLabel = e.target.value;
-      reinitialize();
-    });
-
-    document.getElementById('dev-button-label').addEventListener('input', (e) => {
-      customButtonLabel = e.target.value;
-      reinitialize();
-    });
-
-    document.getElementById('dev-preset').addEventListener('change', (e) => {
-      activePreset = e.target.value;
-      const selectMap = {
-        none: [],
-        us: ['postalCode'],
-        billing: ['addressLine1', 'city', 'state', 'postalCode', 'country'],
-        contact: ['email', 'phone']
-      };
-
-      const fieldsToEnable = selectMap[activePreset] || [];
-      const checkboxes = document.querySelectorAll('.dev-checkbox-grid input[type="checkbox"]');
-
-      checkboxes.forEach(cb => {
-        cb.checked = fieldsToEnable.includes(cb.value);
+    function bindConfigControls(view) {
+      view.querySelectorAll('.provider-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.provider = btn.dataset.provider;
+          view.querySelectorAll('.provider-btn').forEach(b =>
+            b.classList.toggle('active', b === btn));
+          refreshDemo();
+        });
       });
 
-      reinitialize();
-    });
+      view.querySelectorAll('.config-input').forEach(input => {
+        input.addEventListener('input', () => {
+          if (input.dataset.config === 'cardLabel') {
+            state.cardLabel = input.value;
+          } else {
+            state.buttonLabel = input.value;
+          }
+          refreshDemo();
+        });
+      });
 
-    // Checkbox toggling individual fields
-    const checkboxes = document.querySelectorAll('.dev-checkbox-grid input[type="checkbox"]');
-    checkboxes.forEach(cb => {
-      cb.addEventListener('change', () => {
-        document.getElementById('dev-preset').value = 'none';
-        activePreset = 'none';
-        reinitialize();
+      const presetSelect = view.querySelector('[data-config="preset"]');
+      presetSelect.addEventListener('change', () => {
+        state.preset = presetSelect.value;
+        state.fields = (PRESET_FIELDS[state.preset] || []).slice();
+        view.querySelectorAll('[data-field]').forEach(cb => {
+          cb.checked = state.fields.includes(cb.dataset.field);
+        });
+        refreshDemo();
+      });
+
+      view.querySelectorAll('[data-field]').forEach(cb => {
+        cb.addEventListener('change', () => {
+          state.fields = Array.from(view.querySelectorAll('[data-field]'))
+            .filter(c => c.checked)
+            .map(c => c.dataset.field);
+          state.preset = 'none';
+          presetSelect.value = 'none';
+          refreshDemo();
+        });
+      });
+    }
+
+    function showView(name) {
+      currentView = name;
+
+      document.querySelectorAll('.nav-button').forEach(btn =>
+        btn.classList.toggle('active', btn.dataset.view === name));
+      document.querySelectorAll('.view').forEach(view => {
+        view.hidden = view.id !== `view-${name}`;
+      });
+
+      if (name === 'inline' || name === 'modal') {
+        const view = document.getElementById(`view-${name}`);
+        const slot = view.querySelector('.config-slot');
+        slot.innerHTML = configHtml();
+        bindConfigControls(view);
+        refreshDemo();
+      } else if (modalInstance) {
+        modalInstance.destroy();
+        modalInstance = null;
+      }
+    }
+
+    // Navigation
+    document.querySelectorAll('.nav-button, .card[data-view]').forEach(el => {
+      el.addEventListener('click', () => {
+        window.location.hash = el.dataset.view;
       });
     });
 
-    // Demo Mode toggle selectors
-    document.getElementById('sel-inline').addEventListener('click', () => {
-      currentMode = 'inline';
-      document.getElementById('sel-inline').classList.add('active');
-      document.getElementById('sel-modal').classList.remove('active');
-      reinitialize();
-    });
-
-    document.getElementById('sel-modal').addEventListener('click', () => {
-      currentMode = 'modal';
-      document.getElementById('sel-modal').classList.add('active');
-      document.getElementById('sel-inline').classList.remove('active');
-      reinitialize();
+    window.addEventListener('hashchange', () => {
+      const target = window.location.hash.slice(1);
+      showView(['home', 'inline', 'modal'].includes(target) ? target : 'home');
     });
 
     // Modal trigger
@@ -530,7 +453,7 @@
     });
 
     // Initialize on page load
-    reinitialize();
+    showView(window.location.hash.slice(1) || 'home');
   </script>
 </body>
 

@@ -6,6 +6,10 @@ import { createRoot } from 'react-dom/client';
 // lives in index.html's own <style> block, and every component rule comes from
 // the published stylesheet.
 import '@keeratita/card/vanilla/styles.css';
+// Shared example shell (design tokens + sidebar/home/content-card layout),
+// identical to the vanilla and Angular examples. Loaded after the package
+// stylesheet so its Liquid Glass .kg-card-container treatment wins.
+import '../shared/example-shell.css';
 import { BasicCardForm } from './src/basic/basic-card-form';
 import { CustomFormWithPresets } from './src/forms/custom-form-with-presets';
 import { FormWithCustomValidation } from './src/forms/form-with-custom-validation';
@@ -24,8 +28,8 @@ import { CountryDropdownDemo } from './src/features/country-dropdown-demo';
 const examples = {
   basic: BasicCardForm,
   presets: CustomFormWithPresets,
-  validation: FormWithCustomValidation,
-  multistep: MultiStepCheckout,
+  validators: FormWithCustomValidation,
+  checkout: MultiStepCheckout,
   modal: ModalCheckout,
   preview: CardFormWithLivePreview,
   omise: CardFormWithOmiseAdapter,
@@ -50,7 +54,7 @@ const exampleGroups = [
     items: [
       { id: 'presets', title: 'Form with Presets', description: 'Experiment with billing, contact, and US cardholder presets.' },
       { id: 'directives', title: 'Directives Demo', description: 'Individual directives for custom form layouts.' },
-      { id: 'validation', title: 'Custom Validators', description: 'Built-in and custom validation logic for payment forms.' },
+      { id: 'validators', title: 'Custom Validators', description: 'Built-in and custom validation logic for payment forms.' },
     ],
   },
   {
@@ -70,7 +74,7 @@ const exampleGroups = [
   {
     category: 'Checkout',
     items: [
-      { id: 'multistep', title: 'Multi-Step Checkout', description: 'Complete checkout flow with cart, shipping, and payment.' },
+      { id: 'checkout', title: 'Multi-Step Checkout', description: 'Complete checkout flow with cart, shipping, and payment.' },
       { id: 'modal', title: 'Modal Checkout', description: 'Payment form inside a modal dialog.' },
     ],
   },
@@ -98,7 +102,7 @@ function App() {
 
   // Update active nav button on hash change
   useEffect(() => {
-    const buttons = document.querySelectorAll('.nav button');
+    const buttons = document.querySelectorAll('.nav .nav-button');
     buttons.forEach(btn => {
       btn.classList.toggle('active', btn.dataset.example === currentView);
     });
@@ -107,49 +111,25 @@ function App() {
   if (currentView === 'home') {
     return (
       <div className="content">
-        <div style={{ padding: '16px 0 48px 0' }}>
-          <h2 style={{ fontSize: '32px', color: '#ffffff', fontWeight: '600', margin: 0, lineHeight: 1.2 }}>
-            Card Form Examples
-          </h2>
-          <p style={{ fontSize: '16px', color: 'rgba(255,255,255,0.55)', margin: '8px 0 0 0', lineHeight: 1.6 }}>
+        <div className="header">
+          <h2>Card Form Examples</h2>
+          <p>
             Explore different ways to integrate the card form library in your React applications.
           </p>
         </div>
 
         {exampleGroups.map((group) => (
-          <div key={group.category} style={{ marginBottom: '40px' }}>
-            <h3 style={{
-              fontSize: '13px',
-              fontWeight: '600',
-              color: 'rgba(255,255,255,0.55)',
-              textTransform: 'uppercase',
-              letterSpacing: '0.08em',
-              margin: '0 0 12px 0',
-            }}>
-              {group.category}
-            </h3>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '16px' }}>
+          <div key={group.category} className="category-group">
+            <h3 className="category-title">{group.category}</h3>
+            <div className="grid">
               {group.items.map((example) => (
                 <div
                   key={example.id}
+                  className="card"
                   onClick={() => (window.location.hash = example.id)}
-                  style={{
-                    backgroundColor: 'rgba(255,255,255,0.03)',
-                    borderRadius: '12px',
-                    padding: '20px',
-                    cursor: 'pointer',
-                    transition: 'all 0.2s ease',
-                    border: '1px solid rgba(255,255,255,0.08)',
-                  }}
-                  onMouseEnter={(e) => (e.currentTarget.style.boxShadow = '0 8px 24px rgba(0,0,0,0.3)')}
-                  onMouseLeave={(e) => (e.currentTarget.style.boxShadow = 'none')}
                 >
-                  <h3 style={{ margin: '0 0 8px 0', fontSize: '15px', color: '#ffffff', fontWeight: '600' }}>
-                    {example.title}
-                  </h3>
-                  <p style={{ margin: 0, color: 'rgba(255,255,255,0.55)', fontSize: '13px', lineHeight: 1.5 }}>
-                    {example.description}
-                  </p>
+                  <h3>{example.title}</h3>
+                  <p>{example.description}</p>
                 </div>
               ))}
             </div>
