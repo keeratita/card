@@ -19,6 +19,7 @@ import {
   CountrySelectComponent,
   CountryChangedEvent,
 } from '../../src/angular/components';
+import { COUNTRIES } from '../../src/data/countries';
 
 getTestBed().initTestEnvironment(
   BrowserDynamicTestingModule,
@@ -47,6 +48,12 @@ class CountrySelectHarness extends ComponentHarness {
   async typeSearch(query: string): Promise<void> {
     const input = await this.searchInput();
     await input.focus();
+    if (query === '') {
+      // sendKeys('') throws ("no keys specified"); clear() dispatches the
+      // input/change events, which is what the filter listens for anyway.
+      await input.clear();
+      return;
+    }
     await input.sendKeys(query);
   }
 
@@ -71,6 +78,17 @@ class CountrySelectHarness extends ComponentHarness {
   async getTriggerExpanded(): Promise<string | null> {
     const trigger = await this.trigger();
     return trigger.getAttribute('aria-expanded');
+  }
+
+  async getSearchAttribute(name: string): Promise<string | null> {
+    const search = await this.searchInput();
+    return search ? search.getAttribute(name) : null;
+  }
+
+  async triggerSendKeys(text: string): Promise<void> {
+    const trigger = await this.trigger();
+    await trigger.focus();
+    await trigger.sendKeys(text);
   }
 
 
@@ -253,5 +271,63 @@ describe('Angular Components - CountrySelectComponent (harness)', () => {
     await new Promise((resolve) => requestAnimationFrame(resolve));
     await settle();
     expect(await harness.isDropdownOpen()).toBe(false);
+  });
+
+  it('keeps the search input as the aria-activedescendant owner', async () => {
+    await harness.toggle();
+    await settle();
+    // Open with no highlight: the IDREF is present but empty.
+    expect(await harness.getSearchAttribute('aria-activedescendant')).toBe('');
+
+    const search = fixture.nativeElement.querySelector(
+      '.country-select-search-input',
+    ) as HTMLInputElement;
+    search.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }),
+    );
+    await settle();
+    const firstRow = fixture.nativeElement.querySelector(
+      '.country-select-item',
+    ) as HTMLElement;
+    expect(await harness.getSearchAttribute('aria-activedescendant')).toBe(
+      firstRow.id,
+    );
+  });
+
+  it('closes on an outside click and collapses aria-expanded', async () => {
+    await harness.toggle();
+    await settle();
+    expect(await harness.isDropdownOpen()).toBe(true);
+
+    // Host (document:click) listener — a click outside the component.
+    document.body.click();
+    await settle();
+
+    expect(await harness.isDropdownOpen()).toBe(false);
+    expect(await harness.getTriggerExpanded()).toBe('false');
+  });
+
+  it('restores the full list when the filter is cleared', async () => {
+    await harness.toggle();
+    await settle();
+    await harness.typeSearch('Thail');
+    await settle();
+    expect((await harness.getOptionCodes()).length).toBe(1);
+
+    await harness.typeSearch('');
+    await settle();
+    expect((await harness.getOptionCodes()).length).toBe(COUNTRIES.length);
+  });
+
+  it('type-ahead from the collapsed trigger opens the list pre-filtered', async () => {
+    // sendKeys on the trigger fires the keydown type-ahead path: the first
+    // character opens the list with that character pre-applied as the query.
+    await harness.triggerSendKeys('t');
+    await settle();
+
+    expect(await harness.isDropdownOpen()).toBe(true);
+    const codes = await harness.getOptionCodes();
+    expect(codes.length).toBeGreaterThan(0);
+    expect(codes.length).toBeLessThan(COUNTRIES.length);
   });
 });

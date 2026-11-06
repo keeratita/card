@@ -13,7 +13,7 @@
  *   (valid forms add zero extra nodes), announce via role=alert, and the
  *   stylesheet rules that carry the red treatment are still present.
  */
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { TestBed, ComponentFixture, getTestBed } from '@angular/core/testing';
 import {
   BrowserDynamicTestingModule,
@@ -254,5 +254,68 @@ describe('Angular Examples - Multi-step checkout payment validation UI', () => {
     for (const field of Object.keys(CARD_COPY) as PaymentField[]) {
       expect(getFieldErrorMessage(field)).toBe(CARD_COPY[field]);
     }
+  });
+
+  /** Stub the vault network layer; resolves a token id for any POST. */
+  function stubVault(tokenId: string): ReturnType<typeof vi.fn> {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({ id: tokenId }),
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    return fetchMock;
+  }
+
+  async function payValidCard(): Promise<void> {
+    type('number', '4242424242424242');
+    type('expiry', '12/30');
+    type('cvc', '123');
+    type('name', 'Jane Doe');
+    const form = fixture.nativeElement.querySelector('form') as HTMLFormElement;
+    form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    fixture.detectChanges();
+  }
+
+  it('completes a Stripe payment and confirms with the vault token id', async () => {
+    const fetchMock = stubVault('tok_stripe_ui');
+    toPaymentStep();
+    await payValidCard();
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(String(fetchMock.mock.calls[0][0])).toContain('api.stripe.com');
+    const text: string = fixture.nativeElement.textContent;
+    expect(text).toContain('Order Confirmed!');
+    expect(text).toContain('tok_stripe_ui');
+    vi.unstubAllGlobals();
+  });
+
+  it('routes the payment through Omise when the gateway is switched', async () => {
+    const fetchMock = stubVault('tok_omise_ui');
+    toPaymentStep();
+    click('Omise');
+    expect(
+      (
+        [...fixture.nativeElement.querySelectorAll('.gateway-btn')].find(
+          (b) => b.textContent?.trim() === 'Omise',
+        ) as HTMLElement
+      ).classList.contains('active'),
+    ).toBe(true);
+
+    await payValidCard();
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(String(fetchMock.mock.calls[0][0])).toContain('vault.omise.co');
+    expect(fixture.nativeElement.textContent).toContain('tok_omise_ui');
+    vi.unstubAllGlobals();
+  });
+
+  it('returns to shipping with the entered values intact', () => {
+    toPaymentStep();
+    click('← Back to Shipping');
+
+    expect(inputFor('email').value).toBe('jane@example.com');
+    expect(inputFor('name').value).toBe('Jane Doe');
   });
 });

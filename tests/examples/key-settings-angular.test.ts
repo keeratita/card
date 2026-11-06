@@ -315,6 +315,14 @@ class KeySettingsOverlayHarness extends ComponentHarness {
     }
   }
 
+  async typeOmise(value: string): Promise<void> {
+    const input = await this.omiseInput();
+    if (input) {
+      await input.clear();
+      await input.sendKeys(value);
+    }
+  }
+
   async clickButton(name: 'Clear' | 'Save & reload' | 'Cancel'): Promise<void> {
     const buttons = await this.allButtons();
     for (const b of buttons) {
@@ -409,5 +417,46 @@ describe('Angular Examples - KeySettings overlay (harness)', () => {
 
     expect(localStorage.getItem(STORAGE)).toBeNull();
     expect(reload).toHaveBeenCalledTimes(1);
+  });
+
+  it('surfaces the Omise public-key rule without storing a secret', async () => {
+    const { harness, overlayFixture } = await openOverlay();
+
+    await harness.typeOmise('skey_test_leaked_secret');
+    overlayFixture.detectChanges();
+    await harness.clickButton('Save & reload');
+    overlayFixture.detectChanges();
+
+    expect(await harness.getErrorText()).toMatch(/pkey_/);
+    expect(localStorage.getItem(STORAGE)).toBeNull();
+    expect(reload).not.toHaveBeenCalled();
+    expect(await harness.isOpen()).toBe(true);
+  });
+
+  it('treats an empty pair as clearing the saved keys', async () => {
+    // No pre-saved keys: saving blanks passes validation (both fields are
+    // optional) and persists the cleared pair, then reloads.
+    const { harness, overlayFixture } = await openOverlay();
+
+    await harness.clickButton('Save & reload');
+    overlayFixture.detectChanges();
+
+    expect(reload).toHaveBeenCalledTimes(1);
+    expect(loadDemoKeys()).toEqual({ stripe: '', omise: '' });
+  });
+
+  it('Cancel closes the dialog without saving or reloading', async () => {
+    const { harness, overlayFixture } = await openOverlay();
+    const state = TestBed.inject(KeySettingsState);
+    expect(state.open()).toBe(true);
+
+    await harness.typeStripe('pk_test_never_saved');
+    overlayFixture.detectChanges();
+    await harness.clickButton('Cancel');
+    overlayFixture.detectChanges();
+
+    expect(state.open()).toBe(false);
+    expect(localStorage.getItem(STORAGE)).toBeNull();
+    expect(reload).not.toHaveBeenCalled();
   });
 });
