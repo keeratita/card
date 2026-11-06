@@ -30,32 +30,10 @@ jobs:
       - run: npm run build -w @keeratita/card-react-examples
       # Relative base href so the app resolves under /<repo>/examples/angular/.
       - run: npm run build -w @keeratita/card-angular-examples -- --base-href ./
-      - run: |
-          mkdir -p site/examples/react site/examples/angular
-          # Library build — the vanilla page loads it through ../../dist paths.
-          cp -R dist site/dist
-          # Shared shell styles + the vanilla example (static, no bundler).
-          cp -R examples/shared site/examples/shared
-          cp -R examples/vanilla site/examples/vanilla
-          # Framework hub page linking the three demos.
-          cp examples/index.html site/examples/index.html
-          # Vite build (base './') — index.html + assets/.
-          cp -R examples/react/dist/. site/examples/react/
-          # Angular application builder writes under dist/<project>/browser/.
-          cp -R examples/angular/dist/angular-examples/browser/. site/examples/angular/
-          cat > site/index.html <<'HTML'
-          <!doctype html>
-          <html>
-            <head>
-              <meta charset="utf-8" />
-              <meta http-equiv="refresh" content="0; url=examples/index.html" />
-              <title>Card Form Examples</title>
-            </head>
-            <body>
-              <a href="examples/index.html">Open the examples</a>
-            </body>
-          </html>
-          HTML
+      # Assembles site/ from the built artifacts only (library dist/, the
+      # Vite build, and the Angular browser build) and fails hard when any
+      # of them is missing — same script developers run locally.
+      - run: ./scripts/build-pages-site.sh
       - uses: actions/configure-pages@v5
         with:
           enablement: true

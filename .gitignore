@@ -11,3 +11,6 @@ yarn-error.log*
 .sonar/
 .scannerwork/
 coverage/
+
+# GitHub Pages site assembled by scripts/build-pages-site.sh
+site/

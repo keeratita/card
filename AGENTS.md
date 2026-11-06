@@ -36,6 +36,9 @@ docs/                 # Framework guides (react-usage.md, angular-usage.md) + de
 examples/             # Runnable demos: vanilla/, react/, angular/ — npm workspaces,
                       # installed from the repo root (no per-example npm install, no per-example lockfile)
 scripts/              # generate-dist-package-json.js + ship-angular-partial.js (build helpers)
+                      # build-pages-site.sh assembles the GitHub Pages site/ from built
+                      # artifacts only (library dist/, examples/react/dist/, the Angular
+                      # browser build) — CI and local verification both run it.
 ```
 
 Source layout rule: **code lives in `src/`, tests in `tests/`, mirroring the same folder structure** (e.g. `src/react/useCardForm.ts` → `tests/react/useCardForm.test.ts`).
