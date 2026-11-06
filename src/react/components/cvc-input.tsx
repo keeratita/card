@@ -51,7 +51,7 @@ export function CvcInput({
         name="cvc"
         type="password"
         className="ios-input"
-        placeholder="•••"
+        placeholder={CARD_FORM_TEXT_EN.cvcPlaceholder}
         value={value}
         onChange={onChange}
         onBlur={handleBlur}

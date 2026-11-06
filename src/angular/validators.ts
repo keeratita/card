@@ -1,20 +1,38 @@
 import { validateField } from '../core/form';
+import type { ValidateFieldContext } from '../core/form';
 import { validateExpiry } from '../core/domain/validation';
 import { AbstractControl, ValidationErrors, ValidatorFn } from '@angular/forms';
+
+/**
+ * Shared factory for the core-backed validators: skip empty controls (the
+ * `required` validator owns presence), delegate the structural check to the
+ * core `validateField` table, and report a static descriptor on failure —
+ * the raw value must never be echoed into `control.errors`, as consumers
+ * commonly serialize it into logging/analytics. The core `errorCode` is
+ * added alongside the legacy key so integrators can branch on one stable
+ * identifier across all bindings.
+ */
+function coreFieldValidator(
+  field: string,
+  legacyErrorKey: string,
+  context?: (control: AbstractControl) => ValidateFieldContext,
+): ValidatorFn {
+  return (control: AbstractControl): ValidationErrors | null => {
+    if (!control?.value) return null;
+    const { isValid, errorCode } = validateField(
+      field,
+      String(control.value),
+      context ? context(control) : {},
+    );
+    return isValid ? null : { [legacyErrorKey]: true, [errorCode]: true };
+  };
+}
 
 /**
  * Validates that the credit card number passes Luhn's algorithm.
  */
 export function creditCardValidator(): ValidatorFn {
-  return (control: AbstractControl): ValidationErrors | null => {
-    if (!control?.value) return null;
-    const { isValid, errorCode } = validateField('number', String(control.value));
-    // Static descriptor: never echo the raw value (PAN) into errors, as
-    // consumers commonly serialize control.errors into logging/analytics.
-    // The core errorCode is added alongside the legacy key so integrators
-    // can branch on one stable identifier across all bindings.
-    return isValid ? null : { creditCard: true, [errorCode]: true };
-  };
+  return coreFieldValidator('number', 'creditCard');
 }
 
 /**
@@ -62,78 +80,57 @@ export function expiryValidator(): ValidatorFn {
  * Can cross-validate using another form control for card number.
  */
 export function cvcValidator(cardNumberControlPath?: string): ValidatorFn {
-  return (control: AbstractControl): ValidationErrors | null => {
-    if (!control?.value) return null;
-    const cvc = String(control.value).replace(/\D/g, '');
+  return coreFieldValidator('cvc', 'cvcInvalid', (control) => ({
+    cardNumber: readCrossControlValue(control, cardNumberControlPath),
+  }));
+}
 
-    let cardNumber = '';
-    if (cardNumberControlPath && control.root) {
-      try {
-        const cardNumCtrl = control.root.get(cardNumberControlPath);
-        if (cardNumCtrl) {
-          cardNumber = String(cardNumCtrl.value || '');
-        }
-      } catch {
-        // If we can't access the root or get the control, proceed without cross-validation
-      }
-    }
-
-    const { isValid, errorCode } = validateField('cvc', cvc, { cardNumber });
-    return isValid ? null : { cvcInvalid: true, [errorCode]: true };
-  };
+/** Reads a sibling control's value from the form root, tolerating an unreachable path. */
+function readCrossControlValue(
+  control: AbstractControl,
+  path: string | undefined,
+): string {
+  if (!path || !control.root) return '';
+  try {
+    const sibling = control.root.get(path);
+    return sibling ? String(sibling.value || '') : '';
+  } catch {
+    // If we can't access the root or get the control, proceed without cross-validation
+    return '';
+  }
 }
 
 /**
  * Validates that the cardholder name is non-empty.
  */
 export function cardholderNameValidator(): ValidatorFn {
-  return (control: AbstractControl): ValidationErrors | null => {
-    if (!control?.value) return null;
-    const { isValid, errorCode } = validateField('name', String(control.value));
-    return isValid ? null : { cardholderNameInvalid: true, [errorCode]: true };
-  };
+  return coreFieldValidator('name', 'cardholderNameInvalid');
 }
 
 /**
  * Validates email formatting.
  */
 export function emailValidator(): ValidatorFn {
-  return (control: AbstractControl): ValidationErrors | null => {
-    if (!control?.value) return null;
-    const { isValid, errorCode } = validateField('email', String(control.value));
-    return isValid ? null : { emailInvalid: true, [errorCode]: true };
-  };
+  return coreFieldValidator('email', 'emailInvalid');
 }
 
 /**
  * Validates phone formatting.
  */
 export function phoneValidator(): ValidatorFn {
-  return (control: AbstractControl): ValidationErrors | null => {
-    if (!control?.value) return null;
-    const { isValid, errorCode } = validateField('phone', String(control.value));
-    return isValid ? null : { phoneInvalid: true, [errorCode]: true };
-  };
+  return coreFieldValidator('phone', 'phoneInvalid');
 }
 
 /**
  * Validates postal code formatting.
  */
 export function postalCodeValidator(): ValidatorFn {
-  return (control: AbstractControl): ValidationErrors | null => {
-    if (!control?.value) return null;
-    const { isValid, errorCode } = validateField('postalCode', String(control.value));
-    return isValid ? null : { postalCodeInvalid: true, [errorCode]: true };
-  };
+  return coreFieldValidator('postalCode', 'postalCodeInvalid');
 }
 
 /**
  * Validates ISO country code formatting.
  */
 export function countryValidator(): ValidatorFn {
-  return (control: AbstractControl): ValidationErrors | null => {
-    if (!control?.value) return null;
-    const { isValid, errorCode } = validateField('country', String(control.value));
-    return isValid ? null : { countryInvalid: true, [errorCode]: true };
-  };
+  return coreFieldValidator('country', 'countryInvalid');
 }

@@ -8,7 +8,9 @@ import { COUNTRIES } from '../../src/data/countries';
 // Note: this environment's JIT does not register signal `input()` bindings
 // (template `[value]` bindings and `setInput()` both report the input as
 // unknown), so the "selected country" display path is covered at the core
-// level instead (`findCountryByCode` in tests/core/form.test.ts).
+// level instead (`findCountryByCode` in tests/core/form.test.ts). It also
+// does not wire signal view queries: `viewChild()` signals never resolve,
+// so focus paths that prefer `viewChild` must keep an id-based fallback.
 getTestBed().initTestEnvironment(
   BrowserDynamicTestingModule,
   platformBrowserDynamicTesting(),

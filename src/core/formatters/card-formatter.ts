@@ -135,11 +135,7 @@ export function validateCardNumberLength(
 }
 
 export function isCardLengthValid(cardNumber: string): boolean {
-  const clean = cleanDigits(cardNumber);
-  const brand = detectCardBrand(clean);
-  const [minLength, maxLength] = BRAND_LENGTH_RANGES[brand] || [
-    MIN_CARD_NUMBER_LENGTH,
-    MAX_CARD_NUMBER_LENGTH,
-  ];
-  return clean.length >= minLength && clean.length <= maxLength;
+  // Same brand-length gate as `validateCardNumberLength`, without paying for
+  // the result fields a boolean caller discards.
+  return validateCardNumberLength(cardNumber).isValid;
 }

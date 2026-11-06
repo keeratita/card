@@ -1,4 +1,15 @@
-import { Component, input, computed, signal, output, ElementRef, viewChild, inject } from '@angular/core';
+import {
+  Component,
+  Injector,
+  ElementRef,
+  afterNextRender,
+  computed,
+  inject,
+  input,
+  output,
+  signal,
+  viewChild,
+} from '@angular/core';
 import {
   CardFormPreset,
   OptionalCardField,
@@ -407,10 +418,13 @@ export class CountrySelectComponent {
     return filterCountries(this.searchQuery());
   });
 
-  // Reference to search input for focus management
-  searchInputRef = viewChild<ElementRef>('searchInput');
+  // Reference to search input for focus management (exists only while open).
+  searchInputRef = viewChild<ElementRef<HTMLInputElement>>('searchInput');
+  /** The disclosure trigger, present in every render. */
+  triggerRef = viewChild<ElementRef<HTMLElement>>('countryTrigger');
 
   private readonly hostElement = inject(ElementRef<HTMLElement>);
+  private readonly injector = inject(Injector);
 
   /** Stable id of the option row for a country code. */
   optionId(code: string): string {
@@ -471,10 +485,14 @@ export class CountrySelectComponent {
     // math with `forceBelow` (this dropdown always renders below).
     this.updateListMaxHeight();
 
-    // Focus search input when opening
-    setTimeout(() => {
-      this.searchInputRef()?.nativeElement?.focus();
-    }, 0);
+    // Focus the search input once the open state has rendered. A
+    // `setTimeout(0)` raced change detection and could fire before the
+    // input existed; `afterNextRender` runs right after the commit that
+    // creates it.
+    afterNextRender(
+      () => this.searchInputRef()?.nativeElement?.focus(),
+      { injector: this.injector },
+    );
   }
 
   /** Re-clamps the list when the viewport resizes while open (rAF-coalesced). */
@@ -582,9 +600,13 @@ export class CountrySelectComponent {
 
   /** Returns focus to the trigger so keyboard users stay in the tab order. */
   private focusTrigger(): void {
-    const trigger = this.hostElement.nativeElement.querySelector(
-      `#${this.triggerId}`,
-    ) as HTMLElement | null;
+    // The shipped AOT build resolves the `viewChild` signal query; this
+    // repo's JIT test harness does not wire signal queries at all (see the
+    // note at the top of tests/angular/country-select.test.ts), so fall
+    // back to the trigger's stable id in that environment.
+    const trigger =
+      this.triggerRef()?.nativeElement ??
+      this.hostElement.nativeElement.querySelector(`#${this.triggerId}`);
     trigger?.focus();
   }
 

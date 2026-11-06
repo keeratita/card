@@ -7,9 +7,10 @@ import {
   enforceHttps,
   fetchJsonWithTimeout,
   normalizeNetworkError,
+  normalizeText,
+  toFourDigitYear,
 } from './base';
 import { cleanDigits } from '../formatters/card-formatter';
-import { sanitizeInput } from '../security';
 import { validateCardFieldsStrict } from './validate-card';
 import { validateEmail, validatePhone } from '../domain/validation';
 import {
@@ -38,59 +39,51 @@ function base64Encode(str: string): string {
   );
 }
 
-function normalizeAddress(value: string, maxLength: number): string {
-  return sanitizeInput(value).trim().slice(0, maxLength);
-}
-
 function buildOmisePayload(
   card: Card,
   publicKey: string,
 ): { body: string; auth: string } {
-  const cleanYear = cleanDigits(card.expYear);
-  const expYear = cleanYear.length === 2 ? '20' + cleanYear : cleanYear;
-
   const payload: Record<string, string> = {
     'card[number]': cleanDigits(card.number),
     'card[expiration_month]': cleanDigits(card.expMonth).slice(0, 2),
-    'card[expiration_year]': expYear,
+    'card[expiration_year]': toFourDigitYear(card.expYear),
     'card[security_code]': cleanDigits(card.cvc).slice(0, MAX_CVC_LENGTH),
-    'card[name]': sanitizeInput(card.name).trim().slice(0, MAX_NAME_LENGTH),
+    'card[name]': normalizeText(card.name, MAX_NAME_LENGTH),
   };
 
   if (card.addressLine1)
-    payload['card[street1]'] = normalizeAddress(
+    payload['card[street1]'] = normalizeText(
       card.addressLine1,
       MAX_ADDRESS_LINE_LENGTH,
     );
   if (card.addressLine2)
-    payload['card[street2]'] = normalizeAddress(
+    payload['card[street2]'] = normalizeText(
       card.addressLine2,
       MAX_ADDRESS_LINE_LENGTH,
     );
   if (card.city)
-    payload['card[city]'] = normalizeAddress(card.city, MAX_CITY_LENGTH);
+    payload['card[city]'] = normalizeText(card.city, MAX_CITY_LENGTH);
   if (card.state)
-    payload['card[state]'] = normalizeAddress(card.state, MAX_STATE_LENGTH);
+    payload['card[state]'] = normalizeText(card.state, MAX_STATE_LENGTH);
   if (card.postalCode)
-    payload['card[postal_code]'] = normalizeAddress(
+    payload['card[postal_code]'] = normalizeText(
       card.postalCode,
       MAX_POSTAL_CODE_LENGTH,
     );
   if (card.country)
-    payload['card[country]'] = sanitizeInput(card.country)
-      .trim()
-      .toUpperCase()
-      .slice(0, MAX_COUNTRY_LENGTH);
-  if (card.phone)
-    payload['card[phone_number]'] = normalizeAddress(
-      card.phone,
-      MAX_PHONE_LENGTH,
+    payload['card[country]'] = normalizeText(
+      card.country,
+      MAX_COUNTRY_LENGTH,
+      (v) => v.toUpperCase(),
     );
+  if (card.phone)
+    payload['card[phone_number]'] = normalizeText(card.phone, MAX_PHONE_LENGTH);
   if (card.email)
-    payload['card[email]'] = sanitizeInput(card.email)
-      .trim()
-      .toLowerCase()
-      .slice(0, MAX_EMAIL_LENGTH);
+    payload['card[email]'] = normalizeText(
+      card.email,
+      MAX_EMAIL_LENGTH,
+      (v) => v.toLowerCase(),
+    );
 
   const credential = publicKey + ':';
   return {

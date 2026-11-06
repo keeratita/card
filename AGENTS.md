@@ -98,6 +98,9 @@ Enforced by ESLint (`eslint.config.mjs`) and `tsconfig.json`:
 ## Testing
 
 - **Vitest**, `jsdom` environment, globals enabled. See `vitest.config.ts` and `tests/setup.ts` (Angular JIT + DOM mocks).
+- The React autocomplete uses the browser Popover API; jsdom recognizes the `popover` attribute (a closed
+  popover is not focusable) but does not implement `showPopover()`, so `tests/setup.ts` polyfills the minimal
+  API surface. Keep that polyfill or the focus-restoration suites fail.
 - Tests live in `tests/` mirroring `src/` layout. DOM-rendering tests use `@testing-library/react`.
 - Follow existing conventions: `describe`/`it` with behavioral naming, per-framework suites (e.g. `Angular Components - renderOptionalFieldHtml`).
 - Coverage is collected with v8 for `src/**/*.ts` — run `npm test` before finalizing changes and make sure you haven't broken existing suites.
@@ -118,6 +121,8 @@ finding is dev/release tooling. Current state — read this before "cleaning up"
   breaking change (separate transfer hosts now off by default) does not apply there.
 - **`release-it` v21 + `@release-it/bumper` v8.** v21 pins patched `undici` (7.29.1); v8 of bumper is the
   release-it-21-compatible peer. Bumper 8 still honours the `text/typescript` bump of `PACKAGE_VERSION`.
+- **TypeScript stays on 6.x.** `@angular/compiler-cli` v22 peers `typescript >=6.0 <6.1`, so TypeScript 7
+  is not installable against the Angular toolchain the build runs on (`ngc -p tsconfig.ngc.partial.json`).
 - **`braces` (GHSA-vfj7-8cjw-p6xm) — accepted, do not chase.** No patched release exists upstream
   (`first_patched_version: null`), and `npm audit fix --force` "fixes" it by downgrading
   `@release-it/bumper` to 1.2.0 — worse than the finding. It is reachable only through

@@ -1,4 +1,4 @@
-import { detectCardBrand } from './brand';
+import { detectCardBrand, getExpectedCvcLength } from './brand';
 import {
   MAX_CARD_NUMBER_LENGTH,
   MIN_CARD_NUMBER_LENGTH,
@@ -68,8 +68,7 @@ export function validateExpiry(expMonth: string, expYear: string): boolean {
 export function validateCvc(cvc: string, cardNumber: string): boolean {
   const cleanCvc = cvc.replace(/\D/g, '').slice(0, MAX_CVC_LENGTH);
   const brand = cardNumber ? detectCardBrand(cardNumber) : 'unknown';
-  const expectedLength = brand === 'amex' ? 4 : 3;
-  return cleanCvc.length === expectedLength;
+  return cleanCvc.length === getExpectedCvcLength(brand);
 }
 
 export function validateName(name: string): boolean {
@@ -100,12 +99,10 @@ export function validateCountry(country: string): boolean {
 }
 
 export function validateCardNumber(cardNumber: string): boolean {
-  const clean = cardNumber.replace(/\D/g, '').slice(0, MAX_CARD_NUMBER_LENGTH);
-  if (clean.length < MIN_CARD_NUMBER_LENGTH || clean.length > MAX_CARD_NUMBER_LENGTH)
-    return false;
-
+  // `luhnCheck` already applies the same clean + length gate, so delegating
+  // keeps one source of truth for the bounds.
   // Note: brand is intentionally not required here. Rejecting unrecognized
   // brands (e.g. UnionPay, Maestro, newer ranges) would decline valid cards
   // that still pass Luhn. Luhn + length is the acceptance gate.
-  return luhnCheck(clean);
+  return luhnCheck(cardNumber);
 }

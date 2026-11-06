@@ -7,8 +7,10 @@ import {
   enforceHttps,
   fetchJsonWithTimeout,
   normalizeNetworkError,
+  normalizeText,
+  toFourDigitYear,
 } from './base';
-import { sanitizeInput } from '../security';
+import { cleanDigits } from '../formatters/card-formatter';
 import { validateCardFieldsStrict } from './validate-card';
 import {
   MAX_CARD_NUMBER_LENGTH,
@@ -54,34 +56,28 @@ export class StripeAdapter implements PaymentGateway {
 
     validateCardFieldsStrict(card);
 
-    const cleanNumber = card.number.replace(/\D/g, '').slice(0, MAX_CARD_NUMBER_LENGTH);
-
-    const cleanExp = card.expYear.replace(/\D/g, '').slice(0, 4);
-    let expYear = cleanExp;
-    if (cleanExp.length === 2) {
-      expYear = '20' + cleanExp;
-    }
+    const cleanNumber = cleanDigits(card.number).slice(0, MAX_CARD_NUMBER_LENGTH);
 
     const payload: Record<string, string> = {
       'card[number]': cleanNumber,
-      'card[exp_month]': card.expMonth.replace(/\D/g, '').slice(0, 2),
-      'card[exp_year]': expYear,
-      'card[cvc]': card.cvc.replace(/\D/g, '').slice(0, MAX_CVC_LENGTH),
-      'card[name]': sanitizeInput(card.name).trim().slice(0, MAX_NAME_LENGTH),
+      'card[exp_month]': cleanDigits(card.expMonth).slice(0, 2),
+      'card[exp_year]': toFourDigitYear(card.expYear),
+      'card[cvc]': cleanDigits(card.cvc).slice(0, MAX_CVC_LENGTH),
+      'card[name]': normalizeText(card.name, MAX_NAME_LENGTH),
     };
 
     if (card.addressLine1)
-      payload['card[address_line1]'] = sanitizeInput(card.addressLine1).trim().slice(0, MAX_ADDRESS_LINE_LENGTH);
+      payload['card[address_line1]'] = normalizeText(card.addressLine1, MAX_ADDRESS_LINE_LENGTH);
     if (card.addressLine2)
-      payload['card[address_line2]'] = sanitizeInput(card.addressLine2).trim().slice(0, MAX_ADDRESS_LINE_LENGTH);
+      payload['card[address_line2]'] = normalizeText(card.addressLine2, MAX_ADDRESS_LINE_LENGTH);
     if (card.city)
-      payload['card[address_city]'] = sanitizeInput(card.city).trim().slice(0, MAX_CITY_LENGTH);
+      payload['card[address_city]'] = normalizeText(card.city, MAX_CITY_LENGTH);
     if (card.state)
-      payload['card[address_state]'] = sanitizeInput(card.state).trim().slice(0, MAX_STATE_LENGTH);
+      payload['card[address_state]'] = normalizeText(card.state, MAX_STATE_LENGTH);
     if (card.postalCode)
-      payload['card[address_zip]'] = sanitizeInput(card.postalCode).trim().slice(0, MAX_POSTAL_CODE_LENGTH);
+      payload['card[address_zip]'] = normalizeText(card.postalCode, MAX_POSTAL_CODE_LENGTH);
     if (card.country)
-      payload['card[address_country]'] = sanitizeInput(card.country).trim().toUpperCase().slice(0, MAX_COUNTRY_LENGTH);
+      payload['card[address_country]'] = normalizeText(card.country, MAX_COUNTRY_LENGTH, (v) => v.toUpperCase());
 
     try {
       const { response, data } = await fetchJsonWithTimeout<{

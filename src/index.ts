@@ -63,9 +63,13 @@ export {
   buildSuccessSummary,
   // Shared combobox core: the framework-agnostic state machine behind the
   // country-autocomplete bindings. Custom bindings (Vue, Svelte, ...) are
-  // expected to build on these instead of re-implementing the transitions.
+  // expected to build on these instead of re-implementing the transitions —
+  // including the keyboard map (`comboboxKeyCommand`), which decides what
+  // each key does so bindings only execute the returned command.
   comboboxReduce,
   comboboxFilter,
+  comboboxKeyCommand,
+  isComboboxKeyHandled,
   computeDropdownPlacement,
   INITIAL_COMBOBOX_STATE,
 } from './core/form';
@@ -80,6 +84,9 @@ export type {
   ComboboxState,
   ComboboxAction,
   ComboboxItem,
+  ComboboxKeyCommand,
+  ComboboxKeyModifiers,
+  ComboboxKeyTarget,
   ComboboxFilterOptions,
   DropdownAnchor,
   DropdownPlacement,

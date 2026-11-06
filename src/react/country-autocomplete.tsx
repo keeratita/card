@@ -1,4 +1,5 @@
 import React, {
+  useId,
   useReducer,
   useState,
   useRef,
@@ -56,10 +57,6 @@ const SR_ONLY_STYLE: CSSProperties = {
   border: 0,
 };
 
-// Unique DOM-id namespace per instance, so two country selects on one page
-// never collide on aria-controls / aria-activedescendant IDREFs.
-let instanceCounter = 0;
-
 /**
  * Combobox state is driven by the shared, framework-agnostic reducer
  * (`comboboxReduce`) so open/close/query/highlight semantics match the
@@ -77,6 +74,11 @@ export function CountryAutocomplete({
   invalid = false,
   describedBy,
 }: Readonly<CountryAutocompleteProps>) {
+  // Stable per-instance DOM-id namespace, so two country selects on one page
+  // never collide on aria-controls / aria-activedescendant IDREFs. `useId`
+  // is SSR-safe: unlike a module counter it produces the same id on the
+  // server and client renders.
+  const uid = useId();
   const [state, dispatch] = useReducer(
     comboboxReduce,
     INITIAL_COMBOBOX_STATE,
@@ -89,7 +91,6 @@ export function CountryAutocomplete({
     width: number;
     maxHeight: number;
   } | null>(null);
-  const [uid] = useState(() => `country-autocomplete-${++instanceCounter}`);
   const listId = `${uid}-list`;
   const containerRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);

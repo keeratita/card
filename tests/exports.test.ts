@@ -52,6 +52,10 @@ describe('public entry points', () => {
     expect(typeof core.comboboxFilter).toBe('function');
     expect(typeof core.computeDropdownPlacement).toBe('function');
     expect(typeof core.moveHighlight).toBe('function');
+    // Custom bindings build keyboard support on the shared key map, so the
+    // command decider and its "was it handled" predicate are public too.
+    expect(typeof core.comboboxKeyCommand).toBe('function');
+    expect(typeof core.isComboboxKeyHandled).toBe('function');
     expect(core.INITIAL_COMBOBOX_STATE).toEqual({
       isOpen: false,
       query: '',

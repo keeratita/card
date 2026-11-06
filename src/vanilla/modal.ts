@@ -87,14 +87,10 @@ export class CardModal {
 
     this.previousFocus = document.activeElement as HTMLElement;
 
-    // Share overflow state with registry for stacking support
-    const currentOverflow = document.body.style.overflow;
-    const myOverflow = currentOverflow;
-    const openCount = modalRegistry.size;
-
-    modalRegistry.set(this, myOverflow);
-    // First open modal sets overflow to hidden; subsequent modals share it
-    if (openCount === 0) {
+    // Share overflow state with registry for stacking support: the first
+    // open modal hides the body overflow; subsequent modals share it.
+    modalRegistry.set(this, document.body.style.overflow);
+    if (modalRegistry.size === 1) {
       document.body.style.overflow = 'hidden';
     }
 

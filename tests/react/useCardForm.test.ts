@@ -3,6 +3,7 @@ import { act, renderHook } from '@testing-library/react';
 import type { ChangeEvent, FocusEvent } from 'react';
 import { useCardForm, CardFormValues, UseCardFormParams } from '../../src/react/useCardForm';
 import type { PaymentGateway } from '../../src/core/domain/card';
+import { CARD_FORM_TEXT_EN } from '../../src/lang/en';
 
 /**
  * Returns a controllable promise so tests can step through the tokenize flow.
@@ -303,12 +304,14 @@ describe('React useCardForm Hook', () => {
       });
 
       expect(tokenize).not.toHaveBeenCalled();
+      // The copy comes from the shared lang table — all three bindings must
+      // announce the same client-side failure identically.
       expect(result.current.paymentError).toBe(
-        'Please correct the invalid fields.',
+        CARD_FORM_TEXT_EN.validationError,
       );
       // The documented onError contract covers client-side validation failures
       expect(onError).toHaveBeenCalledWith(
-        new Error('Please correct the invalid fields.'),
+        new Error(CARD_FORM_TEXT_EN.validationError),
       );
     });
 

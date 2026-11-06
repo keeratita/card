@@ -24,7 +24,20 @@ import {
 import type { CardFormValuesLike } from '../core/form';
 import { isThenable } from '../core/form/is-thenable';
 import { escapeHtml } from './internal/security';
+import { MAX_EXPIRY_DISPLAY_LENGTH } from '../core/constants';
 import { CountryAutocomplete } from './components/country-autocomplete';
+
+/** Maps DOM field ids (`card-number`) to core `CardFieldName`s (`number`). */
+const CORE_FIELD_NAMES = new Map<string, string>([
+  ['card-number', 'number'],
+  ['card-expiry', 'expiry'],
+  ['card-cvc', 'cvc'],
+  ['card-name', 'name'],
+]);
+
+function toCoreFieldName(fieldId: string): string {
+  return CORE_FIELD_NAMES.get(fieldId) ?? fieldId;
+}
 
 export class CardForm {
   private readonly element: HTMLElement;
@@ -395,7 +408,7 @@ export class CardForm {
       const target = e.target as HTMLInputElement;
       const formatted = formatExpiry(target.value);
       target.value = formatted;
-      target.maxLength = 7;
+      target.maxLength = MAX_EXPIRY_DISPLAY_LENGTH;
 
       const expPreview = this.element.querySelector(
         '.card-expiry-preview',
@@ -436,15 +449,6 @@ export class CardForm {
       target.closest('.ios-input-row')?.classList.remove('invalid');
     });
 
-    this.activeFields.forEach((field) => {
-      const input = this.formEl.querySelector(
-        `.card-${field}-input`,
-      ) as HTMLInputElement;
-      this.on(input, 'input', () => {
-        input.closest('.ios-input-row')?.classList.remove('invalid');
-      });
-    });
-
     this.on(cvcInput, 'focus', () => {
       cardInner.classList.add('flipped');
     });
@@ -452,41 +456,42 @@ export class CardForm {
       cardInner.classList.remove('flipped');
     });
 
+    // Focusing any other field unflips the card.
     const removeFlip = () => cardInner.classList.remove('flipped');
     this.on(numInput, 'focus', removeFlip);
     this.on(expInput, 'focus', removeFlip);
     this.on(nameInput, 'focus', removeFlip);
-
-    this.activeFields.forEach((field) => {
-      const input = this.formEl.querySelector(
-        `.card-${field}-input`,
-      ) as HTMLInputElement;
-      this.on(input, 'focus', removeFlip);
-    });
 
     this.on(numInput, 'blur', () => this.validateField('card-number'));
     this.on(expInput, 'blur', () => this.validateField('card-expiry'));
     this.on(cvcInput, 'blur', () => this.validateField('card-cvc'));
     this.on(nameInput, 'blur', () => this.validateField('card-name'));
 
+    // One pass over the optional fields wires the shared behaviors: typing
+    // clears the row's invalid state, focusing any field unflips the card,
+    // and blur runs the field's validation.
     this.activeFields.forEach((field) => {
-      const input = this.formEl.querySelector(
+      const input = this.formEl.querySelector<HTMLInputElement>(
         `.card-${field}-input`,
-      ) as HTMLInputElement | null;
-      if (!input) {
-        // The country row renders an autocomplete widget, not a
-        // `.card-<field>-input`; without this the country field would be
-        // the only one that never validates on blur (the hidden value
-        // input never receives focus/blur events).
-        if (field === 'country') {
-          const countryInput = this.formEl.querySelector<HTMLInputElement>(
-            '.country-autocomplete-container .autocomplete-input',
-          );
-          this.on(countryInput, 'blur', () => this.validateField('country'));
-        }
+      );
+      if (input) {
+        this.on(input, 'input', () => {
+          input.closest('.ios-input-row')?.classList.remove('invalid');
+        });
+        this.on(input, 'focus', removeFlip);
+        this.on(input, 'blur', () => this.validateField(field));
         return;
       }
-      this.on(input, 'blur', () => this.validateField(field));
+      // The country row renders an autocomplete widget, not a
+      // `.card-<field>-input`; without this the country field would be
+      // the only one that never validates on blur (the hidden value
+      // input never receives focus/blur events).
+      if (field === 'country') {
+        const countryInput = this.formEl.querySelector<HTMLInputElement>(
+          '.country-autocomplete-container .autocomplete-input',
+        );
+        this.on(countryInput, 'blur', () => this.validateField('country'));
+      }
     });
 
     this.on(this.formEl, 'submit', (e) => {
@@ -495,30 +500,32 @@ export class CardForm {
     });
   }
 
-  private validateField(fieldId: string): boolean {
-    let el: HTMLInputElement | null;
+  /**
+   * The input that backs a field for validation: the hidden value input for
+   * the country autocomplete, otherwise the `.card-<field>-input` the markup
+   * emits for every other row (`card-number` renders `.card-number-input`,
+   * so the field id already carries the `card-` prefix there).
+   */
+  private getInput(fieldId: string): HTMLInputElement | null {
     if (fieldId === 'country') {
-      el = this.formEl.querySelector(
+      return this.formEl.querySelector<HTMLInputElement>(
         '.country-value-input',
-      ) as HTMLInputElement;
-    } else if (
-      fieldId === 'card-number' ||
-      fieldId === 'card-expiry' ||
-      fieldId === 'card-cvc' ||
-      fieldId === 'card-name'
-    ) {
-      el = this.formEl.querySelector(`.${fieldId}-input`) as HTMLInputElement;
-    } else {
-      el = this.formEl.querySelector(
-        `.card-${fieldId}-input`,
-      ) as HTMLInputElement;
+      );
     }
+    const className = fieldId.startsWith('card-')
+      ? fieldId
+      : `card-${fieldId}`;
+    return this.formEl.querySelector<HTMLInputElement>(`.${className}-input`);
+  }
+
+  private validateField(fieldId: string): boolean {
+    const el = this.getInput(fieldId);
 
     if (!el) return true;
     const row = el.closest('.ios-input-row');
     const val = el.value;
 
-    const fieldName = this.toCoreFieldName(fieldId);
+    const fieldName = toCoreFieldName(fieldId);
     const numInput = this.formEl.querySelector(
       '.card-number-input',
     ) as HTMLInputElement;
@@ -543,28 +550,13 @@ export class CardForm {
     // map the internal fieldId (`card-number`, or a bare optional field name
     // like `email`) to that id via the core field name.
     const errorEl = this.formEl.querySelector(
-      `#card-${this.toCoreFieldName(fieldId)}-error`,
+      `#card-${fieldName}-error`,
     ) as HTMLElement | null;
     if (errorEl) {
       errorEl.textContent = isValid ? '' : getFieldErrorMessage(fieldName);
     }
 
     return isValid;
-  }
-
-  private toCoreFieldName(fieldId: string): string {
-    switch (fieldId) {
-      case 'card-number':
-        return 'number';
-      case 'card-expiry':
-        return 'expiry';
-      case 'card-cvc':
-        return 'cvc';
-      case 'card-name':
-        return 'name';
-      default:
-        return fieldId;
-    }
   }
 
   private async handleSubmit(): Promise<void> {
@@ -614,37 +606,15 @@ export class CardForm {
     spinner.style.display = 'block';
     btnText.innerText = CARD_FORM_TEXT_EN.tokenizing;
 
-    const numInput = this.formEl.querySelector(
-      '.card-number-input',
-    ) as HTMLInputElement;
-    const expInput = this.formEl.querySelector(
-      '.card-expiry-input',
-    ) as HTMLInputElement;
-    const cvcInput = this.formEl.querySelector(
-      '.card-cvc-input',
-    ) as HTMLInputElement;
-    const nameInput = this.formEl.querySelector(
-      '.card-name-input',
-    ) as HTMLInputElement;
-
     const values: CardFormValuesLike = {
-      number: numInput.value,
-      expiry: expInput.value,
-      cvc: cvcInput.value,
-      name: nameInput.value,
+      number: this.getInput('card-number')?.value ?? '',
+      expiry: this.getInput('card-expiry')?.value ?? '',
+      cvc: this.getInput('card-cvc')?.value ?? '',
+      name: this.getInput('card-name')?.value ?? '',
     };
 
     this.activeFields.forEach((field) => {
-      if (field === 'country') {
-        const hiddenInput = this.formEl.querySelector(
-          '.country-value-input',
-        ) as HTMLInputElement;
-        values.country = hiddenInput?.value || '';
-        return;
-      }
-      const input = this.formEl.querySelector(
-        `.card-${field}-input`,
-      ) as HTMLInputElement;
+      const input = this.getInput(field);
       if (input) {
         values[field] = input.value;
       }
@@ -675,14 +645,18 @@ export class CardForm {
         ${escapeHtml(CARD_FORM_TEXT_EN.paymentSuccess)}
       `;
 
-      const fullNumber = numInput.value.replace(/\D/g, '');
+      const numberInput = this.getInput('card-number');
+      const fullNumber = (numberInput?.value ?? '').replace(/\D/g, '');
       const lastFour = fullNumber.slice(-4);
-      numInput.value = `•••• •••• •••• ${lastFour || ''}`;
-      numInput.setAttribute('readonly', 'true');
+      if (numberInput) {
+        numberInput.value = `•••• •••• •••• ${lastFour || ''}`;
+        numberInput.setAttribute('readonly', 'true');
+      }
 
       // Dereference the CVC (and keep expiry non-sensitive) after success,
       // mirroring the React binding's cleanup.
-      cvcInput.value = '';
+      const cvcInput = this.getInput('card-cvc');
+      if (cvcInput) cvcInput.value = '';
 
       const allInputs = this.formEl.querySelectorAll('input, button');
       allInputs.forEach((el) => {
@@ -706,17 +680,7 @@ export class CardForm {
 
         const summary = buildSuccessSummary(
           this.activeFields,
-          (f) => {
-            const input =
-              f === 'country'
-                ? (this.formEl.querySelector(
-                    '.country-value-input',
-                  ) as HTMLInputElement)
-                : (this.formEl.querySelector(
-                    `.card-${f}-input`,
-                  ) as HTMLInputElement);
-            return input?.value || '';
-          },
+          (f) => this.getInput(f)?.value || '',
           this.options.preset || 'none',
         );
 

@@ -15,7 +15,7 @@ export interface ExpiryInputProps {
   showErrorBorder?: boolean;
 }
 
-const DEFAULT_PLACEHOLDER = 'MM / YY';
+const DEFAULT_PLACEHOLDER = CARD_FORM_TEXT_EN.expiryPlaceholder;
 const DEFAULT_LABEL = CARD_FORM_TEXT_EN.expires;
 
 export function ExpiryInput({
