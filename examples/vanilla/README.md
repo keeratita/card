@@ -54,18 +54,18 @@ individual optional fields.
 
 ## Demo Keys & Environment
 
-The demos fall back to mock test keys. Real test keys can be supplied with
-env vars:
+The recommended way is the **⚙️ API Keys** menu at the bottom of the sidebar:
+enter your Stripe publishable key (`pk_test_…`) and/or Omise public key
+(`pkey_test_…`), hit **Save & reload**, and real tokenization runs against
+the vault. Keys persist in `localStorage` (shared with the React and Angular
+examples on the same origin); empty fields fall back to built-in mock keys,
+and **Clear** restores them.
 
-- `VITE_STRIPE_PUBLIC_KEY` — your Stripe **publishable** key (`pk_test_…` / `pk_live_…`)
-- `VITE_OMISE_PUBLIC_KEY` — your Omise **public** key (`pkey_test_…` / `pkey_live_…`)
-
-Note: the static demo (`npm run demo`) has no bundler, so `import.meta.env`
-does not exist and `.env` files are never read — copying `.env.example` there
-does nothing. To use your own keys in the static demo, edit the fallback
-constants in `index.html` (the `publicKey:` defaults where the adapters are
-constructed). The env-var path applies when you serve the page through a
-bundler (e.g. copied into a Vite app).
+For headless/CI use the static demo also honors `VITE_STRIPE_PUBLIC_KEY` /
+`VITE_OMISE_PUBLIC_KEY` — but note the static page (`npm run demo`) has no
+bundler, so `import.meta.env` does not exist and `.env` files are never
+read; the env-var path applies only when you serve the page through a
+bundler (e.g. copied into a Vite app). The API Keys menu works either way.
 
 ⚠️ **Only public keys may ever go into `.env`.** Secret keys
 (`sk_…` Stripe, `skey_…` Omise) must never be placed in env vars or any frontend

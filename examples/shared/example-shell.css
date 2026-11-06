@@ -306,3 +306,192 @@ html {
   color: rgba(255, 255, 255, 0.72);
   text-shadow: 0 0 14px rgba(10, 132, 255, 0.35);
 }
+
+/* --- Demo API-key settings (sidebar gear -> modal) ---
+   One contract across all three examples: keys live under
+   localStorage['@keeratita/card-demo-keys'] as { stripe, omise },
+   so a key entered in any demo applies to all of them (same origin
+   on GitHub Pages). Adapters resolve: saved key -> VITE_* -> mock. */
+.shell-settings-button {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.shell-settings-button .settings-dot {
+  margin-left: auto;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background-color: #30d158;
+  box-shadow: 0 0 8px rgba(48, 209, 88, 0.7);
+  display: none;
+}
+
+.shell-settings-button.has-keys .settings-dot {
+  display: inline-block;
+}
+
+.settings-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background-color: rgba(0, 0, 0, 0.62);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+
+.settings-overlay[hidden] {
+  display: none;
+}
+
+.settings-overlay {
+  animation: settings-fade-in 160ms ease-out;
+}
+
+.settings-card {
+  animation: settings-pop-in 220ms cubic-bezier(0.34, 1.25, 0.64, 1);
+}
+
+@keyframes settings-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes settings-pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .settings-overlay,
+  .settings-card {
+    animation: none;
+  }
+}
+
+.settings-card {
+  width: min(440px, 100%);
+  box-sizing: border-box;
+  padding: 24px;
+  border-radius: 16px;
+  border: 1px solid var(--border-color);
+  /* Opaque: the modal sits above the page, so no need to read through. */
+  background-color: #16161a;
+  box-shadow: 0 32px 64px rgba(0, 0, 0, 0.55);
+  color: var(--text-primary);
+  text-align: left;
+}
+
+.settings-card h4 {
+  margin: 0 0 6px 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.settings-note {
+  margin: 0 0 18px 0;
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--text-secondary);
+}
+
+.settings-field {
+  margin-bottom: 14px;
+}
+
+.settings-field label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.settings-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border-color);
+  background-color: rgba(255, 255, 255, 0.06);
+  color: var(--text-primary);
+  font-family: ui-monospace, 'SF Mono', Monaco, Consolas, monospace;
+  font-size: 13px;
+}
+
+.settings-input::placeholder {
+  color: var(--text-secondary);
+}
+
+.settings-input:focus-visible {
+  outline: 2px solid var(--ios-blue);
+  outline-offset: 1px;
+}
+
+.settings-hint {
+  margin-top: 5px;
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
+.settings-error {
+  min-height: 16px;
+  margin: 6px 0 0 0;
+  font-size: 12px;
+  color: #ff453a;
+}
+
+.settings-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.settings-btn {
+  padding: 8px 16px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: inherit;
+  white-space: nowrap;
+}
+
+.settings-btn--primary {
+  background-color: var(--ios-blue);
+  color: #fff;
+}
+
+.settings-btn--primary:hover {
+  filter: brightness(1.12);
+}
+
+.settings-btn--secondary {
+  background-color: transparent;
+  border-color: var(--border-color);
+  color: var(--text-secondary);
+}
+
+.settings-btn--secondary:hover {
+  color: var(--text-primary);
+  border-color: var(--text-secondary);
+}

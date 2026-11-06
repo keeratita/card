@@ -5,6 +5,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>@keeratita/card - Vanilla Examples</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E💳%3C/text%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -159,6 +160,10 @@
         <button class="shell-nav-button" data-view="inline">Inline Card Form</button>
         <button class="shell-nav-button" data-view="modal">Modal Checkout</button>
       </nav>
+      <button class="shell-nav-button shell-settings-button" id="settingsButton" aria-haspopup="dialog">
+        <span aria-hidden="true">⚙️</span> API Keys
+        <span class="settings-dot" aria-hidden="true"></span>
+      </button>
     </aside>
 
     <main class="shell-main">
@@ -212,6 +217,33 @@
 
   <!-- ES Modules script to load compiled bundle -->
   <!-- NOTE: Always use public keys (pk_..., pkey_...) — never expose secret keys (sk_..., skey_...) -->
+  <div class="settings-overlay" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle" hidden>
+    <div class="settings-card">
+      <h4 id="settingsTitle">Demo API keys</h4>
+      <p class="settings-note">
+        Public keys only — the adapters reject secret keys (<code>sk_…</code> / <code>skey_…</code>).
+        Saved in this browser (localStorage) and shared by the Vanilla, React, and Angular examples.
+        Leave a field empty to use the built-in mock key.
+      </p>
+      <div class="settings-field">
+        <label for="stripeKeyInput">Stripe publishable key</label>
+        <input class="settings-input" id="stripeKeyInput" placeholder="pk_test_…" spellcheck="false" autocomplete="off" maxlength="255" />
+        <div class="settings-hint"><a href="https://dashboard.stripe.com/test/apikeys" target="_blank" rel="noopener">dashboard.stripe.com/test/apikeys</a></div>
+      </div>
+      <div class="settings-field">
+        <label for="omiseKeyInput">Omise public key</label>
+        <input class="settings-input" id="omiseKeyInput" placeholder="pkey_test_…" spellcheck="false" autocomplete="off" maxlength="255" />
+        <div class="settings-hint"><a href="https://dashboard.omise.co/test/apikeys" target="_blank" rel="noopener">dashboard.omise.co/test/apikeys</a></div>
+      </div>
+      <p class="settings-error" id="settingsError" role="alert"></p>
+      <div class="settings-actions">
+        <button class="settings-btn settings-btn--secondary" id="settingsClear" type="button">Clear</button>
+        <button class="settings-btn settings-btn--primary" id="settingsSave" type="button">Save &amp; reload</button>
+        <button class="settings-btn settings-btn--secondary" id="settingsClose" type="button">Cancel</button>
+      </div>
+    </div>
+  </div>
+
   <script type="module">
     import { StripeAdapter, OmiseAdapter } from '../../dist/index.mjs';
     import { CardForm, CardModal } from '../../dist/vanilla/index.mjs';
@@ -247,13 +279,28 @@
       contact: ['email', 'phone']
     };
 
-    // Direct Stripe & Omise REST token vault mock keys
+    // Direct Stripe & Omise REST token vault keys. Resolution order:
+    // ⚙️ API Keys menu (localStorage, shared with the React/Angular
+    // examples) -> VITE_* when bundled through Vite -> built-in mock.
+    const KEYS_STORAGE = '@keeratita/card-demo-keys';
+    function loadDemoKeys() {
+      try {
+        return JSON.parse(localStorage.getItem(KEYS_STORAGE)) ?? {};
+      } catch {
+        return {};
+      }
+    }
+    function readKey(value) {
+      return (value ?? '').trim();
+    }
+
     const env = typeof import.meta.env !== 'undefined' ? import.meta.env : {};
+    const savedKeys = loadDemoKeys();
     const stripeAdapter = new StripeAdapter({
-      publicKey: env.VITE_STRIPE_PUBLIC_KEY || 'pk_test_stripe_integrated_demo_key'
+      publicKey: readKey(savedKeys.stripe) || env.VITE_STRIPE_PUBLIC_KEY || 'pk_test_stripe_integrated_demo_key'
     });
     const omiseAdapter = new OmiseAdapter({
-      publicKey: env.VITE_OMISE_PUBLIC_KEY || 'pkey_test_omise_integrated_demo_key'
+      publicKey: readKey(savedKeys.omise) || env.VITE_OMISE_PUBLIC_KEY || 'pkey_test_omise_integrated_demo_key'
     });
 
     function escapeAttr(value) {
@@ -407,7 +454,7 @@
     function showView(name) {
       currentView = name;
 
-      document.querySelectorAll('.shell-nav-button').forEach(btn => {
+      document.querySelectorAll('.shell-nav .shell-nav-button').forEach(btn => {
         const active = btn.dataset.view === name;
         btn.classList.toggle('active', active);
         if (active) btn.setAttribute('aria-current', 'page');
@@ -430,7 +477,7 @@
     }
 
     // Navigation
-    document.querySelectorAll('.shell-nav-button').forEach(el => {
+    document.querySelectorAll('.shell-nav .shell-nav-button').forEach(el => {
       el.addEventListener('click', () => {
         window.location.hash = el.dataset.view;
       });
@@ -459,6 +506,78 @@
       if (modalInstance) {
         modalInstance.open();
       }
+    });
+
+    // --- ⚙️ API Keys settings menu ---
+    const settingsModal = document.getElementById('settingsModal');
+    const settingsButton = document.getElementById('settingsButton');
+    const stripeKeyInput = document.getElementById('stripeKeyInput');
+    const omiseKeyInput = document.getElementById('omiseKeyInput');
+    const settingsError = document.getElementById('settingsError');
+    let settingsOpener = null;
+
+    function markSettingsIndicator() {
+      const keys = loadDemoKeys();
+      settingsButton.classList.toggle(
+        'has-keys',
+        Boolean(readKey(keys.stripe) || readKey(keys.omise))
+      );
+    }
+    markSettingsIndicator();
+
+    function openSettings() {
+      settingsOpener = document.activeElement;
+      const keys = loadDemoKeys();
+      stripeKeyInput.value = keys.stripe ?? '';
+      omiseKeyInput.value = keys.omise ?? '';
+      settingsError.textContent = '';
+      settingsModal.hidden = false;
+      stripeKeyInput.focus();
+    }
+
+    function closeSettings() {
+      settingsModal.hidden = true;
+      settingsOpener?.focus();
+      settingsOpener = null;
+    }
+
+    settingsButton.addEventListener('click', openSettings);
+    document.getElementById('settingsClose').addEventListener('click', closeSettings);
+    settingsModal.addEventListener('click', (e) => {
+      // Backdrop click closes; clicks inside the card target the card.
+      if (e.target === settingsModal) closeSettings();
+    });
+    settingsModal.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeSettings();
+    });
+
+    document.getElementById('settingsSave').addEventListener('click', () => {
+      const stripe = readKey(stripeKeyInput.value);
+      const omise = readKey(omiseKeyInput.value);
+      // Public keys only: catching the prefix here keeps a pasted secret
+      // (sk_… / skey_…) out of localStorage entirely — the adapters would
+      // also reject it at construction.
+      if (stripe && !stripe.startsWith('pk_')) {
+        settingsError.textContent = 'Stripe key must be a publishable key starting with pk_ (never paste a secret sk_ key).';
+        return;
+      }
+      if (omise && !omise.startsWith('pkey_')) {
+        settingsError.textContent = 'Omise key must be a public key starting with pkey_ (never paste a secret skey_ key).';
+        return;
+      }
+      try {
+        localStorage.setItem(KEYS_STORAGE, JSON.stringify({ stripe, omise }));
+      } catch {
+        settingsError.textContent = 'Could not save: storage is unavailable in this browser context.';
+        return;
+      }
+      // Adapters were built at load; reload so every demo picks the keys up.
+      window.location.reload();
+    });
+
+    document.getElementById('settingsClear').addEventListener('click', () => {
+      localStorage.removeItem(KEYS_STORAGE);
+      window.location.reload();
     });
 
     // Initialize on page load

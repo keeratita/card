@@ -23,6 +23,7 @@ import {
 } from '../components/with-custom-styling.component';
 import { FlipCardDemoComponent } from '../components/flip-card-demo.component';
 import { CountryDropdownDemoComponent } from '../components/country-dropdown-demo.component';
+import { KeySettingsComponent, KeySettingsOverlayComponent } from '../components/key-settings.component';
 
 type ExampleView =
   | 'home'
@@ -63,6 +64,8 @@ interface ExampleEntry {
     MinimalCardFormComponent,
     FlipCardDemoComponent,
     CountryDropdownDemoComponent,
+    KeySettingsComponent,
+    KeySettingsOverlayComponent,
   ],
   template: `
     <div class="shell-container">
@@ -83,6 +86,7 @@ interface ExampleEntry {
             </button>
           }
         </nav>
+        <app-key-settings />
       </aside>
       <main class="shell-main">
         @if (currentView() === 'home') {
@@ -165,6 +169,10 @@ interface ExampleEntry {
         }
       </main>
     </div>
+    <!-- Root-level (outside .shell-container) so the fixed backdrop covers
+         the viewport instead of being trapped by the sidebar's
+         backdrop-filter. The trigger button stays in the sidebar above. -->
+    <app-key-settings-overlay />
   `,
 })
 export class AppComponent {

@@ -24,6 +24,7 @@ import { GradientCardForm } from './src/themes/gradient-theme';
 import { MinimalCardForm } from './src/themes/minimal-theme';
 import { FlipCardDemo } from './src/features/flip-card-demo';
 import { CountryDropdownDemo } from './src/features/country-dropdown-demo';
+import { KeySettingsMenu } from './src/shared/key-settings';
 
 const examples = {
   basic: BasicCardForm,
@@ -165,3 +166,11 @@ function App() {
 const container = document.getElementById('root');
 const root = createRoot(container);
 root.render(<App />);
+
+// The sidebar is static markup in index.html, so the ⚙️ API Keys menu
+// (shared localStorage contract, see shared/demo-keys.ts) gets its own
+// small root slotted below the nav.
+const keySettingsMount = document.getElementById('key-settings-mount');
+if (keySettingsMount) {
+  createRoot(keySettingsMount).render(<KeySettingsMenu />);
+}

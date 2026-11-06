@@ -35,10 +35,17 @@ in `angular.json`).
 
 ## Demo Keys & Environment
 
-The demos fall back to mock test keys and can be overridden with env vars:
+The recommended way is the **⚙️ API Keys** menu at the bottom of the sidebar:
+enter your Stripe publishable key (`pk_test_…`) and/or Omise public key
+(`pkey_test_…`), hit **Save & reload**, and real tokenization runs against
+the vault. Keys persist in `localStorage` (shared with the Vanilla and React
+examples on the same origin); empty fields fall back to built-in mock keys,
+and **Clear** restores them.
 
-- `VITE_STRIPE_PUBLIC_KEY` — your Stripe **publishable** key (`pk_test_…` / `pk_live_…`)
-- `VITE_OMISE_PUBLIC_KEY` — your Omise **public** key (`pkey_test_…` / `pkey_live_…`)
+**The Angular CLI reads no `.env` files** — `VITE_*` variables only apply
+if you bundle this example through Vite (e.g. copied into a Vite app,
+where `import.meta.env` is defined). As a last resort for scripted setups,
+edit the fallback constants in `src/shared/adapters.ts`.
 
 ⚠️ **Only public keys may ever go into `.env`.** Secret keys
 (`sk_…` Stripe, `skey_…` Omise) must never be placed in env vars or any frontend

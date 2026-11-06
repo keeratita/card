@@ -35,7 +35,15 @@ Open your browser to `http://localhost:3001` (the port configured in
 
 ## Demo Keys & Environment
 
-The demos fall back to mock test keys and can be overridden with env vars:
+The recommended way is the **⚙️ API Keys** menu at the bottom of the sidebar:
+enter your Stripe publishable key (`pk_test_…`) and/or Omise public key
+(`pkey_test_…`), hit **Save & reload**, and real tokenization runs against
+the vault. Keys persist in `localStorage` (shared with the Vanilla and
+Angular examples on the same origin); empty fields fall back to built-in
+mock keys, and **Clear** restores them.
+
+For headless/CI use, the Vite dev server also honors env vars (the menu
+wins over these):
 
 - `VITE_STRIPE_PUBLIC_KEY` — your Stripe **publishable** key (`pk_test_…` / `pk_live_…`)
 - `VITE_OMISE_PUBLIC_KEY` — your Omise **public** key (`pkey_test_…` / `pkey_live_…`)

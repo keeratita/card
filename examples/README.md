@@ -2,6 +2,17 @@
 
 This directory contains integration examples for the `@keeratita/card` package.
 
+## Demo API Keys
+
+Every example shows a **⚙️ API Keys** menu at the bottom of its sidebar. Enter
+your Stripe publishable key (`pk_test_…`) and/or Omise public key
+(`pkey_test_…`) there to run real tokenization against the vault. Keys are
+stored in your browser (`localStorage` under `@keeratita/card-demo-keys`) and
+shared by all three examples served from the same origin; empty fields fall
+back to built-in mock keys. **Public keys only** — secret-looking keys
+(`sk_…` / `skey_…`) are rejected by the menu and by the adapters, and
+**Clear** restores the mocks.
+
 ## Vanilla JavaScript Example
 
 Located in `./vanilla/`, this is a fully functional demonstration showcasing the iOS 17 glassmorphic credit card visual design, input masking, CVC 3D card flips, dynamic field loading, and asynchronous checkout vaulting callbacks (direct Stripe & Omise integration).
