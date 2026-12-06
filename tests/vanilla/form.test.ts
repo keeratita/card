@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { CardForm } from '../../src/vanilla/form';
 import type { CardFormOptions, PaymentGateway, Token } from '../../src/core/domain/card';
+import { ApiValidationError } from '../../src/core/adapters/base';
 
 describe('Vanilla CardForm', () => {
   let mockAdapter: PaymentGateway;
@@ -706,15 +707,20 @@ describe('Vanilla CardForm — input handlers (coverage)', () => {
     expect(visible.getAttribute('aria-invalid')).toBe('false');
   });
 
-  it('fires onError for client-side validation failures on submit', async () => {
+  it('fires onError with a typed validation error for client-side validation failures on submit', async () => {
     const onError = vi.fn();
     new CardForm('#card-form-container', { adapter, onError });
     const formEl = document.querySelector('form')!;
     formEl.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
     await new Promise((resolve) => setTimeout(resolve, 0));
-    expect(onError).toHaveBeenCalledWith(
-      new Error('Please correct the invalid fields above.'),
-    );
+    // The documented onError contract covers client-side validation failures
+    // as well as gateway failures — delivered as a typed error (code
+    // validation_error) so consumers can branch programmatically.
+    expect(onError).toHaveBeenCalledTimes(1);
+    const error = onError.mock.calls[0][0] as ApiValidationError;
+    expect(error).toBeInstanceOf(ApiValidationError);
+    expect(error.message).toBe('Please correct the invalid fields above.');
+    expect(error.code).toBe('validation_error');
   });
 
   it('renders the masked success summary for optional fields after tokenizing', async () => {
@@ -1031,15 +1037,17 @@ describe('Vanilla CardForm — tampered DOM & defensive paths (coverage)', () =>
     ).toBe(true);
   });
 
-  it('invalid submit without the form-level error node still reports via onError', async () => {
+  it('invalid submit without the form-level error node still reports a typed error via onError', async () => {
     const onError = vi.fn();
     makeForm({ onError });
     document.querySelector('.validation-error-msg')?.remove();
     submit();
     await settle();
-    expect(onError).toHaveBeenCalledWith(
-      new Error('Please correct the invalid fields above.'),
-    );
+    expect(onError).toHaveBeenCalledTimes(1);
+    const error = onError.mock.calls[0][0] as ApiValidationError;
+    expect(error).toBeInstanceOf(ApiValidationError);
+    expect(error.message).toBe('Please correct the invalid fields above.');
+    expect(error.code).toBe('validation_error');
   });
 
   it('valid submit runs without the form-level error node', async () => {

@@ -23,6 +23,7 @@ import {
 } from '../core/form';
 import type { CardFieldName, CardFormValuesLike } from '../core/form';
 import { isThenable } from '../core/form/is-thenable';
+import { ApiValidationError } from '../core/adapters/base';
 import { escapeHtml } from './internal/security';
 import { MAX_EXPIRY_DISPLAY_LENGTH } from '../core/constants';
 import { CountryAutocomplete } from './components/country-autocomplete';
@@ -592,9 +593,11 @@ export class CardForm {
         errorMsg.style.display = 'block';
       }
       // Per the documented contract, onError fires for client-side
-      // validation failures as well as gateway/network failures
+      // validation failures as well as gateway/network failures. The typed
+      // error (code validation_error) lets consumers branch programmatically
+      // instead of matching message strings.
       if (this.options.onError) {
-        this.options.onError(new Error(CARD_FORM_TEXT_EN.validationError));
+        this.options.onError(new ApiValidationError(CARD_FORM_TEXT_EN.validationError));
       }
       return;
     }

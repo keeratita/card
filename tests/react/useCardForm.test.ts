@@ -3,6 +3,7 @@ import { act, renderHook } from '@testing-library/react';
 import type { ChangeEvent, FocusEvent } from 'react';
 import { useCardForm, CardFormValues, UseCardFormParams } from '../../src/react/useCardForm';
 import type { PaymentGateway } from '../../src/core/domain/card';
+import { ApiValidationError } from '../../src/core/adapters/base';
 
 /**
  * Returns a controllable promise so tests can step through the tokenize flow.
@@ -310,10 +311,14 @@ describe('React useCardForm Hook', () => {
       expect(result.current.paymentError).toBe(
         'Please correct the invalid fields above.',
       );
-      // The documented onError contract covers client-side validation failures
-      expect(onError).toHaveBeenCalledWith(
-        new Error('Please correct the invalid fields above.'),
-      );
+      // The documented onError contract covers client-side validation
+      // failures — delivered as a typed error (code validation_error) so
+      // consumers can branch programmatically instead of matching strings.
+      expect(onError).toHaveBeenCalledTimes(1);
+      const error = onError.mock.calls[0][0] as ApiValidationError;
+      expect(error).toBeInstanceOf(ApiValidationError);
+      expect(error.message).toBe('Please correct the invalid fields above.');
+      expect(error.code).toBe('validation_error');
     });
 
     it('should tokenize, await onSubmit, then mask the number and clear the CVC', async () => {

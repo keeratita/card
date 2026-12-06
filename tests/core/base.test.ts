@@ -3,6 +3,7 @@ import {
   toFormUrlEncoded,
   enforceHttps,
   fetchWithTimeout,
+  fetchJsonWithTimeout,
   normalizeNetworkError,
   PaymentGatewayError,
   NetworkError,
@@ -40,11 +41,19 @@ describe('Adapter Base Utilities', () => {
       vi.unstubAllGlobals();
     });
 
-    it('should throw on plain-http origins outside the loopback allow-list', () => {
+    it('should throw a typed https_required error on plain-http origins outside the loopback allow-list', () => {
       // jsdom's default location is http://localhost, which enforceHttps
       // exempts — without this stub the guard never fires in tests.
       vi.stubGlobal('location', { protocol: 'http:', hostname: 'evil.example' });
-      expect(() => enforceHttps()).toThrow(/require HTTPS/);
+      let thrown: unknown;
+      try {
+        enforceHttps();
+      } catch (err) {
+        thrown = err;
+      }
+      expect(thrown).toBeInstanceOf(PaymentGatewayError);
+      expect((thrown as PaymentGatewayError).code).toBe('https_required');
+      expect((thrown as Error).message).toMatch(/require HTTPS/);
     });
 
     it.each([
@@ -84,6 +93,24 @@ describe('Adapter Base Utilities', () => {
 
       expect(error.name).toBe('ApiValidationError');
       expect(error.code).toBe('validation_error');
+    });
+
+    it('should carry the HTTP status when provided', () => {
+      const error = new PaymentGatewayError(
+        'Gateway failed',
+        'gateway_error',
+        undefined,
+        502,
+      );
+
+      expect(error.status).toBe(502);
+    });
+
+    it('should construct a NetworkError with a custom code', () => {
+      const error = new NetworkError('Request timed out.', undefined, 'request_timeout');
+
+      expect(error.name).toBe('NetworkError');
+      expect(error.code).toBe('request_timeout');
     });
   });
 });
@@ -142,22 +169,98 @@ describe('fetchWithTimeout', () => {
 });
 
 describe('normalizeNetworkError', () => {
-  it('maps AbortError to the timeout message, keeping the cause', () => {
+  it('maps AbortError to a request_timeout NetworkError, keeping the cause', () => {
     const abort = new DOMException('aborted', 'AbortError');
     const normalized = normalizeNetworkError(abort);
+    expect(normalized).toBeInstanceOf(NetworkError);
     expect(normalized.message).toBe('Request timed out.');
+    expect(normalized.code).toBe('request_timeout');
     expect(normalized.cause).toBe(abort);
+    expect(normalized.raw).toBe(abort);
   });
 
-  it('passes real Errors through untouched', () => {
+  it('wraps real Errors in a NetworkError, preserving message and cause', () => {
     const boom = new Error('boom');
-    expect(normalizeNetworkError(boom)).toBe(boom);
+    const normalized = normalizeNetworkError(boom);
+    expect(normalized).toBeInstanceOf(NetworkError);
+    expect(normalized.message).toBe('boom');
+    expect(normalized.code).toBe('network_error');
+    expect(normalized.cause).toBe(boom);
   });
 
   it('wraps non-Error rejections with the network message and cause', () => {
     const normalized = normalizeNetworkError('string failure');
+    expect(normalized).toBeInstanceOf(NetworkError);
     expect(normalized.message).toBe('Network connection failed.');
     expect(normalized.cause).toBe('string failure');
     expect(normalized).toBeInstanceOf(Error);
+  });
+});
+
+describe('fetchJsonWithTimeout', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it('returns the response with an empty payload when an error body is not JSON', async () => {
+    // A 502 HTML page from a proxy/WAF must classify by status, not surface
+    // JSON-parser gibberish as a connectivity failure.
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        ok: false,
+        status: 502,
+        json: () => Promise.reject(new SyntaxError('Unexpected token <')),
+      }),
+    );
+
+    const { response, data } = await fetchJsonWithTimeout('https://vault.test/tokens', {});
+
+    expect(response.status).toBe(502);
+    expect(data).toEqual({});
+  });
+
+  it('rethrows the parse failure on a 2xx body', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        ok: true,
+        status: 200,
+        json: () => Promise.reject(new SyntaxError('Unexpected token <')),
+      }),
+    );
+
+    await expect(fetchJsonWithTimeout('https://vault.test/tokens', {})).rejects.toThrow(
+      SyntaxError,
+    );
+  });
+
+  it('keeps the abort timer armed while the body is consumed', async () => {
+    vi.useFakeTimers();
+    // fetch resolves, but the body stalls; only the abort can end it — this
+    // proves the documented "timer stays armed through body consumption".
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((_url: unknown, init: RequestInit) => {
+        const signal = init.signal as AbortSignal;
+        return Promise.resolve({
+          ok: true,
+          json: () =>
+            new Promise((_resolve, reject) =>
+              signal.addEventListener('abort', () =>
+                reject(new DOMException('The operation was aborted.', 'AbortError')),
+              ),
+            ),
+        });
+      }),
+    );
+
+    const pending = fetchJsonWithTimeout('https://vault.test/tokens', {});
+    const rejection = pending.catch((err: unknown) => err);
+    await vi.advanceTimersByTimeAsync(30_000);
+
+    const error = (await rejection) as DOMException;
+    expect(error.name).toBe('AbortError');
   });
 });

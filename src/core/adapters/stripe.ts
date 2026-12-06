@@ -1,7 +1,6 @@
 import { Card, PaymentGateway, Token } from '../domain/card';
 import {
   ApiValidationError,
-  NetworkError,
   PaymentGatewayError,
   toFormUrlEncoded,
   enforceHttps,
@@ -111,6 +110,7 @@ export class StripeAdapter implements PaymentGateway {
           data.error?.message || 'Tokenization failed via Stripe API.',
           data.error?.code || 'tokenization_failed',
           data,
+          response.status,
         );
       }
 
@@ -121,10 +121,9 @@ export class StripeAdapter implements PaymentGateway {
       };
     } catch (error) {
       if (error instanceof PaymentGatewayError) throw error;
-      throw new NetworkError(
-        normalizeNetworkError(error).message,
-        error,
-      );
+      // normalizeNetworkError already returns the taxonomy error (with the
+      // timeout vs connection-failure distinction) — rethrow it as-is.
+      throw normalizeNetworkError(error);
     }
   }
 }

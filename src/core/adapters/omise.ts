@@ -1,7 +1,6 @@
 import { Card, PaymentGateway, Token } from '../domain/card';
 import {
   ApiValidationError,
-  NetworkError,
   PaymentGatewayError,
   toFormUrlEncoded,
   enforceHttps,
@@ -158,6 +157,7 @@ export class OmiseAdapter implements PaymentGateway {
           data.message || 'Tokenization failed via Omise API.',
           data.code || 'tokenization_failed',
           data,
+          response.status,
         );
       }
 
@@ -168,7 +168,7 @@ export class OmiseAdapter implements PaymentGateway {
       };
     } catch (error) {
       if (error instanceof PaymentGatewayError) throw error;
-      throw new NetworkError(normalizeNetworkError(error).message, error);
+      throw normalizeNetworkError(error);
     }
   }
 }

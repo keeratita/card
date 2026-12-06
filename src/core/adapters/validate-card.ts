@@ -41,7 +41,10 @@ export function validateCardFieldsStrict(card: Card): void {
   if (errors.length > 0) {
     const detailedError = new ApiValidationError(
       errors.map((e) => e.message).join(' '),
-      errors.map((e) => e.code).join(','),
+      // Single stable code — the per-field codes live in `raw` as a structured
+      // array. Comma-joined pseudo-codes fragmented consumer branching and
+      // error-tracker grouping.
+      undefined,
       errors,
     );
     throw detailedError;

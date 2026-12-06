@@ -15,6 +15,7 @@ import { isThenable } from '../core/form/is-thenable';
 import type { CardFormValuesLike } from '../core/form';
 import { OPTIONAL_FIELD_KEYS } from '../core/domain/optional-fields';
 import { CARD_FORM_TEXT_EN } from '../lang/en';
+import { ApiValidationError } from '../core/adapters/base';
 
 export interface CardFormValues {
   number: string;
@@ -189,8 +190,11 @@ export function useCardForm(params: UseCardFormParams) {
         // Per the documented contract, onError fires for client-side
         // validation failures as well as gateway/network failures. The copy
         // comes from the shared lang table so all three bindings announce
-        // the same failure the same way.
-        const validationError = new Error(CARD_FORM_TEXT_EN.validationError);
+        // the same failure the same way. The typed error (code
+        // validation_error) lets consumers branch programmatically.
+        const validationError = new ApiValidationError(
+          CARD_FORM_TEXT_EN.validationError,
+        );
         setPaymentError(validationError.message);
         if (params.onError) {
           params.onError(validationError);
