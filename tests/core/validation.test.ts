@@ -157,8 +157,10 @@ describe('Security Edge Cases', () => {
 
     it('should handle SQL injection in month', () => {
       // SQL injection patterns in month get sanitized to digits, resulting in "11"
-      // which is a valid month, so validation passes
-      expect(validateExpiry("' OR '1'='1", '26')).toBe(true);
+      // which is a valid month, so validation passes. The year fixture stays
+      // far in the future (2099) so the assertion cannot rot with the calendar
+      // — a '26 fixture silently expired on 2026-12-01 when month 11 passed it.
+      expect(validateExpiry("' OR '1'='1", '99')).toBe(true);
     });
   });
 
