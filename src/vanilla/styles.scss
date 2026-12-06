@@ -177,6 +177,12 @@ $border-color: rgba(255, 255, 255, 0.08);
   display: flex;
   flex-direction: column;
   gap: 4px;
+
+  // Aligns the back-face SECURITY CODE label with the strip below it (was an
+  // inline style in both bindings).
+  .card-meta-label {
+    margin-left: 4px;
+  }
 }
 
 .card-signature-strip {
@@ -251,14 +257,6 @@ $border-color: rgba(255, 255, 255, 0.08);
   color: $text-secondary;
   font-weight: 500;
   flex-shrink: 0;
-}
-
-// Narrower labels for half-width rows (Expiry & CVC)
-.ios-input-row-half {
-  .ios-label {
-    width: 60px;
-    font-size: 13px;
-  }
 }
 
 .ios-input {
@@ -377,12 +375,6 @@ $border-color: rgba(255, 255, 255, 0.08);
     color: $text-primary;
     font-size: 15px;
     padding: 8px 12px;
-
-    // Flag emoji styling
-    &::before {
-      content: attr(data-flag);
-      margin-right: 8px;
-    }
   }
 
   // Hover state
@@ -406,6 +398,14 @@ $border-color: rgba(255, 255, 255, 0.08);
   display: flex;
   width: 100%;
   position: relative;
+
+  // Label widths for the half-width rows (Expiry & CVC). The bindings used
+  // to carry inline overrides here (55px/50px) that beat this sheet — they
+  // are gone, so both bindings render from this single source.
+  .ios-label {
+    width: 60px;
+    font-size: 13px;
+  }
 
   .ios-input-row {
     width: 50%;
@@ -509,6 +509,13 @@ $border-color: rgba(255, 255, 255, 0.08);
     cursor: not-allowed;
     transform: none;
   }
+}
+
+.pay-btn .btn-text svg {
+  // Success checkmark alignment inside the label (was an inline style in
+  // both bindings' button markup).
+  vertical-align: middle;
+  margin-right: 4px;
 }
 
 .card-form-submit {
@@ -692,7 +699,8 @@ $border-color: rgba(255, 255, 255, 0.08);
   border-radius: 14px;
   box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(255, 255, 255, 0.05);
   overflow: hidden;
-  z-index: 1000;
+  // z-index is applied inline by the bindings (DROPDOWN_Z_INDEX); the CSS
+  // twin said 1000 and had drifted — deleted rather than "fixed".
   animation: autocompleteSlideIn 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
@@ -724,7 +732,8 @@ $border-color: rgba(255, 255, 255, 0.08);
 }
 
 .autocomplete-results {
-  max-height: 300px;
+  // Height is applied inline by the bindings (DROPDOWN_DEFAULT_MAX_HEIGHT);
+  // the CSS twin was dead and had drifted.
   overflow-y: auto;
   overflow-x: hidden;
 }
@@ -803,14 +812,6 @@ $border-color: rgba(255, 255, 255, 0.08);
   text-overflow: ellipsis;
 }
 
-/* Row with country autocomplete */
-.row-country {
-  .ios-input-row {
-    display: flex;
-    align-items: center;
-  }
-}
-
 .country-autocomplete-container {
   flex: 1 1 0%;
   position: relative;
@@ -854,7 +855,6 @@ $border-color: rgba(255, 255, 255, 0.08);
   border-radius: 14px;
   box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(255, 255, 255, 0.05);
   overflow: hidden;
-  z-index: 9999;
 }
 
 .country-autocomplete-search {
@@ -874,7 +874,7 @@ $border-color: rgba(255, 255, 255, 0.08);
 }
 
 .country-autocomplete-list {
-  max-height: 300px;
+  // Height is applied inline by the bindings (DROPDOWN_DEFAULT_MAX_HEIGHT).
   overflow-y: auto;
   overflow-x: hidden;
   margin: 0;

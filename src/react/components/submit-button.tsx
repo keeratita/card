@@ -32,7 +32,6 @@ export function SubmitButton({
           fill="none"
           stroke="currentColor"
           strokeWidth="3"
-          style={{ verticalAlign: 'middle', marginRight: '4px' }}
         >
           <polyline points="20 6 9 17 4 12" />
         </svg>

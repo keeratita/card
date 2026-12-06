@@ -96,7 +96,7 @@ export function FormFieldsGroup({
                 <label className="ios-label" htmlFor={`card-${field}`}>
                   {label}
                 </label>
-                <div className="country-autocomplete-container" style={{ flexGrow: 1 }}>
+                <div className="country-autocomplete-container">
                   <CountryAutocomplete
                     id={`card-${field}`}
                     value={values[field as keyof typeof values] as string}

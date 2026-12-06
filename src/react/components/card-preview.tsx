@@ -69,7 +69,7 @@ const CreditCardPreviewMemo = memo(function CreditCardPreview({
         <div className='card-back'>
           <div className='card-magnetic-strip' />
           <div className='card-signature-area'>
-            <span className='card-meta-label' style={{ marginLeft: '4px' }}>
+            <span className='card-meta-label'>
               {CARD_FORM_TEXT_EN.securityCode}
             </span>
             <div className='card-signature-strip'>

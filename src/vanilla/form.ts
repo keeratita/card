@@ -24,7 +24,7 @@ import {
 import type { CardFieldName, CardFormValuesLike } from '../core/form';
 import { isThenable } from '../core/form/is-thenable';
 import { ApiValidationError } from '../core/adapters/base';
-import { escapeHtml } from './internal/security';
+import { escapeHtml } from '../core/security';
 import { MAX_EXPIRY_DISPLAY_LENGTH } from '../core/constants';
 import { CountryAutocomplete } from './components/country-autocomplete';
 
@@ -136,7 +136,7 @@ export class CardForm {
           <div class="card-back">
             <div class="card-magnetic-strip"></div>
             <div class="card-signature-area">
-              <span class="card-meta-label" style="margin-left: 4px;">${escapeHtml(CARD_FORM_TEXT_EN.securityCode)}</span>
+              <span class="card-meta-label">${escapeHtml(CARD_FORM_TEXT_EN.securityCode)}</span>
               <div class="card-signature-strip">
                 <div class="card-cvc-display card-cvc-preview">${escapeHtml(CARD_FORM_TEXT_EN.cvcPlaceholder)}</div>
               </div>
@@ -171,7 +171,7 @@ export class CardForm {
             <!-- Expiry & CVC row wrapper -->
             <div class="ios-input-row-half">
               <div class="ios-input-row row-expiry">
-                <label class="ios-label" for="card-expiry" style="width: 55px;">${escapeHtml(CARD_FORM_TEXT_EN.expires)}</label>
+                <label class="ios-label" for="card-expiry">${escapeHtml(CARD_FORM_TEXT_EN.expires)}</label>
                 <input
                   type="text"
                   id="card-expiry"
@@ -188,7 +188,7 @@ export class CardForm {
               </div>
 
               <div class="ios-input-row row-cvc">
-                <label class="ios-label" for="card-cvc" style="width: 50px;">${escapeHtml(CARD_FORM_TEXT_EN.cvc)}</label>
+                <label class="ios-label" for="card-cvc">${escapeHtml(CARD_FORM_TEXT_EN.cvc)}</label>
                 <input
                   type="password"
                   id="card-cvc"
@@ -226,7 +226,7 @@ export class CardForm {
 
           <div class="error-text validation-error-msg" id="form-error-msg" role="alert" aria-live="assertive">${escapeHtml(CARD_FORM_TEXT_EN.validationError)}</div>
 
-          <button type="submit" class="pay-btn submit-btn" style="margin-top: 28px;">
+          <button type="submit" class="pay-btn submit-btn card-form-submit">
             <div class="spinner btn-spinner"></div>
             <span class="btn-text">${safeSubmitButtonText}</span>
           </button>
@@ -236,7 +236,7 @@ export class CardForm {
       <!-- Success tokenized status -->
       <div class="status-panel token-status" role="status" tabindex="-1">
         <div class="status-title">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="vertical-align: middle;">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
             <polyline points="20 6 9 17 4 12"></polyline>
           </svg>
           ${escapeHtml(CARD_FORM_TEXT_EN.tokenizedSuccessfully)}
@@ -684,7 +684,7 @@ export class CardForm {
       spinner.style.display = 'none';
       submitBtn.classList.add('success');
       btnText.innerHTML = `
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" style="vertical-align: middle; margin-right: 4px;">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
           <polyline points="20 6 9 17 4 12"></polyline>
         </svg>
         ${escapeHtml(CARD_FORM_TEXT_EN.paymentSuccess)}

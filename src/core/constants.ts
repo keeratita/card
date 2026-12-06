@@ -28,9 +28,10 @@ export const MAX_EXPIRY_DISPLAY_LENGTH = 7;
 export const CVC_LENGTH_DEFAULT = 3;
 
 // Popover chrome shared by all three bindings so the three widgets cannot
-// disagree about stacking and size. CSS twins (src/vanilla/styles.scss and the
-// Angular component's inline stylesheet) must keep this value in sync — CSS
-// cannot import a TS constant.
+// disagree about stacking and size. The TS constants are the single owner:
+// every binding applies them as inline styles. CSS cannot import a TS
+// constant, and the duplicate CSS twins had already drifted (z-index 1000
+// vs 9999, max-height 240 vs 300) — they were deleted, not "fixed".
 export const DROPDOWN_Z_INDEX = 9999;
 export const DROPDOWN_DEFAULT_MAX_HEIGHT = 300;
 

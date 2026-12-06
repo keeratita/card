@@ -170,7 +170,8 @@ let nextInstanceId = 0;
     }
 
     .country-select-list {
-      max-height: 240px;
+      // Height is bound inline ([style.max-height] ← DROPDOWN_DEFAULT_MAX_HEIGHT);
+      // the CSS twin was dead and had drifted to 240px.
       overflow-y: auto;
     }
 
