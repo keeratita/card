@@ -1,5 +1,5 @@
 import React from 'react';
-import { CARD_FORM_TEXT_EN } from '../../lang/en';
+import { useCardFormText } from '../text-context';
 import { CVC_LENGTH_DEFAULT } from '../../core/constants';
 import { FieldErrorText } from './field-error';
 
@@ -17,8 +17,6 @@ export interface CvcInputProps {
   showErrorBorder?: boolean;
 }
 
-const DEFAULT_LABEL = CARD_FORM_TEXT_EN.cvc;
-
 export function CvcInput({
   value,
   error,
@@ -27,11 +25,12 @@ export function CvcInput({
   onFocus,
   handleCvcBlur,
   maxLength = CVC_LENGTH_DEFAULT,
-  label = DEFAULT_LABEL,
+  label,
   id = 'card-cvc',
   className = '',
   showErrorBorder = true,
 }: Readonly<CvcInputProps>) {
+  const text = useCardFormText();
   const hasError = !!error && showErrorBorder;
 
   const handleBlur = (e: React.FocusEvent<HTMLInputElement>) => {
@@ -44,14 +43,14 @@ export function CvcInput({
   return (
     <div className={`ios-input-row row-cvc ${hasError ? 'invalid' : ''} ${className}`}>
       <label htmlFor={id} className="ios-label">
-        {label}
+        {label ?? text.cvc}
       </label>
       <input
         id={id}
         name="cvc"
         type="password"
         className="ios-input"
-        placeholder={CARD_FORM_TEXT_EN.cvcPlaceholder}
+        placeholder={text.cvcPlaceholder}
         value={value}
         onChange={onChange}
         onBlur={handleBlur}

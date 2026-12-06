@@ -617,6 +617,35 @@ describe('React useCardForm Hook', () => {
       );
     });
 
+    it('exposes the resolved text surface and honors overrides in the failed copy', async () => {
+      // An empty-message Error must fall back to the (overridden) copy.
+      const tokenize = vi.fn().mockRejectedValue(new Error(''));
+      const { result } = renderHook(() =>
+        useCardForm({
+          adapter: createMockAdapter(tokenize as PaymentGateway['tokenize']),
+          text: { paymentFailed: 'Zahlung fehlgeschlagen.' },
+        }),
+      );
+
+      expect(result.current.text.paymentFailed).toBe(
+        'Zahlung fehlgeschlagen.',
+      );
+      // Entries without an override keep the shipped copy.
+      expect(result.current.text.submitDefault).toBe('Pay Now');
+
+      act(() => {
+        Object.entries(VALID_CARD_VALUES).forEach(([name, value]) => {
+          result.current.setFieldValue(name as keyof CardFormValues, value);
+        });
+      });
+
+      await act(async () => {
+        await result.current.handleSubmit();
+      });
+
+      expect(result.current.paymentError).toBe('Zahlung fehlgeschlagen.');
+    });
+
     it('exposes the success summary: token id, brand, and masked preset fields', async () => {
       const tokenize = vi.fn().mockResolvedValue({
         id: 'tok_sum',

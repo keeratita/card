@@ -1,5 +1,5 @@
 import React from 'react';
-import { CARD_FORM_TEXT_EN } from '../../lang/en';
+import { useCardFormText } from '../text-context';
 
 export interface SubmitButtonProps {
   isSubmitting?: boolean;
@@ -20,6 +20,9 @@ export function SubmitButton({
   className = '',
   style,
 }: Readonly<SubmitButtonProps>) {
+  // The button's own copy (success/tokenizing/processing/resting labels)
+  // comes from the text surface in effect; the `text` prop overrides it.
+  const formText = useCardFormText();
   let buttonContent: React.ReactNode;
 
   if (isSuccess) {
@@ -35,15 +38,15 @@ export function SubmitButton({
         >
           <polyline points="20 6 9 17 4 12" />
         </svg>
-        {CARD_FORM_TEXT_EN.paymentSuccess}
+        {formText.paymentSuccess}
       </>
     );
   } else if (tokenizing) {
-    buttonContent = text || CARD_FORM_TEXT_EN.tokenizing;
+    buttonContent = text || formText.tokenizing;
   } else if (isSubmitting) {
-    buttonContent = text || CARD_FORM_TEXT_EN.processing;
+    buttonContent = text || formText.processing;
   } else {
-    buttonContent = text || CARD_FORM_TEXT_EN.submitDefault;
+    buttonContent = text || formText.submitDefault;
   }
 
   return (

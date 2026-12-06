@@ -54,6 +54,48 @@ describe('Vanilla CardForm', () => {
       expect(form).toBeDefined();
     });
 
+    it('renders the additive text overrides across the form', () => {
+      new CardForm('#card-form-container', {
+        adapter: mockAdapter,
+        text: {
+          submitDefault: 'Jetzt zahlen',
+          cardNumber: 'Kartennummer',
+          paymentMethod: 'Zahlungsart',
+        },
+      });
+
+      expect(
+        document.querySelector('.submit-btn .btn-text')?.textContent?.trim(),
+      ).toBe('Jetzt zahlen');
+      expect(
+        document.querySelector('label[for="card-number"]')?.textContent,
+      ).toBe('Kartennummer');
+      expect(
+        document.querySelector('.form-section-header')?.textContent,
+      ).toBe('Zahlungsart');
+      // Entries without an override keep the shipped copy.
+      expect(
+        document.querySelector('label[for="card-expiry"]')?.textContent,
+      ).toBe('Expires');
+    });
+
+    it('the invalid-summary copy honors the text override', async () => {
+      new CardForm('#card-form-container', {
+        adapter: mockAdapter,
+        text: { validationError: 'Bitte Eingaben prüfen.' },
+      });
+
+      // An empty form fails the gate; the summary renders the override.
+      document
+        .querySelector('form')!
+        .dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+      await new Promise((r) => setTimeout(r, 0));
+
+      expect(
+        document.querySelector('.validation-error-msg')?.textContent,
+      ).toBe('Bitte Eingaben prüfen.');
+    });
+
     it('should initialize with custom cardLabel', () => {
       const options: CardFormOptions = {
         adapter: mockAdapter,

@@ -32,7 +32,11 @@ import type {
   ComboboxState,
   DropdownPlacement,
 } from '../../core/form';
-import { CARD_FORM_TEXT_EN } from '../../lang/en';
+import {
+  resolveCardFormText,
+  type CardFormText,
+  type CardFormTextOverrides,
+} from '../../lang/text';
 
 export interface AutocompleteOption {
   value: string;
@@ -58,6 +62,9 @@ export interface AutocompleteDropdownConfig {
    * does exactly this, matching the React/Angular bindings.
    */
   includeValuePrefixMatch?: boolean;
+  /** Additive copy overrides for the widget's own strings (aria-labels,
+   *  result-count announcements) — merged over the shipped defaults. */
+  text?: CardFormTextOverrides;
 }
 
 // Use a reasonable max z-index instead of the fragile Integer.MAX_VALUE
@@ -75,6 +82,7 @@ export class AutocompleteDropdown {
   private placeholder: string;
   private searchPlaceholder: string;
   private noResultsText: string;
+  private readonly text: CardFormText;
   private maxHeight: number;
   private showIcons: boolean;
   private includeValuePrefixMatch: boolean;
@@ -111,6 +119,7 @@ export class AutocompleteDropdown {
     this.placeholder = config.placeholder || 'Select...';
     this.searchPlaceholder = config.searchPlaceholder || 'Search...';
     this.noResultsText = config.noResultsText || 'No results found';
+    this.text = resolveCardFormText(config.text);
     this.maxHeight = config.maxHeight || DROPDOWN_DEFAULT_MAX_HEIGHT;
     this.showIcons = config.showIcons !== false;
     this.includeValuePrefixMatch = config.includeValuePrefixMatch !== false;
@@ -236,7 +245,7 @@ export class AutocompleteDropdown {
     searchInput.setAttribute('aria-autocomplete', 'list');
     searchInput.setAttribute('aria-controls', `${this.uid}-list`);
     searchInput.setAttribute('aria-activedescendant', '');
-    searchInput.setAttribute('aria-label', CARD_FORM_TEXT_EN.searchOptions);
+    searchInput.setAttribute('aria-label', this.text.searchOptions);
     this.searchInputEl = searchInput;
 
     // Results container: the listbox referenced by both comboboxes'
@@ -247,7 +256,7 @@ export class AutocompleteDropdown {
     this.resultsEl.style.maxHeight = `${this.maxHeight}px`;
     this.resultsEl.setAttribute('role', 'listbox');
     this.resultsEl.setAttribute('id', `${this.uid}-list`);
-    this.resultsEl.setAttribute('aria-label', CARD_FORM_TEXT_EN.optionsList);
+    this.resultsEl.setAttribute('aria-label', this.text.optionsList);
 
     // Polite live region announcing result counts (screen readers get no
     // feedback from a filtered list otherwise). The inline SR-only styles
@@ -573,7 +582,7 @@ export class AutocompleteDropdown {
     this.statusEl.textContent =
       this.filteredOptions.length === 0
         ? this.noResultsText
-        : CARD_FORM_TEXT_EN.optionsFound(this.filteredOptions.length);
+        : this.text.optionsFound(this.filteredOptions.length);
   }
 
   private createResultElement(

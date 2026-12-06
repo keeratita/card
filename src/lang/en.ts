@@ -1,4 +1,6 @@
-import { OptionalCardField } from '../core/domain/card';
+// Type-only import from a type-only module: lang carries no runtime edge
+// into core, so the core⇄lang value cycle stays broken.
+import type { OptionalCardField } from '../core/domain/card-fields';
 
 export const OPTIONAL_FIELD_TEXT_EN: Record<
   OptionalCardField,

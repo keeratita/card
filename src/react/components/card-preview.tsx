@@ -1,6 +1,6 @@
 import React, { memo } from 'react';
 import { getCardLogoSvg } from '../../core/domain/card-brand-logos';
-import { CARD_FORM_TEXT_EN } from '../../lang/en';
+import { useCardFormText } from '../text-context';
 import type { CardBrand } from '../../core/domain/brand';
 
 export interface CreditCardPreviewProps {
@@ -22,6 +22,7 @@ const CreditCardPreviewMemo = memo(function CreditCardPreview({
   isFlipped,
   cardLabel,
 }: CreditCardPreviewProps) {
+  const text = useCardFormText();
   return (
     <div className='card-perspective' aria-hidden='true'>
       <div
@@ -36,25 +37,25 @@ const CreditCardPreviewMemo = memo(function CreditCardPreview({
             </div>
           </div>
           <div className='card-number-display card-num-preview'>
-            {number || CARD_FORM_TEXT_EN.cardNumberPlaceholder}
+            {number || text.cardNumberPlaceholder}
           </div>
           <div className='card-footer'>
             <div className='card-meta-block'>
               <span className='card-meta-label'>
-                {CARD_FORM_TEXT_EN.cardholder}
+                {text.cardholder}
               </span>
               <span className='card-meta-value card-holder-preview'>
                 {name
                   ? name.toUpperCase()
-                  : CARD_FORM_TEXT_EN.cardholderPreviewFallback}
+                  : text.cardholderPreviewFallback}
               </span>
             </div>
             <div className='card-meta-block'>
               <span className='card-meta-label'>
-                {CARD_FORM_TEXT_EN.expires}
+                {text.expires}
               </span>
               <span className='card-meta-value card-expiry-preview'>
-                {expiry || CARD_FORM_TEXT_EN.expiryPlaceholder}
+                {expiry || text.expiryPlaceholder}
               </span>
             </div>
             {/* Trusted: getCardLogoSvg has an allowlist — only known-safe SVGs pass through */}
@@ -70,13 +71,13 @@ const CreditCardPreviewMemo = memo(function CreditCardPreview({
           <div className='card-magnetic-strip' />
           <div className='card-signature-area'>
             <span className='card-meta-label'>
-              {CARD_FORM_TEXT_EN.securityCode}
+              {text.securityCode}
             </span>
             <div className='card-signature-strip'>
               <div className='card-cvc-display card-cvc-preview'>
                 {cvc
                   ? '•'.repeat(cvc.length)
-                  : CARD_FORM_TEXT_EN.cvcPlaceholder}
+                  : text.cvcPlaceholder}
               </div>
             </div>
           </div>

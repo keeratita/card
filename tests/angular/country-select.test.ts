@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { TestBed, ComponentFixture, getTestBed } from '@angular/core/testing';
 import { BrowserDynamicTestingModule, platformBrowserDynamicTesting } from '@angular/platform-browser-dynamic/testing';
 import { CountrySelectComponent } from '../../src/angular/components';
+import type { CardFormTextOverrides } from '../../src/lang/text';
 import { COUNTRIES } from '../../src/data/countries';
 
 // JIT test environment for standalone component tests (once per file).
@@ -325,6 +326,65 @@ describe('Angular Components - CountrySelectComponent', () => {
       )].map((el: HTMLElement) => el.getAttribute('data-code'));
       expect(codes).toContain('TH');
       expect(codes).not.toContain('TD');
+    });
+  });
+
+  describe('text overrides', () => {
+    // This JIT environment does not wire signal input() bindings (see the
+    // file header), so the input is stubbed at the instance level before
+    // the first change detection — the computeds read `this.text()` lazily,
+    // so the stub is what the resolved surface sees. The input-signal
+    // mechanics themselves are Angular's contract, not this suite's.
+    function stubText(overrides: CardFormTextOverrides): void {
+      fixture = TestBed.createComponent(CountrySelectComponent);
+      Object.defineProperty(fixture.componentInstance, 'text', {
+        value: () => overrides,
+        configurable: true,
+        writable: true,
+      });
+      fixture.detectChanges();
+    }
+
+    it('honors additive overrides for the search placeholder and no-results copy', () => {
+      stubText({
+        searchCountries: 'Länder suchen...',
+        noCountriesFound: (query: string) =>
+          `Kein Land gefunden für "${query}"`,
+      });
+      openDropdown();
+
+      const searchInput = fixture.nativeElement.querySelector(
+        '.country-select-search-input',
+      ) as HTMLInputElement;
+      expect(searchInput.placeholder).toBe('Länder suchen...');
+      expect(searchInput.getAttribute('aria-label')).toBe('Länder suchen...');
+
+      searchInput.value = 'zzzzz';
+      searchInput.dispatchEvent(new Event('input'));
+      fixture.detectChanges();
+
+      const noResults = fixture.nativeElement.querySelector(
+        '.country-select-no-results',
+      ) as HTMLElement;
+      expect(noResults.textContent).toContain(
+        'Kein Land gefunden für "zzzzz"',
+      );
+      // The polite live region carries the same overridden copy.
+      const status = fixture.nativeElement.querySelector(
+        '.country-select-status',
+      ) as HTMLElement;
+      expect(status.textContent).toContain(
+        'Kein Land gefunden für "zzzzz"',
+      );
+    });
+
+    it('keeps the shipped copy when no override is provided', () => {
+      createComponent();
+      openDropdown();
+      const searchInput = fixture.nativeElement.querySelector(
+        '.country-select-search-input',
+      ) as HTMLInputElement;
+      expect(searchInput.placeholder).toBe('Search countries...');
     });
   });
 

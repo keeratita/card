@@ -112,3 +112,12 @@ export {
   isValidCountryCode,
 } from './data/countries';
 export type { Country } from './data/countries';
+
+// Default text — the shipped English copy. Exported so consumers can
+// build additive overrides (CardFormTextOverrides) against the defaults
+// instead of restating the table.
+export { CARD_FORM_TEXT_EN } from './lang/en';
+export type {
+  CardFormText,
+  CardFormTextOverrides,
+} from './lang/text';

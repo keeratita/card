@@ -1,5 +1,5 @@
 import React from 'react';
-import { CARD_FORM_TEXT_EN } from '../../lang/en';
+import { useCardFormText } from '../text-context';
 import { MAX_EXPIRY_DISPLAY_LENGTH } from '../../core/constants';
 import { FieldErrorText } from './field-error';
 
@@ -15,33 +15,31 @@ export interface ExpiryInputProps {
   showErrorBorder?: boolean;
 }
 
-const DEFAULT_PLACEHOLDER = CARD_FORM_TEXT_EN.expiryPlaceholder;
-const DEFAULT_LABEL = CARD_FORM_TEXT_EN.expires;
-
 export function ExpiryInput({
   value,
   error,
   onChange,
   onBlur,
-  placeholder = DEFAULT_PLACEHOLDER,
-  label = DEFAULT_LABEL,
+  placeholder,
+  label,
   id = 'card-expiry',
   className = '',
   showErrorBorder = true,
 }: Readonly<ExpiryInputProps>) {
+  const text = useCardFormText();
   const hasError = !!error && showErrorBorder;
 
   return (
     <div className={`ios-input-row row-expiry ${hasError ? 'invalid' : ''} ${className}`}>
       <label htmlFor={id} className="ios-label">
-        {label}
+        {label ?? text.expires}
       </label>
       <input
         id={id}
         name="expiry"
         type="text"
         className="ios-input"
-        placeholder={placeholder}
+        placeholder={placeholder ?? text.expiryPlaceholder}
         value={value}
         onChange={onChange}
         onBlur={onBlur}

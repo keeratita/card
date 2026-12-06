@@ -9,6 +9,7 @@ import { AutocompleteDropdown, AutocompleteOption } from './autocomplete-dropdow
 import { COUNTRIES } from '../../data/countries';
 import { findCountryByCode } from '../../core/form';
 import { escapeHtml } from '../../core/security';
+import type { CardFormTextOverrides } from '../../lang/text';
 
 export interface CountryAutocompleteConfig {
   container: HTMLElement | string;
@@ -17,6 +18,8 @@ export interface CountryAutocompleteConfig {
   searchPlaceholder?: string;
   noResultsText?: string;
   maxHeight?: number;
+  /** Additive copy overrides for the dropdown's own strings. */
+  text?: CardFormTextOverrides;
 }
 
 /**
@@ -59,6 +62,7 @@ export class CountryAutocomplete {
       placeholder: config.placeholder || 'Select a country...',
       searchPlaceholder: config.searchPlaceholder || 'Search countries...',
       noResultsText: config.noResultsText || 'No countries found',
+      text: config.text,
       maxHeight: config.maxHeight,
       showIcons: true,
       includeValuePrefixMatch: false,

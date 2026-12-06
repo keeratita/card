@@ -3,6 +3,7 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import { CreditCardPreview, CardForm } from '../../src/react/components';
 import { FieldErrorText } from '../../src/react/components/field-error';
 import { useCardForm, CardFormValues, UseCardFormParams } from '../../src/react/useCardForm';
+import { CARD_FORM_TEXT_EN } from '../../src/lang/en';
 import type { PaymentGateway, Token } from '../../src/core/domain/card';
 
 // Mock useCardForm hook
@@ -259,6 +260,9 @@ describe('React Components', () => {
       isTokenizing: false,
       isProcessing: false,
       isSuccess: false,
+      // The hook resolves the text surface; the mock stands in for the
+      // shipped copy so CardForm's rendering paths stay exercised.
+      text: CARD_FORM_TEXT_EN,
       paymentError: null,
       isFlipped: false,
       handleChange: vi.fn((e: any) => { void e; }),
@@ -813,6 +817,7 @@ describe('React Components', () => {
       isTokenizing: false,
       isProcessing: false,
       isSuccess: false,
+      text: CARD_FORM_TEXT_EN,
       paymentError: null,
       isFlipped: false,
       handleChange: vi.fn((e: any) => { void e; }),

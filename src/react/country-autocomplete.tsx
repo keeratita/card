@@ -18,7 +18,7 @@ import {
   INITIAL_COMBOBOX_STATE,
 } from '../core/form';
 import { DROPDOWN_DEFAULT_MAX_HEIGHT, DROPDOWN_Z_INDEX } from '../core/constants';
-import { CARD_FORM_TEXT_EN } from '../lang/en';
+import { useCardFormText } from './text-context';
 
 export interface CountryAutocompleteProps {
   value: string;
@@ -74,6 +74,7 @@ export function CountryAutocomplete({
   invalid = false,
   describedBy,
 }: Readonly<CountryAutocompleteProps>) {
+  const text = useCardFormText();
   // Stable per-instance DOM-id namespace, so two country selects on one page
   // never collide on aria-controls / aria-activedescendant IDREFs. `useId`
   // is SSR-safe: unlike a module counter it produces the same id on the
@@ -429,8 +430,8 @@ export function CountryAutocomplete({
     : undefined;
   const statusText =
     filteredCountries.length === 0
-      ? CARD_FORM_TEXT_EN.noCountriesFound(query)
-      : CARD_FORM_TEXT_EN.countriesFound(filteredCountries.length);
+      ? text.noCountriesFound(query)
+      : text.countriesFound(filteredCountries.length);
 
   return (
     <div
@@ -489,14 +490,14 @@ export function CountryAutocomplete({
               aria-autocomplete='list'
               aria-controls={listId}
               aria-activedescendant={activeOptionId}
-              aria-label={searchPlaceholder || CARD_FORM_TEXT_EN.searchCountriesAria}
+              aria-label={searchPlaceholder || text.searchCountriesAria}
             />
             <ul
               ref={listRef}
               id={listId}
               className='country-autocomplete-list'
               role='listbox'
-              aria-label={CARD_FORM_TEXT_EN.countryList}
+              aria-label={text.countryList}
               onScroll={handleListScroll}
               style={
                 dropdownPosition
@@ -512,7 +513,7 @@ export function CountryAutocomplete({
                   role='option'
                   aria-disabled={true}
                 >
-                  {CARD_FORM_TEXT_EN.noCountriesFound(query)}
+                  {text.noCountriesFound(query)}
                 </li>
               )}
               {displayedCountries.map((country, index) => (

@@ -1,6 +1,8 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { CardNumberInput } from '../../src/react/components/card-number-input';
+import { CardFormTextContext } from '../../src/react/text-context';
+import { CARD_FORM_TEXT_EN } from '../../src/lang/en';
 
 describe('CardNumberInput', () => {
   const mockOnChange = vi.fn();
@@ -18,6 +20,24 @@ describe('CardNumberInput', () => {
     
     expect(screen.getByLabelText(/card number/i)).toBeDefined();
     expect(container.querySelector('.ios-input-row')).toBeDefined();
+  });
+
+  it('should read the label and placeholder from an overridden text context', () => {
+    render(
+      <CardFormTextContext.Provider
+        value={{
+          ...CARD_FORM_TEXT_EN,
+          cardNumber: 'Kartennummer',
+          cardNumberPlaceholder: '4444 4444 4444 4444',
+        }}
+      >
+        <CardNumberInput {...defaultProps} />
+      </CardFormTextContext.Provider>,
+    );
+
+    expect(screen.getByLabelText('Kartennummer')).toBeDefined();
+    const input = screen.getByLabelText('Kartennummer') as HTMLInputElement;
+    expect(input.placeholder).toBe('4444 4444 4444 4444');
   });
 
   it('should display the input value', () => {

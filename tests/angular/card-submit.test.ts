@@ -172,6 +172,17 @@ describe('Angular CardSubmit service', () => {
     expect(tokenize).not.toHaveBeenCalled();
   });
 
+  it('honors text overrides for the pipeline copy', async () => {
+    const service = createService({
+      text: { validationError: 'Bitte korrigieren.' },
+    });
+
+    const outcome = await service.submit({ ...VALID, number: '1234' });
+
+    expect(outcome.name).toBe('invalid');
+    expect(service.error()?.message).toBe('Bitte korrigieren.');
+  });
+
   it('surfaces tokenize failures through the error signal', async () => {
     const tokenize = vi.fn(async () => {
       throw new Error('Card declined.');

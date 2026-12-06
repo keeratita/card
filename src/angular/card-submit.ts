@@ -18,6 +18,7 @@ import {
 } from '../core/domain/optional-fields';
 import { validateField } from '../core/form';
 import type { CardFormValuesLike } from '../core/form';
+import type { CardFormTextOverrides } from '../lang/text';
 import {
   runSubmit,
   type SubmitOutcome,
@@ -40,6 +41,9 @@ export interface CardSubmitConfig {
    *  other bindings' `preset`/`fields` options. */
   preset?: CardFormPreset;
   fields?: OptionalCardField[];
+  /** Additive copy overrides for the pipeline's own strings (the
+   *  validation summary, the payment-failed fallback). */
+  text?: CardFormTextOverrides;
   onSubmit?: (data: { token: Token }) => Promise<void> | void;
   onError?: (error: Error) => void;
 }
@@ -144,6 +148,8 @@ export class CardSubmit {
         adapter: config.adapter,
         onSubmit: config.onSubmit,
         onError: config.onError,
+        // The pipeline's own copy honors the config's text overrides.
+        text: config.text,
         onPhase: (phase: SubmitPhase) => {
           if (phase.name === 'tokenizing') {
             this.stateSignal.set('tokenizing');

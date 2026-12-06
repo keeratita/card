@@ -22,7 +22,11 @@ import {
 import { COUNTRIES } from '../data/countries';
 import type { Country } from '../data/countries';
 import { escapeHtml } from '../core/security';
-import { CARD_FORM_TEXT_EN } from '../lang/en';
+import {
+  resolveCardFormText,
+  type CardFormText,
+  type CardFormTextOverrides,
+} from '../lang/text';
 import {
   filterCountries,
   findCountryByCode,
@@ -333,8 +337,8 @@ let nextInstanceId = 0;
                 class="country-select-search-input"
                 [id]="searchId"
                 role="combobox"
-                [placeholder]="searchPlaceholder"
-                [attr.aria-label]="searchPlaceholder"
+                [placeholder]="searchPlaceholder()"
+                [attr.aria-label]="searchPlaceholder()"
                 [attr.aria-expanded]="isOpen()"
                 [attr.aria-haspopup]="'listbox'"
                 [attr.aria-autocomplete]="'list'"
@@ -412,8 +416,17 @@ export class CountrySelectComponent {
   preset = input<CardFormPreset>('none');
   invalid = input<boolean>(false);
   required = input<boolean>(true);
+  /** Additive copy overrides for the component's own strings (search
+   *  placeholder, result-count announcements) — merged over the shipped
+   *  defaults. */
+  text = input<CardFormTextOverrides | undefined>(undefined);
 
   readonly countries = COUNTRIES;
+
+  /** The resolved text surface for this instance. */
+  private readonly resolvedText = computed<CardFormText>(() =>
+    resolveCardFormText(this.text()),
+  );
 
   /** Signal-derived label/placeholder (`computed()` instead of getters). */
   readonly label = computed(() => {
@@ -426,7 +439,7 @@ export class CountrySelectComponent {
     return placeholder;
   });
 
-  readonly searchPlaceholder = CARD_FORM_TEXT_EN.searchCountries;
+  readonly searchPlaceholder = computed(() => this.resolvedText().searchCountries);
 
   /** Layout facts of the dropdown (kept in sync with the styles block). */
   private static readonly LIST_MAX_HEIGHT = DROPDOWN_DEFAULT_MAX_HEIGHT;
@@ -500,7 +513,7 @@ export class CountrySelectComponent {
 
   /** No-results copy shared with the live-region announcement. */
   readonly noResultsText = computed(() =>
-    CARD_FORM_TEXT_EN.noCountriesFound(this.searchQuery()),
+    this.resolvedText().noCountriesFound(this.searchQuery()),
   );
 
   /** Text for the polite live region (result count / no-results feedback). */
@@ -509,7 +522,7 @@ export class CountrySelectComponent {
     const count = this.filteredCountries().length;
     return count === 0
       ? this.noResultsText()
-      : CARD_FORM_TEXT_EN.countriesFound(count);
+      : this.resolvedText().countriesFound(count);
   });
 
   /**

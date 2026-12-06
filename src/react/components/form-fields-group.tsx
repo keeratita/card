@@ -8,7 +8,7 @@ import {
   resolveActiveFields,
   ALWAYS_OPTIONAL_FIELDS,
 } from '../../core/domain/optional-fields';
-import { CARD_FORM_TEXT_EN } from '../../lang/en';
+import { useCardFormText } from '../text-context';
 import { CountryAutocomplete } from '../country-autocomplete';
 import { FieldErrorText } from './field-error';
 import { CardFormValues } from '../useCardForm';
@@ -45,6 +45,7 @@ export function FormFieldsGroup({
   className = '',
   headerLabel,
 }: Readonly<FormFieldsGroupProps>) {
+  const text = useCardFormText();
   const activeFields = resolveActiveFields(preset, optionalFields);
 
   return (
@@ -104,7 +105,7 @@ export function FormFieldsGroup({
                       setFieldValue('country', countryCode);
                     }}
                     placeholder={placeholder}
-                    searchPlaceholder={CARD_FORM_TEXT_EN.searchCountries}
+                    searchPlaceholder={text.searchCountries}
                     className=""
                     invalid={!!errors[field]}
                     describedBy={`card-${field}-error`}
@@ -145,14 +146,14 @@ export function FormFieldsGroup({
         {/* Cardholder Name */}
         <div className={`ios-input-row row-name ${errors.name ? 'invalid' : ''}`}>
           <label className="ios-label" htmlFor="card-name">
-            {CARD_FORM_TEXT_EN.cardholder}
+            {text.cardholder}
           </label>
           <input
             type="text"
             id="card-name"
             name="name"
             className="ios-input card-name-input"
-            placeholder={CARD_FORM_TEXT_EN.cardholderPlaceholder}
+            placeholder={text.cardholderPlaceholder}
             value={values.name}
             onChange={handleChange}
             onBlur={handleBlur}

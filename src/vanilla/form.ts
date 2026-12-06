@@ -6,7 +6,7 @@ import {
   ALWAYS_OPTIONAL_FIELDS,
 } from '../core/domain/optional-fields';
 import { getCardLogoSvg } from '../core/domain/card-brand-logos';
-import { CARD_FORM_TEXT_EN } from '../lang/en';
+import { resolveCardFormText, type CardFormText } from '../lang/text';
 import { detectCardBrand, getExpectedCvcLength } from '../core/domain/brand';
 import {
   formatCardNumber,
@@ -51,6 +51,9 @@ function toCoreFieldName(fieldId: string): string {
 export class CardForm {
   private readonly element: HTMLElement;
   private readonly options: CardFormOptions;
+  /** The resolved text surface (shipped copy + additive overrides) —
+   *  every string the form renders reads from here. */
+  private readonly text: CardFormText;
   private readonly activeFields: OptionalCardField[];
   private formEl!: HTMLFormElement;
   private countryAutocomplete: CountryAutocomplete | null = null;
@@ -81,14 +84,17 @@ export class CardForm {
       this.element = container;
     }
 
+    // Resolve the text surface before anything renders from it.
+    this.text = resolveCardFormText(options.text);
+
     this.options = {
       preset: 'none',
-      submitButtonText: CARD_FORM_TEXT_EN.submitDefault,
+      submitButtonText: this.text.submitDefault,
       ...options,
     };
 
     if (!this.options.submitButtonText) {
-      this.options.submitButtonText = CARD_FORM_TEXT_EN.submitDefault;
+      this.options.submitButtonText = this.text.submitDefault;
     }
 
     this.activeFields = resolveActiveFields(
@@ -110,7 +116,7 @@ export class CardForm {
     const safeCardLabelText = escapeHtml(cardLabelText);
     /* istanbul ignore next -- the constructor normalizes submitButtonText to a non-empty string */
     const safeSubmitButtonText = escapeHtml(
-      this.options.submitButtonText || CARD_FORM_TEXT_EN.submitDefault,
+      this.options.submitButtonText || this.text.submitDefault,
     );
 
     containerWrapper.innerHTML = `
@@ -121,15 +127,15 @@ export class CardForm {
               <div class="card-chip"></div>
                 <div class="card-type-label card-gateway-label">${safeCardLabelText}</div>
             </div>
-            <div class="card-number-display card-num-preview">${escapeHtml(CARD_FORM_TEXT_EN.cardNumberPlaceholder)}</div>
+            <div class="card-number-display card-num-preview">${escapeHtml(this.text.cardNumberPlaceholder)}</div>
             <div class="card-footer">
               <div class="card-meta-block">
-                <span class="card-meta-label">${escapeHtml(CARD_FORM_TEXT_EN.cardholder)}</span>
-                <span class="card-meta-value card-holder-preview">${escapeHtml(CARD_FORM_TEXT_EN.cardholderPreviewFallback)}</span>
+                <span class="card-meta-label">${escapeHtml(this.text.cardholder)}</span>
+                <span class="card-meta-value card-holder-preview">${escapeHtml(this.text.cardholderPreviewFallback)}</span>
               </div>
               <div class="card-meta-block">
-                <span class="card-meta-label">${escapeHtml(CARD_FORM_TEXT_EN.expires)}</span>
-                <span class="card-meta-value card-expiry-preview">${escapeHtml(CARD_FORM_TEXT_EN.expiryPlaceholder)}</span>
+                <span class="card-meta-label">${escapeHtml(this.text.expires)}</span>
+                <span class="card-meta-value card-expiry-preview">${escapeHtml(this.text.expiryPlaceholder)}</span>
               </div>
               <div class="brand-logo card-brand-logo">
                 ${getCardLogoSvg('')}
@@ -141,9 +147,9 @@ export class CardForm {
           <div class="card-back">
             <div class="card-magnetic-strip"></div>
             <div class="card-signature-area">
-              <span class="card-meta-label">${escapeHtml(CARD_FORM_TEXT_EN.securityCode)}</span>
+              <span class="card-meta-label">${escapeHtml(this.text.securityCode)}</span>
               <div class="card-signature-strip">
-                <div class="card-cvc-display card-cvc-preview">${escapeHtml(CARD_FORM_TEXT_EN.cvcPlaceholder)}</div>
+                <div class="card-cvc-display card-cvc-preview">${escapeHtml(this.text.cvcPlaceholder)}</div>
               </div>
             </div>
           </div>
@@ -152,17 +158,17 @@ export class CardForm {
 
       <!-- Form Inputs Group -->
       <div>
-        <h3 class="form-section-header">${escapeHtml(CARD_FORM_TEXT_EN.paymentMethod)}</h3>
+        <h3 class="form-section-header">${escapeHtml(this.text.paymentMethod)}</h3>
         <form class="payment-form-el" novalidate aria-label="Credit card payment form">
           <div class="ios-grouped-list">
             <!-- Card Number Row -->
             <div class="ios-input-row row-number">
-              <label class="ios-label" for="card-number">${escapeHtml(CARD_FORM_TEXT_EN.cardNumber)}</label>
+              <label class="ios-label" for="card-number">${escapeHtml(this.text.cardNumber)}</label>
               <input
                 type="text"
                 id="card-number"
                 class="ios-input card-number-input"
-                placeholder="${escapeHtml(CARD_FORM_TEXT_EN.cardNumberPlaceholder)}"
+                placeholder="${escapeHtml(this.text.cardNumberPlaceholder)}"
                 inputmode="numeric"
                 autocomplete="cc-number"
                 required
@@ -176,12 +182,12 @@ export class CardForm {
             <!-- Expiry & CVC row wrapper -->
             <div class="ios-input-row-half">
               <div class="ios-input-row row-expiry">
-                <label class="ios-label" for="card-expiry">${escapeHtml(CARD_FORM_TEXT_EN.expires)}</label>
+                <label class="ios-label" for="card-expiry">${escapeHtml(this.text.expires)}</label>
                 <input
                   type="text"
                   id="card-expiry"
                   class="ios-input card-expiry-input"
-                  placeholder="${escapeHtml(CARD_FORM_TEXT_EN.expiryPlaceholder)}"
+                  placeholder="${escapeHtml(this.text.expiryPlaceholder)}"
                   inputmode="numeric"
                   autocomplete="cc-exp"
                   required
@@ -193,12 +199,12 @@ export class CardForm {
               </div>
 
               <div class="ios-input-row row-cvc">
-                <label class="ios-label" for="card-cvc">${escapeHtml(CARD_FORM_TEXT_EN.cvc)}</label>
+                <label class="ios-label" for="card-cvc">${escapeHtml(this.text.cvc)}</label>
                 <input
                   type="password"
                   id="card-cvc"
                   class="ios-input card-cvc-input"
-                  placeholder="${escapeHtml(CARD_FORM_TEXT_EN.cvcPlaceholder)}"
+                  placeholder="${escapeHtml(this.text.cvcPlaceholder)}"
                   inputmode="numeric"
                   maxlength="4"
                   autocomplete="cc-csc"
@@ -213,12 +219,12 @@ export class CardForm {
 
             <!-- Anchor point for optional fields. Cardholder Name is last in list. -->
             <div class="ios-input-row row-name">
-              <label class="ios-label" for="card-name">${escapeHtml(CARD_FORM_TEXT_EN.cardholder)}</label>
+              <label class="ios-label" for="card-name">${escapeHtml(this.text.cardholder)}</label>
               <input
                 type="text"
                 id="card-name"
                 class="ios-input card-name-input"
-                placeholder="${escapeHtml(CARD_FORM_TEXT_EN.cardholderPlaceholder)}"
+                placeholder="${escapeHtml(this.text.cardholderPlaceholder)}"
                 autocomplete="cc-name"
                 required
                 aria-required="true"
@@ -229,7 +235,7 @@ export class CardForm {
             </div>
           </div>
 
-          <div class="error-text validation-error-msg" id="form-error-msg" role="alert" aria-live="assertive">${escapeHtml(CARD_FORM_TEXT_EN.validationError)}</div>
+          <div class="error-text validation-error-msg" id="form-error-msg" role="alert" aria-live="assertive">${escapeHtml(this.text.validationError)}</div>
 
           <button type="submit" class="pay-btn submit-btn card-form-submit">
             <div class="spinner btn-spinner"></div>
@@ -244,7 +250,7 @@ export class CardForm {
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
             <polyline points="20 6 9 17 4 12"></polyline>
           </svg>
-          ${escapeHtml(CARD_FORM_TEXT_EN.tokenizedSuccessfully)}
+          ${escapeHtml(this.text.tokenizedSuccessfully)}
         </div>
         <div class="status-detail token-detail"></div>
       </div>
@@ -306,7 +312,10 @@ export class CardForm {
       this.countryAutocomplete = new CountryAutocomplete({
         container: container,
         placeholder: placeholder,
-        searchPlaceholder: CARD_FORM_TEXT_EN.searchCountries,
+        searchPlaceholder: this.text.searchCountries,
+        // Additive copy overrides flow through to the dropdown's own
+        // strings (aria-labels, result-count announcements).
+        text: this.options.text,
         onSelect: (countryCode: string, _country) => {
           hiddenInput.value = countryCode;
           row.classList.remove('invalid');
@@ -415,7 +424,7 @@ export class CardForm {
       ) as HTMLElement;
       if (numPreview) {
         numPreview.innerText =
-          formatted || CARD_FORM_TEXT_EN.cardNumberPlaceholder;
+          formatted || this.text.cardNumberPlaceholder;
       }
 
       const logoContainer = this.element.querySelector(
@@ -445,7 +454,7 @@ export class CardForm {
         '.card-expiry-preview',
       ) as HTMLElement;
       if (expPreview) {
-        expPreview.innerText = formatted || CARD_FORM_TEXT_EN.expiryPlaceholder;
+        expPreview.innerText = formatted || this.text.expiryPlaceholder;
       }
 
       target.closest('.ios-input-row')?.classList.remove('invalid');
@@ -467,7 +476,7 @@ export class CardForm {
       ) as HTMLElement;
       if (cvcPreview) {
         cvcPreview.innerText =
-          '•'.repeat(formatted.length) || CARD_FORM_TEXT_EN.cvcPlaceholder;
+          '•'.repeat(formatted.length) || this.text.cvcPlaceholder;
       }
 
       target.closest('.ios-input-row')?.classList.remove('invalid');
@@ -481,7 +490,7 @@ export class CardForm {
       if (preview) {
         preview.innerText =
           target.value.toUpperCase() ||
-          CARD_FORM_TEXT_EN.cardholderPreviewFallback;
+          this.text.cardholderPreviewFallback;
       }
       target.closest('.ios-input-row')?.classList.remove('invalid');
     });
@@ -638,6 +647,9 @@ export class CardForm {
         adapter: this.options.adapter,
         onSubmit: this.options.onSubmit,
         onError: this.options.onError,
+        // The pipeline's own copy (validation summary, payment-failed
+        // fallback) honors the same overrides the form renders with.
+        text: this.options.text,
         onPhase: (phase) => {
           if (phase.name === 'tokenizing') {
             if (errorMsg) {
@@ -648,15 +660,15 @@ export class CardForm {
             this.formEl.setAttribute('aria-busy', 'true');
             submitBtn.disabled = true;
             spinner.style.display = 'block';
-            btnText.innerText = CARD_FORM_TEXT_EN.tokenizing;
+            btnText.innerText = this.text.tokenizing;
           } else if (phase.name === 'processing') {
-            btnText.innerText = CARD_FORM_TEXT_EN.processing;
+            btnText.innerText = this.text.processing;
           } else if (phase.name === 'invalid' || phase.name === 'failed') {
             spinner.style.display = 'none';
             submitBtn.disabled = false;
             /* istanbul ignore next -- the constructor normalizes submitButtonText to a non-empty string */
             btnText.innerText =
-              this.options.submitButtonText || CARD_FORM_TEXT_EN.submitDefault;
+              this.options.submitButtonText || this.text.submitDefault;
 
             if (errorMsg) {
               if (phase.name === 'invalid') {
@@ -664,7 +676,7 @@ export class CardForm {
                 // (documented contract); render the summary and move focus
                 // to the first invalid field so keyboard/AT users can
                 // locate it without tabbing back through the form.
-                errorMsg.innerText = CARD_FORM_TEXT_EN.validationError;
+                errorMsg.innerText = this.text.validationError;
                 errorMsg.style.display = 'block';
                 /* istanbul ignore next -- a failed submit always marks at least one field via validateField */
                 this.formEl
@@ -672,7 +684,7 @@ export class CardForm {
                   ?.focus();
               } else {
                 errorMsg.innerText =
-                  phase.error.message || CARD_FORM_TEXT_EN.paymentFailed;
+                  phase.error.message || this.text.paymentFailed;
                 errorMsg.style.display = 'block';
 
                 const listEl = this.formEl.querySelector(
@@ -709,7 +721,7 @@ export class CardForm {
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
                 <polyline points="20 6 9 17 4 12"></polyline>
               </svg>
-              ${escapeHtml(CARD_FORM_TEXT_EN.paymentSuccess)}
+              ${escapeHtml(this.text.paymentSuccess)}
             `;
 
             const allInputs = this.formEl.querySelectorAll('input, button');
@@ -729,9 +741,9 @@ export class CardForm {
               /* istanbul ignore next -- detectCardBrand only returns non-empty
               literals, so the `|| 'unknown'` guard below is unreachable */
               let detailsHtml = `
-                <strong>${escapeHtml(CARD_FORM_TEXT_EN.gateway)}:</strong> ${escapeHtml(this.options.adapter.name)}<br>
-                <strong>${escapeHtml(CARD_FORM_TEXT_EN.cardBrand)}:</strong> ${escapeHtml((detectCardBrand(fullNumber) || 'unknown').toUpperCase())}<br>
-                <strong>${escapeHtml(CARD_FORM_TEXT_EN.tokenId)}:</strong> <code>${escapeHtml(phase.token.id)}</code>
+                <strong>${escapeHtml(this.text.gateway)}:</strong> ${escapeHtml(this.options.adapter.name)}<br>
+                <strong>${escapeHtml(this.text.cardBrand)}:</strong> ${escapeHtml((detectCardBrand(fullNumber) || 'unknown').toUpperCase())}<br>
+                <strong>${escapeHtml(this.text.tokenId)}:</strong> <code>${escapeHtml(phase.token.id)}</code>
               `;
 
               /* istanbul ignore next -- the constructor normalizes preset ('none' default) */

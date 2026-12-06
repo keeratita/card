@@ -22,7 +22,7 @@ import {
   OPTIONAL_FIELD_KEYS,
   resolveActiveFields,
 } from '../core/domain/optional-fields';
-import { CARD_FORM_TEXT_EN } from '../lang/en';
+import { resolveCardFormText, type CardFormTextOverrides } from '../lang/text';
 
 export interface CardFormValues {
   number: string;
@@ -51,6 +51,10 @@ export interface UseCardFormParams {
   /** Extra optional fields to activate — parity with `CardFormOptions.fields`. */
   fields?: OptionalCardField[];
   initialValues?: Partial<CardFormValues>;
+  /** Additive copy overrides — any subset of the shipped text surface,
+   *  merged over the defaults for the hook's own copy and (via CardForm)
+   *  every component in the subtree. */
+  text?: CardFormTextOverrides;
   onSubmit?: (data: { token: Token }) => Promise<void> | void;
   onError?: (error: Error) => void;
 }
@@ -91,6 +95,14 @@ export function useCardForm(params: UseCardFormParams) {
 
   // Memoize brand detection to avoid recomputing on every render
   const brand = useMemo(() => detectCardBrand(values.number), [values.number]);
+
+  // The resolved text surface: shipped copy + additive overrides. The
+  // hook renders its own copy from here and exposes it so custom forms
+  // built directly on the hook can render the same resolved strings.
+  const text = useMemo(
+    () => resolveCardFormText(params.text),
+    [params.text],
+  );
 
   // The resolved active-field set — the same function vanilla and the
   // Angular form group resolve from the same preset/fields options, and the
@@ -231,6 +243,9 @@ export function useCardForm(params: UseCardFormParams) {
           adapter: params.adapter,
           onSubmit: params.onSubmit,
           onError: params.onError,
+          // The pipeline's own copy (validation summary, payment-failed
+          // fallback) honors the same overrides the hook renders with.
+          text: params.text,
           onPhase: (phase) => {
             if (phase.name === 'tokenizing') {
               setIsTokenizing(true);
@@ -246,7 +261,7 @@ export function useCardForm(params: UseCardFormParams) {
               setIsTokenizing(false);
               setIsProcessing(false);
               setPaymentError(
-                phase.error.message || CARD_FORM_TEXT_EN.paymentFailed,
+                phase.error.message || text.paymentFailed,
               );
             } else {
               // success — SubmitPhase is exhaustive, so everything that is
@@ -303,6 +318,7 @@ export function useCardForm(params: UseCardFormParams) {
       params.onSubmit,
       params.onError,
       params.preset,
+      text,
     ],
   );
 
@@ -315,6 +331,7 @@ export function useCardForm(params: UseCardFormParams) {
     isSuccess,
     successSummary,
     paymentError,
+    text,
     isFlipped,
     handleChange,
     setFieldValue,

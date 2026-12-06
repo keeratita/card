@@ -170,8 +170,11 @@ Individual validators (`creditCardValidator`, `expiryValidator`, `cvcValidator('
 | `fields`           | `OptionalCardField[]` | No       | Explicit list of optional fields to render                         |
 | `cardLabel`        | `string`              | No       | Overrides the gateway text in the preview's top-right              |
 | `submitButtonText` | `string`              | No       | Submit label (default `'Pay Now'`)                                 |
+| `text`             | `CardFormTextOverrides` | No      | Additive copy overrides — any subset of the shipped text, merged over the defaults for every string the form renders |
 | `onSubmit`         | `Function`            | No       | Runs after tokenization; async results are awaited (double-loading) |
 | `onError`          | `Function`            | No       | Fires on validation errors or gateway failures                     |
+
+The same `text` option exists on the React hook (`UseCardFormParams`), the React `CardForm` component, and the Angular `CardSubmitConfig`; the shipped copy is exported as `CARD_FORM_TEXT_EN` from the package root so overrides can be built against it. In React, the resolved copy rides down through `CardFormTextContext`, so library components inside a `CardForm` (or any custom provider) render the overridden strings.
 
 ### Presets
 

@@ -169,6 +169,34 @@ describe('submit pipeline', () => {
     expect(outcome.name).toBe('success');
   });
 
+  it('honors additive text overrides for the pipeline copy', async () => {
+    // The validation summary carries the override…
+    const invalid = await runSubmit(
+      {
+        adapter: gateway(async () => token),
+        text: { validationError: 'Bitte korrigieren.' },
+      },
+      { values, buildFields: [], validate: () => false, scrub: () => {} },
+    );
+    expect((invalid as { error: Error }).error.message).toBe(
+      'Bitte korrigieren.',
+    );
+
+    // …and so does the payment-failed fallback for a non-Error rejection.
+    const failed = await runSubmit(
+      {
+        adapter: gateway(async () => {
+          throw 'x';
+        }),
+        text: { paymentFailed: 'Zahlung fehlgeschlagen.' },
+      },
+      { values, buildFields: [], validate: () => true, scrub: () => {} },
+    );
+    expect((failed as { error: Error }).error.message).toBe(
+      'Zahlung fehlgeschlagen.',
+    );
+  });
+
   it('awaits a thenable host result before scrubbing', async () => {
     const order: string[] = [];
     await runSubmit(

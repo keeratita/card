@@ -7,7 +7,10 @@ import {
 import { ApiValidationError } from '../adapters/base';
 import { buildCard, CardFormValuesLike } from './card';
 import { isThenable } from './is-thenable';
-import { CARD_FORM_TEXT_EN } from '../../lang/en';
+import {
+  resolveCardFormText,
+  type CardFormTextOverrides,
+} from '../../lang/text';
 
 /**
  * The submit pipeline — one owner for the sequence every binding used to
@@ -39,6 +42,10 @@ export interface SubmitRunnerOptions {
   onError?: (error: Error) => void;
   /** Binding-rendered lifecycle transitions (button state, DOM classes). */
   onPhase?: (phase: SubmitPhase) => void;
+  /** Additive copy overrides for the pipeline's own strings (the
+   *  validation summary, the payment-failed fallback) — merged over the
+   *  shipped defaults. */
+  text?: CardFormTextOverrides;
 }
 
 export interface SubmitRunnerInput {
@@ -58,12 +65,15 @@ export async function runSubmit(
   options: SubmitRunnerOptions,
   input: SubmitRunnerInput,
 ): Promise<SubmitOutcome> {
+  // The pipeline's own copy honors the binding's text overrides.
+  const text = resolveCardFormText(options.text);
+
   // 1. Validation gate — the binding has already rendered per-field errors.
   if (!input.validate()) {
     // The typed error lets consumers branch programmatically instead of
     // matching message strings (documented onError contract).
     const validationError = new ApiValidationError(
-      CARD_FORM_TEXT_EN.validationError,
+      text.validationError,
     );
     options.onError?.(validationError);
     options.onPhase?.({ name: 'invalid', error: validationError });
@@ -79,7 +89,7 @@ export async function runSubmit(
   try {
     token = await options.adapter.tokenize(card);
   } catch (err) {
-    const error = toPaymentError(err);
+    const error = toPaymentError(err, text.paymentFailed);
     options.onError?.(error);
     options.onPhase?.({ name: 'failed', error });
     return { name: 'failed', error };
@@ -94,7 +104,7 @@ export async function runSubmit(
       await result;
     }
   } catch (err) {
-    const error = toPaymentError(err);
+    const error = toPaymentError(err, text.paymentFailed);
     options.onError?.(error);
     options.onPhase?.({ name: 'failed', error });
     return { name: 'failed', error };
@@ -115,10 +125,10 @@ export async function runSubmit(
  * value can be internal junk and must not reach the UI) while staying
  * reachable on `cause` for consumers.
  */
-function toPaymentError(err: unknown): Error {
+function toPaymentError(err: unknown, fallbackMessage: string): Error {
   return err instanceof Error
     ? err
-    : new Error(CARD_FORM_TEXT_EN.paymentFailed, { cause: err });
+    : new Error(fallbackMessage, { cause: err });
 }
 
 /**
