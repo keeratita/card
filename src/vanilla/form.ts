@@ -7,7 +7,7 @@ import {
 } from '../core/domain/optional-fields';
 import { getCardLogoSvg } from '../core/domain/card-brand-logos';
 import { CARD_FORM_TEXT_EN } from '../lang/en';
-import { detectCardBrand } from '../core/domain/brand';
+import { detectCardBrand, getExpectedCvcLength } from '../core/domain/brand';
 import {
   formatCardNumber,
   reformatExpiryDate,
@@ -409,6 +409,11 @@ export class CardForm {
         logoContainer.innerHTML = getCardLogoSvg(brand);
       }
 
+      // Keep the CVC bound brand-aware (Amex 4, everyone else 3) — the
+      // static template attribute used to advertise a 4th digit that Visa
+      // validation rejects on blur.
+      cvcInput.maxLength = getExpectedCvcLength(brand);
+
       target.closest('.ios-input-row')?.classList.remove('invalid');
     });
 
@@ -429,6 +434,12 @@ export class CardForm {
 
       target.closest('.ios-input-row')?.classList.remove('invalid');
     });
+
+    // Brand-aware CVC bound from the first keystroke: an empty number
+    // detects as unknown → the 3-digit default (React parity: FormFieldsGroup
+    // passes getExpectedCvcLength(brand) as maxLength). The number handler
+    // below retightens it as the brand resolves.
+    cvcInput.maxLength = getExpectedCvcLength('unknown');
 
     this.on(cvcInput, 'input', (e) => {
       const target = e.target as HTMLInputElement;

@@ -42,7 +42,7 @@ export function CvcInput({
   };
 
   return (
-    <div className={`ios-input-row ${hasError ? 'invalid' : ''} ${className}`}>
+    <div className={`ios-input-row row-cvc ${hasError ? 'invalid' : ''} ${className}`}>
       <label htmlFor={id} className="ios-label">
         {label}
       </label>

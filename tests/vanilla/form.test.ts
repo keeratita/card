@@ -321,10 +321,19 @@ describe('Vanilla CardForm', () => {
       expect(input.getAttribute('aria-required')).toBe('false');
     });
 
-    it('should have maxlength 4 on CVC input', () => {
+    it('binds the CVC maxlength brand-aware (3 by default, 4 for Amex)', () => {
       new CardForm('#card-form-container', { adapter: mockAdapter });
-      
+
       const cvcInput = document.querySelector('.card-cvc-input') as HTMLInputElement;
+      // Unknown brand (empty number): the 3-digit default — React parity via
+      // getExpectedCvcLength('unknown'). The old static maxlength="4"
+      // advertised a 4th digit Visa validation rejects on blur.
+      expect(cvcInput.maxLength).toBe(3);
+
+      // Amex resolves the bound to 4 when the number is typed.
+      const numInput = document.querySelector('.card-number-input') as HTMLInputElement;
+      numInput.value = '378282246310005';
+      numInput.dispatchEvent(new Event('input', { bubbles: true }));
       expect(cvcInput.maxLength).toBe(4);
     });
   });
