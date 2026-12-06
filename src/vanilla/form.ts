@@ -7,7 +7,7 @@ import {
 } from '../core/domain/optional-fields';
 import { getCardLogoSvg } from '../core/domain/card-brand-logos';
 import { resolveCardFormText, type CardFormText } from '../lang/text';
-import { detectCardBrand, getExpectedCvcLength } from '../core/domain/brand';
+import { detectCardBrand, getExpectedCvcLength, type CardBrand } from '../core/domain/brand';
 import {
   validateField,
   getFieldErrorMessage,
@@ -44,6 +44,19 @@ export class CardForm {
   private readonly activeFields: OptionalCardField[];
   private formEl!: HTMLFormElement;
   private countryAutocomplete: CountryAutocomplete | null = null;
+  // Cached preview/logo element refs — queried once after render, because
+  // the per-keystroke handlers must not re-query the document. The form's
+  // own template emits every one of them, so bindEvents assigns them all;
+  // post-construction DOM surgery only detaches them (writes to a detached
+  // node are harmless). The logo write is additionally skipped while the
+  // detected brand is unchanged (typing the fifth digit re-detects the same
+  // brand on every keystroke).
+  private numPreviewEl!: HTMLElement;
+  private expiryPreviewEl!: HTMLElement;
+  private cvcPreviewEl!: HTMLElement;
+  private holderPreviewEl!: HTMLElement;
+  private logoContainerEl!: HTMLElement;
+  private lastLogoBrand: CardBrand | null = null;
   // True while a tokenize request is in flight. The public getter below
   // exposes it (the modal guards dismissals with it); the field is internal.
   private submitInFlight = false;
@@ -395,6 +408,25 @@ export class CardForm {
       '.credit-card-element',
     ) as HTMLElement;
 
+    // Cache the preview/logo refs once — the input handlers below reuse
+    // them on every keystroke instead of re-querying the document. The
+    // form's own template emits every one of these selectors.
+    this.numPreviewEl = this.element.querySelector(
+      '.card-num-preview',
+    ) as HTMLElement;
+    this.expiryPreviewEl = this.element.querySelector(
+      '.card-expiry-preview',
+    ) as HTMLElement;
+    this.cvcPreviewEl = this.element.querySelector(
+      '.card-cvc-preview',
+    ) as HTMLElement;
+    this.holderPreviewEl = this.element.querySelector(
+      '.card-holder-preview',
+    ) as HTMLElement;
+    this.logoContainerEl = this.element.querySelector(
+      '.card-brand-logo',
+    ) as HTMLElement;
+
     this.on(numInput, 'input', (e) => {
       const target = e.target as HTMLInputElement;
       // The shared mutation path: format, guarded write, caret, bound.
@@ -402,19 +434,12 @@ export class CardForm {
 
       const brand = detectCardBrand(target.value);
 
-      const numPreview = this.element.querySelector(
-        '.card-num-preview',
-      ) as HTMLElement;
-      if (numPreview) {
-        numPreview.innerText =
-          formatted || this.text.cardNumberPlaceholder;
-      }
+      this.numPreviewEl.innerText =
+        formatted || this.text.cardNumberPlaceholder;
 
-      const logoContainer = this.element.querySelector(
-        '.card-brand-logo',
-      ) as HTMLElement;
-      if (logoContainer) {
-        logoContainer.innerHTML = getCardLogoSvg(brand);
+      if (brand !== this.lastLogoBrand) {
+        this.logoContainerEl.innerHTML = getCardLogoSvg(brand);
+        this.lastLogoBrand = brand;
       }
 
       // Keep the CVC bound brand-aware (Amex 4, everyone else 3) — the
@@ -431,12 +456,8 @@ export class CardForm {
       // formatting, and enforces the display bound.
       const formatted = applyExpiryFormatting(target);
 
-      const expPreview = this.element.querySelector(
-        '.card-expiry-preview',
-      ) as HTMLElement;
-      if (expPreview) {
-        expPreview.innerText = formatted || this.text.expiryPlaceholder;
-      }
+      this.expiryPreviewEl.innerText =
+        formatted || this.text.expiryPlaceholder;
 
       target.closest('.ios-input-row')?.classList.remove('invalid');
     });
@@ -451,27 +472,17 @@ export class CardForm {
       const target = e.target as HTMLInputElement;
       const formatted = applyCvcFormatting(target, numInput.value);
 
-      const cvcPreview = this.element.querySelector(
-        '.card-cvc-preview',
-      ) as HTMLElement;
-      if (cvcPreview) {
-        cvcPreview.innerText =
-          '•'.repeat(formatted.length) || this.text.cvcPlaceholder;
-      }
+      this.cvcPreviewEl.innerText =
+        '•'.repeat(formatted.length) || this.text.cvcPlaceholder;
 
       target.closest('.ios-input-row')?.classList.remove('invalid');
     });
 
     this.on(nameInput, 'input', (e) => {
       const target = e.target as HTMLInputElement;
-      const preview = this.element.querySelector(
-        '.card-holder-preview',
-      ) as HTMLElement;
-      if (preview) {
-        preview.innerText =
-          target.value.toUpperCase() ||
-          this.text.cardholderPreviewFallback;
-      }
+      this.holderPreviewEl.innerText =
+        target.value.toUpperCase() ||
+        this.text.cardholderPreviewFallback;
       target.closest('.ios-input-row')?.classList.remove('invalid');
     });
 

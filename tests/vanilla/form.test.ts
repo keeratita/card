@@ -651,6 +651,26 @@ describe('Vanilla CardForm — input handlers (coverage)', () => {
     );
   });
 
+  it('skips the logo rewrite while the detected brand is unchanged', () => {
+    new CardForm('#card-form-container', { adapter });
+    setInput('.card-number-input', '4242');
+
+    const logo = document.querySelector('.card-brand-logo')!;
+    expect(logo.innerHTML).toContain('svg');
+
+    // Simulate external tampering with the logo content, then type another
+    // digit: the brand is still visa, so the handler must not rewrite —
+    // the tampered content survives (the perf guard is observable).
+    logo.innerHTML = 'tampered';
+    setInput('.card-number-input', '4242 4');
+    expect(logo.innerHTML).toBe('tampered');
+
+    // A brand change rewrites: amex digits swap the logo back.
+    setInput('.card-number-input', '34');
+    expect(logo.innerHTML).toContain('svg');
+    expect(logo.innerHTML).not.toBe('tampered');
+  });
+
   it('formats expiry and mirrors the dotted CVC preview', () => {
     new CardForm('#card-form-container', { adapter });
     expect(setInput('.card-expiry-input', '1228').value).toBe('12 / 28');
