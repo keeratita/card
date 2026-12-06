@@ -19,8 +19,9 @@ This document provides comprehensive guidance on integrating the `@keeratita/car
 ## Quick Start
 
 **Prerequisites:** React 18 or 19. The React entry builds on `useId`, which
-does not exist in React 16.8/17; apps on those versions must stay on
-`@keeratita/card` v3.0.x or pin `--legacy-peer-deps` at their own risk.
+does not exist in React 16.8/17; the last release supporting those versions is
+`@keeratita/card` v3.0.1 — v3.0.2 raised the minimum to React 18 (a peer-dep
+narrowing that shipped in a patch; see the CHANGELOG).
 
 The fastest way to get started is to use the provided utility functions directly in your React components:
 
@@ -34,13 +35,14 @@ import {
 } from '@keeratita/card';
 
 const stripeAdapter = new StripeAdapter({
-  publicKey: 'your_stripe_public_key',
+  publicKey: 'pk_test_your_stripe_key',
 });
 
 export function CardForm() {
   const [cardNumber, setCardNumber] = useState('');
   const [expiry, setExpiry] = useState('');
   const [cvc, setCvc] = useState('');
+  const [name, setName] = useState('');
 
   const handleCardNumberChange = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -69,11 +71,20 @@ export function CardForm() {
       return;
     }
 
+    // The expiry state holds the DISPLAY format ("12 / 28") — parse it back
+    // into month/year instead of slicing (substring(2, 4) yields " / ").
+    const [expMonth, expYear] = expiry.split(' / ');
+    if (!expMonth || !expYear) {
+      alert('Invalid expiry');
+      return;
+    }
+
     const token = await stripeAdapter.tokenize({
       number: cleanNumber,
-      expMonth: expiry.substring(0, 2),
-      expYear: expiry.substring(2, 4),
+      expMonth,
+      expYear,
       cvc,
+      name,
     });
     console.log('Token:', token.id);
   };
@@ -97,6 +108,12 @@ export function CardForm() {
         value={cvc}
         onChange={(e) => setCvc(e.target.value.replace(/\D/g, ''))}
         placeholder='123'
+      />
+      <input
+        type='text'
+        value={name}
+        onChange={(e) => setName(e.target.value)}
+        placeholder='Name on card'
       />
       <button type='submit'>Pay</button>
     </form>
@@ -436,7 +453,7 @@ import { SubmitButton } from '@keeratita/card/react';
 <SubmitButton
   isSubmitting={isTokenizing || isProcessing}
   isSuccess={isSuccess}
-  isTokenizing={isTokenizing}
+  tokenizing={isTokenizing}
   text='Pay Now'
   style={{}}
 />;
@@ -541,11 +558,16 @@ interface CountryAutocompleteProps {
 The library provides adapter implementations for popular payment processors.
 
 > ⚠️ **Use publishable keys only.** The adapters run in the browser and must be
-> configured with **public** keys (`pk_…` Stripe, `pkey_…` Omise). You may load
-> them from client-side env vars (e.g. `VITE_STRIPE_PUBLIC_KEY`), but those env
-> vars must hold **public keys only** — never **secret** keys (`sk_…` Stripe,
-> `skey_…` Omise). Anything in the client bundle is visible to every user, and
-> the adapters throw at construction when given a secret-looking key.
+> configured with **public** keys — the constructors enforce it: Stripe requires
+> a `pk_test_…`/`pk_live_…` key, Omise a `pkey_test_…`/`pkey_live_…` key, and
+> anything else (secret `sk_…`/`skey_…`, restricted `rk_…`, or a mistyped key)
+> throws at construction. You may load them from client-side env vars (e.g.
+> `VITE_STRIPE_PUBLIC_KEY`), but those env vars must hold **public keys only** —
+> anything in the client bundle is visible to every user.
+>
+> For Stripe's account-level enablement (raw card data APIs) and its announced
+> Tokens API trajectory, plus Omise's token expiry and rate limits, see the
+> README's *Gateway requirements & caveats*.
 
 ### Stripe Adapter
 
@@ -788,14 +810,23 @@ import {
   ApiValidationError,
 } from '@keeratita/card';
 
-// All adapters throw these error types
+// All adapters throw these error types.
+// NetworkError.code: 'network_error' — the connection never reached the
+//   vault (safe to retry) — or 'request_timeout', meaning the request may
+//   have arrived: a retry can duplicate a token, so verify before retrying.
+// ApiValidationError: gateway rejections carry the HTTP `status` and the
+//   gateway's `code`; client-side validation failures use the same class
+//   with code 'validation_error' and no status, so one branch can tell
+//   "user mistyped" apart from "vault said no".
+// PaymentGatewayError.code 'https_required': the page is not a secure
+//   context — tokenization is blocked until it is served over HTTPS.
 try {
   await adapter.tokenize(card);
 } catch (err) {
   if (err instanceof NetworkError) {
-    console.error('Network issue:', err.message);
+    console.error('Network issue:', err.code, err.message);
   } else if (err instanceof ApiValidationError) {
-    console.error('API rejected:', err.code, err.message);
+    console.error('Rejected:', err.code, err.status, err.message);
   } else {
     console.error('Gateway error:', err.message);
   }
@@ -961,12 +992,12 @@ export function ValidatedCardForm() {
       newErrors.number = 'Invalid card number';
     }
 
-    if (expiry.length === 4) {
-      const month = expiry.substring(0, 2);
-      const year = expiry.substring(2, 4);
-      if (!validateExpiry(month, year)) {
-        newErrors.expiry = 'Invalid expiry date';
-      }
+    // The expiry state holds the DISPLAY format ("12 / 30") — the old
+    // `expiry.length === 4` gate never matched it, so this validation was
+    // dead code. Parse the display format back into month/year.
+    const [month, year] = expiry.split(' / ');
+    if (month && year && !validateExpiry(month, year)) {
+      newErrors.expiry = 'Invalid expiry date';
     }
 
     if (cvc.length >= 3 && !validateCvc(cvc, cleanNumber)) {

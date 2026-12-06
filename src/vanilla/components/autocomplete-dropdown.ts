@@ -249,9 +249,15 @@ export class AutocompleteDropdown {
     this.resultsEl.setAttribute('aria-label', CARD_FORM_TEXT_EN.optionsList);
 
     // Polite live region announcing result counts (screen readers get no
-    // feedback from a filtered list otherwise).
+    // feedback from a filtered list otherwise). The inline SR-only styles
+    // mirror the .visually-hidden class: apps that do not import the
+    // library stylesheet must not render the live-region text.
     this.statusEl = document.createElement('div');
     this.statusEl.className = 'autocomplete-status visually-hidden';
+    this.statusEl.setAttribute(
+      'style',
+      'position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0',
+    );
     this.statusEl.setAttribute('role', 'status');
     this.statusEl.setAttribute('aria-live', 'polite');
 

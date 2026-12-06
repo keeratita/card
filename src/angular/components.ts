@@ -384,8 +384,15 @@ let nextInstanceId = 0;
               }
             </div>
 
-            <!-- Polite announcement of the filtered result count -->
-            <div class="visually-hidden country-select-status" role="status" aria-live="polite">
+            <!-- Polite announcement of the filtered result count. The inline
+                 SR-only styles mirror .visually-hidden: apps that skip the
+                 library stylesheet must not render the live-region text. -->
+            <div
+              class="visually-hidden country-select-status"
+              style="position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0"
+              role="status"
+              aria-live="polite"
+            >
               {{ listStatus() }}
             </div>
           </div>

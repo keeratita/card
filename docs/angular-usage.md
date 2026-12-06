@@ -25,7 +25,11 @@ This document provides comprehensive guidance on integrating the @keeratita/card
 
 `CountrySelectComponent` carries its own inline styles, but the rest of the
 form chrome (`form-field`, optional-field markup, success panel) is styled by
-the shared stylesheet. Add it to your build in `angular.json`:
+the shared stylesheet. `angular.json`'s `styles` takes file paths rather than
+package subpaths, so the deep path is the supported form here; bundler `import`
+statements (React guide, vanilla demos) should use the
+`@keeratita/card/vanilla/styles.css` subpath instead. Add it to your build in
+`angular.json`:
 
 ```json
 {
@@ -197,25 +201,27 @@ export class CheckoutComponent {
 
 ## Validator Functions & Error Keys
 
-The Angular package exports validator functions that produce specific error keys. Access them via `form.get('field')?.errors?.['errorKey']`:
+The Angular package exports validators backed by the shared core validation table. **Every core-backed validator emits two keys**: the legacy Angular key and the core `errorCode` — the stable cross-binding identifier (the same code vanilla and React surface). Branch on `errorCode` where you can; the legacy keys are kept for compatibility. Access via `form.get('field')?.errors?.['key']`:
 
-| Validator | Error Key | Returns When |
-|-----------|-----------|---------------|
-| `creditCardValidator()` | `creditCard` | Card number fails Luhn check (only when 13+ digits typed) |
-| `expiryValidator()` | `expiryInvalid` | Invalid MM/YY format or expired date |
-| `cvcValidator()` | `cvcInvalid` | CVC length doesn't match card brand (3 or 4 digits) |
-| `cardholderNameValidator()` | `cardholderNameInvalid` | Name is empty after sanitizing (no first + last name requirement) |
-| `emailValidator()` | `emailInvalid` | Invalid email format |
-| `phoneValidator()` | `phoneInvalid` | Phone number too short (need 8+ digits) |
-| `postalCodeValidator()` | `postalCodeInvalid` | Postal code too short (need 4+ chars) |
-| `countryValidator()` | `countryInvalid` | Not a valid 2-3 letter ISO code |
+| Validator | Legacy Key | Core `errorCode` | Returns When |
+|-----------|-----------|------------------|--------------|
+| `creditCardValidator()` | `creditCard` | `invalidCardNumber` | The (non-empty) number fails Luhn/length — it fires as soon as typing begins, not only at 13+ digits; empty values are skipped (`required` owns presence) |
+| `expiryValidator()` | `expiryInvalid` | `invalidExpiry` | Expiry is unparseable or expired (MMYY and MM/YYYY accepted — `parseExpiry` owns the rule in every binding) |
+| `cvcValidator()` | `cvcInvalid` | `invalidCvc` | CVC length doesn't match the card brand (3 digits, or 4 for Amex) |
+| `cardholderNameValidator()` | `cardholderNameInvalid` | `invalidName` | Name is empty after sanitizing (no first + last name requirement) |
+| `emailValidator()` | `emailInvalid` | `invalidEmail` | Invalid email format |
+| `phoneValidator()` | `phoneInvalid` | `invalidPhone` | Phone number too short (need 8+ digits) |
+| `postalCodeValidator()` | `postalCodeInvalid` | `invalidPostalCode` | Postal code too short (need 4+ chars) |
+| `countryValidator()` | `countryInvalid` | `invalidCountry` | Not a valid 2-3 letter ISO code |
+
+Note the one asymmetry: the card-number legacy key is `creditCard` (not `creditCardInvalid`) — kept for backward compatibility; prefer `invalidCardNumber`.
 
 Example:
 
 ```typescript
-// Check specific validation error
+// Check the stable core key
 const errors = this.checkoutForm.get('cardNumber')?.errors;
-if (errors?.['creditCard']) {
+if (errors?.['invalidCardNumber']) {
   console.log('Card number failed Luhn check');
 }
 ```
@@ -295,12 +301,13 @@ country: ['', [Validators.required, countryValidator()]];
 
 ## Complete Example
 
-Here's a complete working example combining all components:
+Here's a complete working example combining all components. Note that the Angular entry ships validators, directives, and components — **not** the adapters: tokenization uses the root entry (`StripeAdapter`/`OmiseAdapter` from `@keeratita/card`), as shown below. For gateway requirements and caveats (Stripe account enablement, Omise token expiry), see the README's *Gateway requirements & caveats*.
 
 ```typescript
 import { Component, inject } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { ReactiveFormsModule } from '@angular/forms';
+import { StripeAdapter } from '@keeratita/card';
 import {
   CardNumberDirective,
   CardExpiryDirective,
@@ -393,6 +400,9 @@ import {
 })
 export class CheckoutComponent {
   private readonly fb = inject(FormBuilder);
+  private readonly stripeAdapter = new StripeAdapter({
+    publicKey: 'pk_test_your_stripe_key',
+  });
 
   checkoutForm: FormGroup;
 
@@ -410,15 +420,41 @@ export class CheckoutComponent {
     });
   }
 
-  onSubmit(): void {
-    if (this.checkoutForm.valid) {
-      // Forward the token to your backend — never log the raw form value,
-      // it contains the PAN and CVC.
-      const tokenId = this.checkoutForm.get('cardNumber')?.value;
-      void tokenId;
-    } else {
+  async onSubmit(): Promise<void> {
+    if (!this.checkoutForm.valid) {
       // Mark all fields as touched to show validation errors
       this.markFormGroupTouched(this.checkoutForm);
+      return;
+    }
+
+    const v = this.checkoutForm.value;
+    // The kgCardExpiry directive keeps the display format ("12 / 30") —
+    // parse it back into month/year instead of slicing.
+    const [expMonth, expYear] = (v.expiry ?? '').split(' / ');
+
+    try {
+      // Tokenize directly against the vault, then forward ONLY the token id
+      // to your backend — never the raw form values (they hold PAN and CVC).
+      const token = await this.stripeAdapter.tokenize({
+        number: v.cardNumber ?? '',
+        expMonth: expMonth ?? '',
+        expYear: expYear ?? '',
+        cvc: v.cvc ?? '',
+        name: v.cardholderName ?? '',
+        email: v.email ?? undefined,
+        phone: v.phone ?? undefined,
+        postalCode: v.postalCode ?? undefined,
+        country: v.country ?? undefined,
+      });
+      await fetch('/api/charge', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ tokenId: token.id }),
+      });
+    } catch (err) {
+      // err.code / err.status classify the failure — see the React guide's
+      // Error Classes section and the README's gateway caveats.
+      console.error('Tokenization failed:', (err as Error).message);
     }
   }
 
