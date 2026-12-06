@@ -106,9 +106,16 @@ export function createCardFormGroup(
 
   const group = new FormGroup(controls);
 
-  // Cross-validate CVC when card number changes to reactively update CVC length constraints (e.g. Amex vs Visa)
+  // Cross-validate CVC when card number changes to reactively update CVC
+  // length constraints (e.g. Amex vs Visa). Propagate to the parent with
+  // emitEvent:false (not onlySelf): the group status then follows the CVC
+  // flip explicitly, instead of relying on setValue's emit/propagate
+  // ordering — and stays event-quiet, matching the sibling call in
+  // updateCardFormGroup. (Empirically, Angular 22.2 re-aggregates the group
+  // after the subscription flips the CVC either way; this keeps it true
+  // across the >=21 peer range.)
   const subscription = controls.number.valueChanges.subscribe(() => {
-    controls.cvc.updateValueAndValidity({ onlySelf: true });
+    controls.cvc.updateValueAndValidity({ emitEvent: false });
   });
   cvcSubscriptions.set(group, subscription);
 
