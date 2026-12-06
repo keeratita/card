@@ -79,6 +79,10 @@ A complete multi-step checkout flow with card details, billing address, and orde
 
 `CountrySelectComponent` consumes the same `--kg-*` token layer as the stylesheet, so one wrapper class (`.kg-theme-light` / `.kg-theme-dark`) or a `:root` token override retimes the whole Angular form at once. The component stays self-contained — it renders correctly without the shared stylesheet import. Full token reference: `docs/theming.md` at the repo root.
 
+### 7. CardSubmit Service (`card-submit-demo.component.ts`)
+
+The injection-token based submit service: provide the gateway and host callbacks through `CARD_SUBMIT_CONFIG`, inject `CardSubmit`, and drive any reactive form from its signals (`state`, `isSubmitting`, `isSuccess`, `token`, `error`). The service owns the submit sequence — validate → build → tokenize → await host → report — so components stop hand-rolling it; `createCardFormGroup` stays exactly as it was. The demo also shows the caller-owns-values contract: after a successful vault, the component clears its own form.
+
 ## Library Reference
 
 All examples import from the package's public subpaths — nothing in this

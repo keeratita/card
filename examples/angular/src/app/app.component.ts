@@ -23,6 +23,7 @@ import {
 } from '../components/with-custom-styling.component';
 import { FlipCardDemoComponent } from '../components/flip-card-demo.component';
 import { CountryDropdownDemoComponent } from '../components/country-dropdown-demo.component';
+import { CardSubmitDemoComponent } from '../components/card-submit-demo.component';
 import { KeySettingsComponent, KeySettingsOverlayComponent } from '../components/key-settings.component';
 
 type ExampleView =
@@ -34,6 +35,7 @@ type ExampleView =
   | 'checkout'
   | 'omise'
   | 'preview'
+  | 'card-submit'
   | 'dark-theme'
   | 'corporate'
   | 'gradient'
@@ -64,6 +66,7 @@ interface ExampleEntry {
     MinimalCardFormComponent,
     FlipCardDemoComponent,
     CountryDropdownDemoComponent,
+    CardSubmitDemoComponent,
     KeySettingsComponent,
     KeySettingsOverlayComponent,
   ],
@@ -145,6 +148,9 @@ interface ExampleEntry {
                 @case ('preview') {
                   <app-card-form-with-live-preview />
                 }
+                @case ('card-submit') {
+                  <app-card-submit-demo />
+                }
                 @case ('dark-theme') {
                   <app-dark-theme-card-form />
                 }
@@ -186,6 +192,7 @@ export class AppComponent {
     { id: 'validators' as const, label: 'Validators' },
     { id: 'checkout' as const, label: 'Multi-Step' },
     { id: 'preview' as const, label: 'Live Preview' },
+    { id: 'card-submit' as const, label: 'CardSubmit Service' },
     { id: 'omise' as const, label: 'Omise Adapter' },
     { id: 'dark-theme' as const, label: 'Dark Theme' },
     { id: 'corporate' as const, label: 'Corporate' },
@@ -249,6 +256,12 @@ export class AppComponent {
           id: 'country-dropdown',
           title: 'Country Dropdown',
           description: 'Searchable country selection with flags and dial codes.',
+        },
+        {
+          id: 'card-submit',
+          title: 'CardSubmit Service',
+          description:
+            'Injection-token based submit service: gateway + callbacks in, states out — composes with any reactive form.',
         },
       ],
     },
