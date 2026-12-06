@@ -10,7 +10,7 @@ import { CARD_FORM_TEXT_EN } from '../lang/en';
 import { detectCardBrand } from '../core/domain/brand';
 import {
   formatCardNumber,
-  formatExpiry,
+  reformatExpiryDate,
   formatCvc,
 } from '../core/formatters/card-formatter';
 import {
@@ -414,7 +414,9 @@ export class CardForm {
 
     this.on(expInput, 'input', (e) => {
       const target = e.target as HTMLInputElement;
-      const formatted = formatExpiry(target.value);
+      // Normalizes four-digit-year shapes (autofill/paste) before display
+      // formatting — plain formatExpiry would truncate "12/2026" to "12 / 20".
+      const formatted = reformatExpiryDate(target.value);
       target.value = formatted;
       target.maxLength = MAX_EXPIRY_DISPLAY_LENGTH;
 

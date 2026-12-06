@@ -1,6 +1,5 @@
 import { validateField } from '../core/form';
 import type { CardFieldName, ValidateFieldContext } from '../core/form';
-import { validateExpiry } from '../core/domain/validation';
 import { AbstractControl, ValidationErrors, ValidatorFn } from '@angular/forms';
 
 /**
@@ -38,43 +37,18 @@ export function creditCardValidator(): ValidatorFn {
 }
 
 /**
- * Validates that the card expiry date is in MM/YY format and is in the future.
- * An empty value is considered valid (no error, no auto-generated default).
+ * Validates that the card expiry is a real, non-expired date. Empty values
+ * are valid (the `required` validator owns presence).
  *
- * Note: this keeps its own slash-aware parsing (rejecting malformed formats
- * like "12//25") rather than delegating to the shared `validateField('expiry')`,
- * which is intentionally more lenient for the vanilla/React input masks.
+ * Delegates to the core `validateField('expiry')` table like every sibling:
+ * parseExpiry owns the accepted shapes (MMYY, MM/YYYY, separators, raw
+ * digits), so the same value gets the same verdict in all three bindings.
+ * The hand-rolled slash-aware parser that used to live here rejected shapes
+ * core accepts ("12//25") and rejected MMYYYY that core's own parseExpiry
+ * supports — the comment justifying the split had it backwards.
  */
 export function expiryValidator(): ValidatorFn {
-  return (control: AbstractControl): ValidationErrors | null => {
-    if (!control?.value) {
-      // Empty expiry is valid; the required validator handles presence.
-      return null;
-    }
-
-    const value = String(control.value);
-    let month: string;
-    let year: string;
-
-    if (value.includes('/')) {
-      const parts = value.split('/');
-      if (parts.length !== 2) {
-        return { expiryInvalid: true };
-      }
-      month = parts[0].trim();
-      year = parts[1].trim();
-    } else {
-      const val = value.replace(/\D/g, '');
-      if (val.length !== 4) {
-        return { expiryInvalid: true };
-      }
-      month = val.substring(0, 2);
-      year = val.substring(2, 4);
-    }
-
-    const isValid = validateExpiry(month, year);
-    return isValid ? null : { expiryInvalid: true };
-  };
+  return coreFieldValidator('expiry', 'expiryInvalid');
 }
 
 /**

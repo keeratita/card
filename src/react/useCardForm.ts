@@ -9,7 +9,7 @@ import {
 import { detectCardBrand } from '../core/domain/brand';
 import {
   formatCardNumber,
-  formatExpiry,
+  reformatExpiryDate,
   formatCvc,
 } from '../core/formatters/card-formatter';
 import {
@@ -103,7 +103,9 @@ export function useCardForm(params: UseCardFormParams) {
           value,
         );
       } else if (name === 'expiry') {
-        formattedValue = formatExpiry(value);
+        // Normalizes four-digit-year shapes (autofill/paste) before display
+        // formatting — plain formatExpiry would truncate "12/2026" to "12 / 20".
+        formattedValue = reformatExpiryDate(value);
       } else if (name === 'cvc') {
         // Use the ref to get the latest card number, avoiding stale closures
         formattedValue = formatCvc(value, valuesRef.current.number);

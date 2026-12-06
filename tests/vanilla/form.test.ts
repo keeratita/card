@@ -617,6 +617,13 @@ describe('Vanilla CardForm — input handlers (coverage)', () => {
     expect(cvcPreview?.innerText).toBe('•••');
   });
 
+  it('normalizes a pasted four-digit-year expiry on input', () => {
+    new CardForm('#card-form-container', { adapter });
+    // The autofill/paste shape must survive as "12 / 25" — the old path
+    // truncated "122025" to "12 / 20", corrupting the year.
+    expect(setInput('.card-expiry-input', '12/2025').value).toBe('12 / 25');
+  });
+
   it('uppercases the holder preview', () => {
     new CardForm('#card-form-container', { adapter });
     setInput('.card-name-input', 'jane doe');

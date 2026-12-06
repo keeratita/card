@@ -141,6 +141,20 @@ describe('Angular Directive Helpers', () => {
       expect(inputEl.value).toBe('12 / 25');
     });
 
+    it('should normalize a pasted four-digit-year expiry', () => {
+      const inputEl = {
+        value: '12/2025',
+        selectionStart: 7,
+        setSelectionRange: vi.fn()
+      } as unknown as HTMLInputElement;
+
+      handleExpiryInput(inputEl);
+
+      // The autofill/paste shape must survive as "12 / 25" — the old path
+      // truncated "122025" to "12 / 20", corrupting the year.
+      expect(inputEl.value).toBe('12 / 25');
+    });
+
     it('should format partial expiry', () => {
       const inputEl = {
         value: '12',

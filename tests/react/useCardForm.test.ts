@@ -397,6 +397,22 @@ describe('React useCardForm Hook', () => {
       const card = tokenize.mock.calls[0][0] as Record<string, string | undefined>;
       expect(card.email).toBe('jane@example.com');
     });
+
+    it('normalizes pasted four-digit-year expiries on input', () => {
+      const tokenize = makeTokenize();
+      const { result } = renderHook(() =>
+        useCardForm({ adapter: createMockAdapter(tokenize) }),
+      );
+
+      act(() => {
+        result.current.setFieldValue('expiry', '12/2025');
+      });
+
+      // The autofill/paste shape must survive as "12 / 25" — the input path
+      // routes through reformatExpiryDate, which reduces the 4-digit year
+      // before formatExpiry truncates (the old path corrupted it to 12 / 20).
+      expect(result.current.values.expiry).toBe('12 / 25');
+    });
   });
 
   describe('handleSubmit', () => {

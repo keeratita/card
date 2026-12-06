@@ -73,13 +73,44 @@ describe('Angular Validators', () => {
     it('should accept valid expiry dates', () => {
       const validator = expiryValidator();
       const control: MockAbstractControl = {
-        value: '12/26',
+        value: '12/30',
         root: null,
         get: () => null,
       };
 
       const result = validator(control);
       expect(result).toBeNull();
+    });
+
+    it('should accept MMYYYY shapes now that core owns the parsing rule', () => {
+      // Was { expiryInvalid } under the hand-rolled parser; the core table
+      // delegates to parseExpiry, which accepts MM/YYYY — the same verdict
+      // vanilla/React give the same value.
+      const validator = expiryValidator();
+      expect(
+        validator({
+          value: '12/2030',
+          root: null,
+          get: () => null,
+        } as MockAbstractControl),
+      ).toBeNull();
+      expect(
+        validator({
+          value: '122030',
+          root: null,
+          get: () => null,
+        } as MockAbstractControl),
+      ).toBeNull();
+    });
+
+    it('should reject a past MMYYYY expiry', () => {
+      const validator = expiryValidator();
+      const result = validator({
+        value: '12/2025',
+        root: null,
+        get: () => null,
+      } as MockAbstractControl);
+      expect(result).toEqual({ expiryInvalid: true, invalidExpiry: true });
     });
 
     it('should reject invalid expiry dates', () => {
@@ -91,7 +122,7 @@ describe('Angular Validators', () => {
       };
 
       const result = validator(control);
-      expect(result).toEqual({ expiryInvalid: true });
+      expect(result).toEqual({ expiryInvalid: true, invalidExpiry: true });
     });
 
     it('should reject past expiry dates', () => {
@@ -103,7 +134,7 @@ describe('Angular Validators', () => {
       };
 
       const result = validator(control);
-      expect(result).toEqual({ expiryInvalid: true });
+      expect(result).toEqual({ expiryInvalid: true, invalidExpiry: true });
     });
 
     it('should return null for empty values', () => {
@@ -118,28 +149,30 @@ describe('Angular Validators', () => {
       expect(result).toBeNull();
     });
 
-    it('should reject invalid slash format with wrong number of parts', () => {
+    it('should accept arbitrary separators — core owns the shape', () => {
       const validator = expiryValidator();
       const control: MockAbstractControl = {
-        value: '12//25',
+        value: '12//30',
         root: null,
         get: () => null,
       };
 
       const result = validator(control);
-      expect(result).toEqual({ expiryInvalid: true });
+      // The old slash-aware parser rejected malformed formats like "12//25";
+      // parseExpiry now owns the shapes — the digits define the date.
+      expect(result).toBeNull();
     });
 
-    it('should reject invalid MMYY format with wrong length', () => {
+    it('should reject values too short to parse', () => {
       const validator = expiryValidator();
       const control: MockAbstractControl = {
-        value: '12345',
+        value: '123',
         root: null,
         get: () => null,
       };
 
       const result = validator(control);
-      expect(result).toEqual({ expiryInvalid: true });
+      expect(result).toEqual({ expiryInvalid: true, invalidExpiry: true });
     });
 
     it('should accept valid MMYY format with 4 digits', () => {
@@ -163,7 +196,7 @@ describe('Angular Validators', () => {
       };
 
       const result = validator(control);
-      expect(result).toEqual({ expiryInvalid: true });
+      expect(result).toEqual({ expiryInvalid: true, invalidExpiry: true });
     });
   });
 

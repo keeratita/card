@@ -1,6 +1,6 @@
 import {
   formatCardNumber,
-  formatExpiry,
+  reformatExpiryDate,
   formatCvc,
 } from '../core/formatters/card-formatter';
 import { restoreCaret } from '../core/form';
@@ -23,7 +23,10 @@ export function handleCardNumberInput(inputEl: HTMLInputElement): void {
  * Updates value of input element with expiry format layout (MM / YY).
  */
 export function handleExpiryInput(inputEl: HTMLInputElement): void {
-  const formatted = formatExpiry(inputEl.value);
+  // reformatExpiryDate reduces four-digit-year shapes (autofill/paste)
+  // before display formatting — plain formatExpiry would truncate "12/2026"
+  // to "12 / 20".
+  const formatted = reformatExpiryDate(inputEl.value);
   // Only update if the value changed to prevent infinite input event loops
   if (inputEl.value !== formatted) {
     inputEl.value = formatted;

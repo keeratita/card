@@ -22,12 +22,19 @@ describe('validateField', () => {
     expect(result.errorCode).toBe('invalidCardNumber');
   });
 
-  it('validates expiry requiring 4 digits', () => {
+  it('validates expiry through parseExpiry — one rule for every binding', () => {
     expect(validateField('expiry', '12/30').isValid).toBe(true);
-    expect(validateField('expiry', '12345').isValid).toBe(false);
-    // 6-digit MMYYYY is not a supported input format: every formatter
-    // truncates to MMYY before validation runs.
-    expect(validateField('expiry', '122030').isValid).toBe(false);
+    // MMYYYY is accepted: parseExpiry owns the shapes, so the core table,
+    // the Angular validator, and buildCard agree on every verdict.
+    expect(validateField('expiry', '122030').isValid).toBe(true);
+    expect(validateField('expiry', '12/2030').isValid).toBe(true);
+    // Five raw digits read as MMYY + the first two year digits — the same
+    // interpretation buildCard's parseExpiry has always applied.
+    expect(validateField('expiry', '12345').isValid).toBe(true);
+    // Too short to parse; expired in any accepted shape; bad month.
+    expect(validateField('expiry', '123').isValid).toBe(false);
+    expect(validateField('expiry', '12/2025').isValid).toBe(false);
+    expect(validateField('expiry', '1330').isValid).toBe(false);
   });
 
   it('validates CVC using the card number brand', () => {
