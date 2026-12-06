@@ -490,9 +490,12 @@ describe('Angular Components - CountrySelectComponent', () => {
   });
 
   describe('positioning', () => {
-    // The component measures its own host element, so the stub lives there.
-    function stubHostRect(rect: Partial<DOMRect>): void {
-      fixture.nativeElement.getBoundingClientRect = () => ({
+    // The component measures its trigger, so the stub lives there.
+    function stubTriggerRect(rect: Partial<DOMRect>): void {
+      const trigger = fixture.nativeElement.querySelector(
+        '.country-select-trigger',
+      ) as HTMLElement;
+      trigger.getBoundingClientRect = () => ({
         top: 0,
         left: 0,
         bottom: 0,
@@ -506,9 +509,15 @@ describe('Angular Components - CountrySelectComponent', () => {
       }) as DOMRect;
     }
 
+    function dropdownStyle(prop: string): string {
+      return (fixture.nativeElement.querySelector(
+        '.country-select-dropdown',
+      ) as HTMLElement).style.getPropertyValue(prop);
+    }
+
     it('should clamp the dropdown to the bottom of the viewport', () => {
       createComponent();
-      stubHostRect({ top: 460, bottom: 500 });
+      stubTriggerRect({ top: 460, bottom: 500 });
       vi.stubGlobal('innerHeight', 800);
       openDropdown();
       const list = fixture.nativeElement.querySelector(
@@ -523,13 +532,49 @@ describe('Angular Components - CountrySelectComponent', () => {
       createComponent();
       // Trigger sits at the very bottom of the viewport: the clamp would
       // otherwise produce a negative height and an invisible list.
-      stubHostRect({ top: 795, bottom: 800 });
+      stubTriggerRect({ top: 795, bottom: 800 });
       vi.stubGlobal('innerHeight', 800);
       openDropdown();
       const list = fixture.nativeElement.querySelector(
         '.country-select-list',
       ) as HTMLElement;
       expect(list.style.maxHeight).toBe('96px');
+      vi.unstubAllGlobals();
+    });
+
+    it('should position the dropdown fixed under the trigger', () => {
+      createComponent();
+      stubTriggerRect({ top: 460, bottom: 500, left: 24, width: 320 });
+      vi.stubGlobal('innerHeight', 800);
+      openDropdown();
+
+      // Fixed positioning escapes overflow-clipping ancestors (parity with
+      // the React/vanilla bindings); the coordinates come from the trigger.
+      expect(dropdownStyle('top')).toBe('500px');
+      expect(dropdownStyle('left')).toBe('24px');
+      expect(dropdownStyle('width')).toBe('320px');
+      vi.unstubAllGlobals();
+    });
+
+    it('should reposition on scroll while open', () => {
+      createComponent();
+      const rafs: Array<() => void> = [];
+      vi.stubGlobal('requestAnimationFrame', (cb: () => void) => {
+        rafs.push(cb);
+        return 1;
+      });
+      stubTriggerRect({ top: 460, bottom: 500 });
+      vi.stubGlobal('innerHeight', 800);
+      openDropdown();
+      expect(dropdownStyle('top')).toBe('500px');
+
+      // The page scrolled: the trigger moved up by 200px.
+      stubTriggerRect({ top: 260, bottom: 300 });
+      window.dispatchEvent(new Event('scroll'));
+      rafs.forEach((cb) => cb());
+      fixture.detectChanges();
+
+      expect(dropdownStyle('top')).toBe('300px');
       vi.unstubAllGlobals();
     });
 
@@ -541,7 +586,7 @@ describe('Angular Components - CountrySelectComponent', () => {
         return 1;
       });
       vi.stubGlobal('cancelAnimationFrame', () => undefined);
-      stubHostRect({ top: 460, bottom: 500 });
+      stubTriggerRect({ top: 460, bottom: 500 });
       vi.stubGlobal('innerHeight', 800);
       openDropdown();
       expect(
@@ -561,6 +606,23 @@ describe('Angular Components - CountrySelectComponent', () => {
       ).toBe('96px');
 
       vi.unstubAllGlobals();
+    });
+
+    it('should survive opening when the trigger was removed from the DOM', () => {
+      createComponent();
+      fixture.nativeElement
+        .querySelector('.country-select-trigger')
+        ?.remove();
+      // The guard in updateDropdownPosition must degrade gracefully: the
+      // dropdown still opens (its position falls back to the static-flow
+      // default) instead of throwing on a missing measurement.
+      expect(() =>
+        fixture.componentInstance.toggleDropdown(),
+      ).not.toThrow();
+      fixture.detectChanges();
+      expect(
+        fixture.nativeElement.querySelector('.country-select-dropdown'),
+      ).toBeDefined();
     });
 
     it('should scroll the highlighted row into view while arrowing', () => {

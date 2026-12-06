@@ -52,6 +52,7 @@ let nextInstanceId = 0;
   host: {
     '(document:click)': 'onDocumentClick($event)',
     '(window:resize)': 'onWindowResize()',
+    '(window:scroll)': 'onWindowScroll()',
   },
   styles: [`
     /* Dark-first chrome mirroring the library house style. Every palette,
@@ -90,9 +91,10 @@ let nextInstanceId = 0;
     }
 
     .country-select-trigger:focus-visible {
-      outline: none;
-      border-color: var(--kg-accent, #0a84ff);
-      box-shadow: 0 0 0 3px var(--kg-focus-ring, rgba(10, 132, 255, 0.12));
+      /* The unified focus language: the same outline ring the stylesheet
+         paints for every other interactive element across the bindings. */
+      outline: 2px solid var(--kg-accent, #0a84ff);
+      outline-offset: 2px;
     }
 
     .country-select-trigger.invalid {
@@ -133,10 +135,11 @@ let nextInstanceId = 0;
     }
 
     .country-select-dropdown {
-      position: absolute;
-      top: calc(100% + 4px);
-      left: 0;
-      right: 0;
+      /* Fixed, like the React/vanilla dropdowns: escapes overflow-clipping
+         ancestors. top/left/width are computed from the trigger's rect
+         (see updateDropdownPosition); before the first computation the
+         static-flow position is the graceful fallback. */
+      position: fixed;
       background: var(--kg-panel, rgba(10, 11, 14, 0.95));
       backdrop-filter: blur(var(--kg-blur-panel, 40px)) saturate(190%);
       -webkit-backdrop-filter: blur(var(--kg-blur-panel, 40px)) saturate(190%);
@@ -167,10 +170,11 @@ let nextInstanceId = 0;
       color: var(--kg-text-faint, rgba(255, 255, 255, 0.3));
     }
 
-    .country-select-search-input:focus {
-      outline: none;
-      border-color: var(--kg-accent, #0a84ff);
-      box-shadow: 0 0 0 3px var(--kg-focus-ring, rgba(10, 132, 255, 0.12));
+    .country-select-search-input:focus-visible {
+      /* Same unified outline ring as the trigger — and as every focusable
+         element in the stylesheet. */
+      outline: 2px solid var(--kg-accent, #0a84ff);
+      outline-offset: 2px;
     }
 
     .country-select-list {
@@ -326,6 +330,9 @@ let nextInstanceId = 0;
           <div
             class="country-select-dropdown"
             [style.zIndex]="dropdownZIndex"
+            [style.top.px]="dropdownPosition()?.top"
+            [style.left.px]="dropdownPosition()?.left"
+            [style.width.px]="dropdownPosition()?.width"
             (click)="$event.stopPropagation()"
           >
             <!-- Search -->
@@ -478,6 +485,15 @@ export class CountrySelectComponent {
   /** Max height of the list, clamped to the viewport on open. */
   listMaxHeight = signal(CountrySelectComponent.LIST_MAX_HEIGHT);
 
+  /** Fixed-position coordinates for the open dropdown, computed from the
+   *  trigger's rect. Null until the first computation — the CSS static-flow
+   *  position is the graceful fallback for that sliver. */
+  private readonly dropdownPosition = signal<{
+    top: number;
+    left: number;
+    width: number;
+  } | null>(null);
+
   /** Popover stacking, shared with the other two bindings through core. */
   readonly dropdownZIndex = DROPDOWN_Z_INDEX;
 
@@ -556,10 +572,9 @@ export class CountrySelectComponent {
     if (this.isOpen()) return;
     this.dispatch({ type: 'open' });
 
-    // Clamp the list to the viewport below the trigger so it never
-    // renders off-screen at the bottom of the page. Shared placement
-    // math with `forceBelow` (this dropdown always renders below).
-    this.updateListMaxHeight();
+    // Position the fixed dropdown under its trigger and clamp the list to
+    // the viewport below it, so it never renders off-screen.
+    this.updateDropdownPosition();
 
     // Focus the search input once the open state has rendered. A
     // `setTimeout(0)` raced change detection and could fire before the
@@ -576,31 +591,67 @@ export class CountrySelectComponent {
     );
   }
 
-  /** Re-clamps the list when the viewport resizes while open (rAF-coalesced). */
-  private resizeQueued = false;
-  onWindowResize(): void {
-    if (!this.isOpen() || this.resizeQueued) return;
-    this.resizeQueued = true;
+  /** rAF-coalesced reposition (scroll/resize while open). */
+  private repositionQueued = false;
+
+  private scheduleReposition(): void {
+    if (!this.isOpen() || this.repositionQueued) return;
+    this.repositionQueued = true;
     requestAnimationFrame(() => {
-      this.resizeQueued = false;
+      this.repositionQueued = false;
       if (this.isOpen()) {
-        this.updateListMaxHeight();
+        this.updateDropdownPosition();
       }
     });
   }
 
-  private updateListMaxHeight(): void {
-    const rect = this.hostElement.nativeElement.getBoundingClientRect();
+  onWindowResize(): void {
+    this.scheduleReposition();
+  }
+
+  /** The page scrolled: the fixed dropdown must follow its trigger. */
+  onWindowScroll(): void {
+    this.scheduleReposition();
+  }
+
+  /** The trigger element — the viewChild when the shipped AOT build
+   *  resolves signal queries, the stable id otherwise (this repo's JIT test
+   *  harness never wires them; see the note at the top of
+   *  tests/angular/country-select.test.ts). */
+  private triggerElement(): HTMLElement | null {
+    return (
+      this.triggerRef()?.nativeElement ??
+      this.hostElement.nativeElement.querySelector(`#${this.triggerId}`)
+    );
+  }
+
+  /**
+   * Positions the fixed dropdown under its trigger and clamps the list to
+   * the viewport below it — shared placement math with `forceBelow` (this
+   * dropdown always renders below), parity with the React/vanilla bindings'
+   * fixed positioning. Recomputed on open and on scroll/resize while open,
+   * so the panel escapes overflow-clipping ancestors and stays attached to
+   * the trigger.
+   */
+  private updateDropdownPosition(): void {
+    const trigger = this.triggerElement();
+    if (!trigger) return;
+    const rect = trigger.getBoundingClientRect();
     // Ask the shared placement math for the height of the *whole* dropdown
     // (search row + list), then hand the remainder to the list. Clamping the
     // list alone would let the search row push it past the viewport bottom.
-    const available = computeDropdownPlacement(
+    const placement = computeDropdownPlacement(
       rect,
       CountrySelectComponent.LIST_MAX_HEIGHT +
         CountrySelectComponent.SEARCH_ROW_OFFSET,
       window.innerHeight,
       { forceBelow: true },
-    ).maxHeight;
+    );
+    this.dropdownPosition.set({
+      top: placement.top,
+      left: rect.left,
+      width: rect.width,
+    });
     // Keep the list bottom inside the viewport (subtract the trigger→list
     // gap + search row height), but never collapse to an unusable height:
     // an invisible list is worse than one the user can scroll at the fold.
@@ -609,7 +660,7 @@ export class CountrySelectComponent {
         CountrySelectComponent.LIST_MIN_HEIGHT,
         Math.min(
           CountrySelectComponent.LIST_MAX_HEIGHT,
-          available - CountrySelectComponent.SEARCH_ROW_OFFSET,
+          placement.maxHeight - CountrySelectComponent.SEARCH_ROW_OFFSET,
         ),
       ),
     );
@@ -681,14 +732,7 @@ export class CountrySelectComponent {
 
   /** Returns focus to the trigger so keyboard users stay in the tab order. */
   private focusTrigger(): void {
-    // The shipped AOT build resolves the `viewChild` signal query; this
-    // repo's JIT test harness does not wire signal queries at all (see the
-    // note at the top of tests/angular/country-select.test.ts), so fall
-    // back to the trigger's stable id in that environment.
-    const trigger =
-      this.triggerRef()?.nativeElement ??
-      this.hostElement.nativeElement.querySelector(`#${this.triggerId}`);
-    trigger?.focus();
+    this.triggerElement()?.focus();
   }
 
   // Keyboard navigation
