@@ -23,7 +23,7 @@ const CreditCardPreviewMemo = memo(function CreditCardPreview({
   cardLabel,
 }: CreditCardPreviewProps) {
   return (
-    <div className='card-perspective'>
+    <div className='card-perspective' aria-hidden='true'>
       <div
         className={`card-inner credit-card-element ${isFlipped ? 'flipped' : ''}`}
       >

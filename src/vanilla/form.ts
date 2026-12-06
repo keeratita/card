@@ -109,7 +109,7 @@ export class CardForm {
     );
 
     containerWrapper.innerHTML = `
-      <div class="card-perspective">
+      <div class="card-perspective" aria-hidden="true">
         <div class="card-inner credit-card-element">
           <div class="card-front">
             <div class="card-header">
