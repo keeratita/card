@@ -1,4 +1,4 @@
-import { Card, CardFormOptions, OptionalCardField } from '../core/domain/card';
+import { CardFormOptions, OptionalCardField } from '../core/domain/card';
 import {
   FIELD_METADATA,
   getFieldDisplayText,
@@ -16,14 +16,15 @@ import {
 import {
   validateField,
   getFieldErrorMessage,
-  buildCard,
   getCardNumberMaxLength,
   restoreCaret,
   buildSuccessSummary,
 } from '../core/form';
 import type { CardFieldName, CardFormValuesLike } from '../core/form';
-import { isThenable } from '../core/form/is-thenable';
-import { ApiValidationError } from '../core/adapters/base';
+import {
+  runSubmit,
+  maskedNumberDisplay,
+} from '../core/form/submit';
 import {
   prefersReducedMotion,
   reducedMotionScrollOptions,
@@ -598,62 +599,21 @@ export class CardForm {
 
   private async handleSubmit(): Promise<void> {
     // Ignore re-entrant submits (Enter key / double-click) while a tokenize
-    // request is in flight, preventing duplicate charges.
+    // request is in flight, preventing duplicate charges. The guard stays
+    // with the binding — it is synchronous and owns the state container;
+    // the sequence itself (validate → build → tokenize → await host →
+    // scrub → report) is the shared submit pipeline, tested once against
+    // fakes instead of through a DOM harness.
     if (this.submitInFlight) return;
-
-    let isFormValid = true;
-
-    if (!this.validateField('card-number')) isFormValid = false;
-    if (!this.validateField('card-expiry')) isFormValid = false;
-    if (!this.validateField('card-cvc')) isFormValid = false;
-    if (!this.validateField('card-name')) isFormValid = false;
-
-    this.activeFields.forEach((field) => {
-      if (!this.validateField(field)) isFormValid = false;
-    });
 
     const errorMsg = this.formEl.querySelector(
       '.validation-error-msg',
-    ) as HTMLElement;
-    if (!isFormValid) {
-      if (errorMsg) {
-        errorMsg.innerText = CARD_FORM_TEXT_EN.validationError;
-        errorMsg.style.display = 'block';
-      }
-      // Move focus to the first invalid field: the summary alone leaves
-      // keyboard/AT users tabbing back through the form to locate it.
-      // A failed submit always marks at least one field via validateField.
-      /* istanbul ignore next -- isFormValid false implies an aria-invalid mark */
-      this.formEl
-        .querySelector<HTMLElement>('[aria-invalid="true"]')
-        ?.focus();
-      // Per the documented contract, onError fires for client-side
-      // validation failures as well as gateway/network failures. The typed
-      // error (code validation_error) lets consumers branch programmatically
-      // instead of matching message strings.
-      if (this.options.onError) {
-        this.options.onError(new ApiValidationError(CARD_FORM_TEXT_EN.validationError));
-      }
-      return;
-    }
-
-    if (errorMsg) {
-      errorMsg.style.display = 'none';
-    }
-
+    ) as HTMLElement | null;
     const submitBtn = this.formEl.querySelector(
       '.submit-btn',
     ) as HTMLButtonElement;
     const spinner = this.formEl.querySelector('.btn-spinner') as HTMLElement;
     const btnText = this.formEl.querySelector('.btn-text') as HTMLElement;
-
-    this.submitInFlight = true;
-    // Screen readers get the busy state; the disabled button alone drops
-    // focus silently (React sets aria-busy on the form already).
-    this.formEl.setAttribute('aria-busy', 'true');
-    submitBtn.disabled = true;
-    spinner.style.display = 'block';
-    btnText.innerText = CARD_FORM_TEXT_EN.tokenizing;
 
     const values: CardFormValuesLike = {
       number: this.getInput('card-number')?.value ?? '',
@@ -669,132 +629,174 @@ export class CardForm {
       }
     });
 
-    const cardData: Card = buildCard(values, this.activeFields);
+    // Brand digits are captured BEFORE the scrub masks the field.
+    const fullNumber = values.number.replace(/\D/g, '');
 
-    try {
-      const token = await this.options.adapter.tokenize(cardData);
+    this.submitInFlight = true;
+    await runSubmit(
+      {
+        adapter: this.options.adapter,
+        onSubmit: this.options.onSubmit,
+        onError: this.options.onError,
+        onPhase: (phase, outcome) => {
+          if (phase === 'tokenizing') {
+            if (errorMsg) {
+              errorMsg.style.display = 'none';
+            }
+            // Screen readers get the busy state; the disabled button alone
+            // drops focus silently (React sets aria-busy on the form).
+            this.formEl.setAttribute('aria-busy', 'true');
+            submitBtn.disabled = true;
+            spinner.style.display = 'block';
+            btnText.innerText = CARD_FORM_TEXT_EN.tokenizing;
+          } else if (phase === 'processing') {
+            btnText.innerText = CARD_FORM_TEXT_EN.processing;
+          } else if (phase === 'failed') {
+            spinner.style.display = 'none';
+            submitBtn.disabled = false;
+            /* istanbul ignore next -- the constructor normalizes submitButtonText to a non-empty string */
+            btnText.innerText =
+              this.options.submitButtonText || CARD_FORM_TEXT_EN.submitDefault;
 
-      btnText.innerText = CARD_FORM_TEXT_EN.processing;
+            if (errorMsg) {
+              if (outcome && outcome.phase === 'invalid') {
+                // The typed validation_error already fired through onError
+                // (documented contract); render the summary and move focus
+                // to the first invalid field so keyboard/AT users can
+                // locate it without tabbing back through the form.
+                errorMsg.innerText = CARD_FORM_TEXT_EN.validationError;
+                errorMsg.style.display = 'block';
+                /* istanbul ignore next -- a failed submit always marks at least one field via validateField */
+                this.formEl
+                  .querySelector<HTMLElement>('[aria-invalid="true"]')
+                  ?.focus();
+              } else {
+                const errMessage =
+                  outcome && outcome.phase === 'failed'
+                    ? outcome.error.message
+                    : '';
+                errorMsg.innerText =
+                  errMessage || CARD_FORM_TEXT_EN.paymentFailed;
+                errorMsg.style.display = 'block';
 
-      if (this.options.onSubmit) {
-        const result = this.options.onSubmit({ token });
-        // Await thenables (incl. cross-realm promises) so the double-loading
-        // lifecycle waits for the host backend
-        if (isThenable(result)) {
-          await result;
-        }
-      }
+                const listEl = this.formEl.querySelector(
+                  '.ios-grouped-list',
+                ) as HTMLElement;
+                if (
+                  listEl &&
+                  typeof listEl.animate === 'function' &&
+                  !prefersReducedMotion()
+                ) {
+                  listEl.animate(
+                    [
+                      { transform: 'translateX(0px)' },
+                      { transform: 'translateX(-6px)' },
+                      { transform: 'translateX(6px)' },
+                      { transform: 'translateX(-6px)' },
+                      { transform: 'translateX(6px)' },
+                      { transform: 'translateX(0px)' },
+                    ],
+                    {
+                      duration: 400,
+                      easing: 'ease-in-out',
+                    },
+                  );
+                }
+              }
+            }
+          } else if (phase === 'success') {
+            spinner.style.display = 'none';
+            submitBtn.classList.add('success');
+            btnText.innerHTML = `
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
+                <polyline points="20 6 9 17 4 12"></polyline>
+              </svg>
+              ${escapeHtml(CARD_FORM_TEXT_EN.paymentSuccess)}
+            `;
 
-      spinner.style.display = 'none';
-      submitBtn.classList.add('success');
-      btnText.innerHTML = `
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
-          <polyline points="20 6 9 17 4 12"></polyline>
-        </svg>
-        ${escapeHtml(CARD_FORM_TEXT_EN.paymentSuccess)}
-      `;
+            const allInputs = this.formEl.querySelectorAll('input, button');
+            allInputs.forEach((el) => {
+              el.setAttribute('disabled', 'true');
+            });
 
-      const numberInput = this.getInput('card-number');
-      const fullNumber = (numberInput?.value ?? '').replace(/\D/g, '');
-      const lastFour = fullNumber.slice(-4);
-      if (numberInput) {
-        numberInput.value = `•••• •••• •••• ${lastFour || ''}`;
-        numberInput.setAttribute('readonly', 'true');
-      }
+            const statusPanel = this.element.querySelector(
+              '.token-status',
+            ) as HTMLElement;
+            const tokenDetail = this.element.querySelector(
+              '.token-detail',
+            ) as HTMLElement;
+            if (
+              statusPanel &&
+              tokenDetail &&
+              outcome &&
+              outcome.phase === 'success'
+            ) {
+              statusPanel.style.display = 'flex';
 
-      // Dereference the CVC (and keep expiry non-sensitive) after success,
-      // mirroring the React binding's cleanup.
-      const cvcInput = this.getInput('card-cvc');
-      if (cvcInput) cvcInput.value = '';
+              /* istanbul ignore next -- detectCardBrand only returns non-empty
+              literals, so the `|| 'unknown'` guard below is unreachable */
+              let detailsHtml = `
+                <strong>${escapeHtml(CARD_FORM_TEXT_EN.gateway)}:</strong> ${escapeHtml(this.options.adapter.name)}<br>
+                <strong>${escapeHtml(CARD_FORM_TEXT_EN.cardBrand)}:</strong> ${escapeHtml((detectCardBrand(fullNumber) || 'unknown').toUpperCase())}<br>
+                <strong>${escapeHtml(CARD_FORM_TEXT_EN.tokenId)}:</strong> <code>${escapeHtml(outcome.token.id)}</code>
+              `;
 
-      const allInputs = this.formEl.querySelectorAll('input, button');
-      allInputs.forEach((el) => {
-        el.setAttribute('disabled', 'true');
-      });
+              /* istanbul ignore next -- the constructor normalizes preset ('none' default) */
+              const summary = buildSuccessSummary(
+                this.activeFields,
+                (f) => this.getInput(f)?.value || '',
+                this.options.preset || 'none',
+              );
 
-      const statusPanel = this.element.querySelector(
-        '.token-status',
-      ) as HTMLElement;
-      const tokenDetail = this.element.querySelector(
-        '.token-detail',
-      ) as HTMLElement;
-      if (statusPanel && tokenDetail) {
-        statusPanel.style.display = 'flex';
+              summary.forEach((item) => {
+                detailsHtml += `<br><strong>${escapeHtml(item.label)}:</strong> ${item.value}`;
+              });
 
-        /* istanbul ignore next -- detectCardBrand only returns non-empty
-        literals, so the `|| 'unknown'` guard below is unreachable */
-        let detailsHtml = `
-          <strong>${escapeHtml(CARD_FORM_TEXT_EN.gateway)}:</strong> ${escapeHtml(this.options.adapter.name)}<br>
-          <strong>${escapeHtml(CARD_FORM_TEXT_EN.cardBrand)}:</strong> ${escapeHtml((detectCardBrand(fullNumber) || 'unknown').toUpperCase())}<br>
-          <strong>${escapeHtml(CARD_FORM_TEXT_EN.tokenId)}:</strong> <code>${escapeHtml(token.id)}</code>
-        `;
-
-        /* istanbul ignore next -- the constructor normalizes preset ('none' default) */
-        const summary = buildSuccessSummary(
-          this.activeFields,
-          (f) => this.getInput(f)?.value || '',
-          this.options.preset || 'none',
-        );
-
-        summary.forEach((item) => {
-          detailsHtml += `<br><strong>${escapeHtml(item.label)}:</strong> ${item.value}`;
-        });
-
-        tokenDetail.innerHTML = detailsHtml;
-        // Hand focus to the summary: the submit button is disabled below,
-        // so without this the completion is unannounced and focus falls to
-        // <body>. role="status" (polite) lets AT read the outcome.
-        statusPanel.focus();
-        statusPanel.scrollIntoView(
-          reducedMotionScrollOptions({ behavior: 'smooth', block: 'nearest' }),
-        );
-      }
-
-      this.submitInFlight = false;
-      this.formEl.setAttribute('aria-busy', 'false');
-    } catch (err: unknown) {
-      this.submitInFlight = false;
-      this.formEl.setAttribute('aria-busy', 'false');
-      spinner.style.display = 'none';
-      submitBtn.disabled = false;
-      /* istanbul ignore next -- the constructor normalizes submitButtonText to a non-empty string */
-      btnText.innerText =
-        this.options.submitButtonText || CARD_FORM_TEXT_EN.submitDefault;
-
-      if (errorMsg) {
-        const errMessage = err instanceof Error ? err.message : '';
-        errorMsg.innerText = errMessage || CARD_FORM_TEXT_EN.paymentFailed;
-        errorMsg.style.display = 'block';
-
-        const listEl = this.formEl.querySelector(
-          '.ios-grouped-list',
-        ) as HTMLElement;
-        if (
-          listEl &&
-          typeof listEl.animate === 'function' &&
-          !prefersReducedMotion()
-        ) {
-          listEl.animate(
-            [
-              { transform: 'translateX(0px)' },
-              { transform: 'translateX(-6px)' },
-              { transform: 'translateX(6px)' },
-              { transform: 'translateX(-6px)' },
-              { transform: 'translateX(6px)' },
-              { transform: 'translateX(0px)' },
-            ],
-            {
-              duration: 400,
-              easing: 'ease-in-out',
-            },
-          );
-        }
-      }
-
-      if (this.options.onError) {
-        this.options.onError(err as Error);
-      }
-    }
+              tokenDetail.innerHTML = detailsHtml;
+              // Hand focus to the summary: the submit button is disabled
+              // above, so without this the completion is unannounced and
+              // focus falls to <body>. role="status" (polite) lets AT read
+              // the outcome.
+              statusPanel.focus();
+              statusPanel.scrollIntoView(
+                reducedMotionScrollOptions({
+                  behavior: 'smooth',
+                  block: 'nearest',
+                }),
+              );
+            }
+          }
+        },
+      },
+      {
+        values,
+        buildFields: this.activeFields,
+        validate: () => {
+          let isFormValid = true;
+          if (!this.validateField('card-number')) isFormValid = false;
+          if (!this.validateField('card-expiry')) isFormValid = false;
+          if (!this.validateField('card-cvc')) isFormValid = false;
+          if (!this.validateField('card-name')) isFormValid = false;
+          this.activeFields.forEach((field) => {
+            if (!this.validateField(field)) isFormValid = false;
+          });
+          return isFormValid;
+        },
+        scrub: () => {
+          // The security-critical dereference, now owned by one place:
+          // mask the number to its last four, clear the CVC.
+          const numberInput = this.getInput('card-number');
+          if (numberInput) {
+            numberInput.value = maskedNumberDisplay(numberInput.value);
+            numberInput.setAttribute('readonly', 'true');
+          }
+          const cvcInput = this.getInput('card-cvc');
+          if (cvcInput) cvcInput.value = '';
+        },
+      },
+    );
+    this.submitInFlight = false;
+    this.formEl.setAttribute('aria-busy', 'false');
   }
 
   /**

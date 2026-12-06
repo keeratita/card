@@ -1047,7 +1047,30 @@ describe('Vanilla CardForm — branch chasers (coverage)', () => {
     const msg = document.querySelector('.validation-error-msg') as
       | (HTMLElement & { innerText?: string })
       | null;
-    // Non-Error rejection → empty errMessage → the paymentFailed copy.
+    // The pipeline wraps non-Error rejections with the paymentFailed copy
+    // (the raw rejection value stays reachable on err.cause).
+    expect(msg?.innerText).toBe('Payment processing failed. Please try again.');
+  });
+
+  it('falls back to the paymentFailed copy for an empty-message Error', async () => {
+    const onError = vi.fn();
+    makeForm({
+      onError,
+      adapter: {
+        name: 'Stripe',
+        tokenize: () => Promise.reject(new Error('')),
+      },
+    });
+    fillValidCard();
+    document
+      .querySelector('form')!
+      .dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    await new Promise((r) => setTimeout(r, 0));
+
+    expect(onError).toHaveBeenCalled();
+    const msg = document.querySelector('.validation-error-msg') as
+      | (HTMLElement & { innerText?: string })
+      | null;
     expect(msg?.innerText).toBe('Payment processing failed. Please try again.');
   });
 });
