@@ -6,6 +6,12 @@ import { resolveCardFormText, type CardFormText } from '../lang/text';
 /** Singleton registry for managing stacked modals (overflow + focus restoration). */
 const modalRegistry: Map<CardModal, string> = new Map();
 
+/** Grace added to the computed fade duration before the close-teardown
+ *  timer fires. The transitionend listener normally wins (tearing the
+ *  overlay down the moment the fade ends); the timer is the safety net
+ *  for fades that never report an end — reduced motion, a hidden tab. */
+const MODAL_CLOSE_TEARDOWN_GRACE_MS = 100;
+
 /** @internal Close and remove all tracked modals. Used by tests to reset state. */
 export function closeAllModals(): void {
   for (const modal of modalRegistry.keys()) {
@@ -23,6 +29,16 @@ export class CardModal {
   private previousFocus: HTMLElement | null = null;
   private handleEscape!: (e: KeyboardEvent) => void;
   private handleFocusTrap!: (e: KeyboardEvent) => void;
+  /** Pending close-teardown timer (cancelled by a reopen or destroy). */
+  private closeTeardownTimer: number | null = null;
+
+  /** The overlay's opacity fade finishing: tear it down immediately. */
+  private readonly handleOverlayTransitionEnd = (
+    e: TransitionEvent,
+  ): void => {
+    if (e.propertyName !== 'opacity' || e.target !== this.overlayEl) return;
+    this.finishCloseTeardown();
+  };
 
   constructor(options: CardFormOptions) {
     this.options = options;
@@ -91,6 +107,13 @@ export class CardModal {
   public open(): void {
     if (this.overlayEl.classList.contains('active')) return;
 
+    // A reopen cancels any pending teardown and re-attaches the overlay —
+    // close() detached it once the fade finished.
+    this.cancelCloseTeardown();
+    if (!this.overlayEl.isConnected) {
+      document.body.appendChild(this.overlayEl);
+    }
+
     this.previousFocus = document.activeElement as HTMLElement;
 
     // Share overflow state with registry for stacking support: the first
@@ -134,6 +157,10 @@ export class CardModal {
       (this.previousFocus as HTMLElement).focus();
       this.previousFocus = null;
     }
+
+    // The overlay leaves the DOM once the fade has had its chance — a
+    // closed modal leaves no hidden node behind; open() re-attaches it.
+    this.scheduleCloseTeardown();
   }
 
   public destroy(): void {
@@ -141,8 +168,50 @@ export class CardModal {
     document.removeEventListener('keydown', this.handleFocusTrap);
 
     this.close();
+    // destroy is terminal: cancel the teardown close() just scheduled so
+    // nothing fires on a dead instance.
+    this.cancelCloseTeardown();
     this.overlayEl.remove();
     this.formInstance.destroy();
+  }
+
+  /** Cancels a pending teardown and strips its listeners (reopen, destroy). */
+  private cancelCloseTeardown(): void {
+    if (this.closeTeardownTimer !== null) {
+      window.clearTimeout(this.closeTeardownTimer);
+      this.closeTeardownTimer = null;
+    }
+    this.overlayEl.removeEventListener(
+      'transitionend',
+      this.handleOverlayTransitionEnd,
+    );
+  }
+
+  private scheduleCloseTeardown(): void {
+    this.overlayEl.addEventListener(
+      'transitionend',
+      this.handleOverlayTransitionEnd,
+    );
+    // The timer only has to outlast the fade: read the computed duration
+    // (a host may re-time the token) and add the grace. Zero — reduced
+    // motion, or an environment without computed transitions — still gets
+    // the grace, so the teardown never depends on a transition firing.
+    const fadeMs =
+      (parseFloat(
+        window.getComputedStyle(this.overlayEl).transitionDuration,
+      ) ||
+        0) *
+      1000;
+    this.closeTeardownTimer = window.setTimeout(() => {
+      this.finishCloseTeardown();
+    }, fadeMs + MODAL_CLOSE_TEARDOWN_GRACE_MS);
+  }
+
+  private finishCloseTeardown(): void {
+    // A reopen cancels the teardown outright (cancelCloseTeardown), so by
+    // the time this runs the overlay is closed — safe to remove.
+    this.cancelCloseTeardown();
+    this.overlayEl.remove();
   }
 
   /**

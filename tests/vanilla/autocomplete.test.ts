@@ -269,6 +269,51 @@ describe('AutocompleteDropdown Public API', () => {
     });
   });
 
+  describe('Global listener lifecycle', () => {
+    let addSpy: ReturnType<typeof vi.spyOn>;
+
+    beforeEach(() => {
+      // The spy must be in place before construction: the dropdown must
+      // attach no document-level listener until it opens.
+      addSpy = vi.spyOn(document, 'addEventListener');
+      new AutocompleteDropdown({
+        container,
+        options: testOptions,
+        onSelect: onSelectMock,
+      });
+    });
+
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    it('attaches the outside-click listener only while open', () => {
+      const input = container.querySelector<HTMLInputElement>('.autocomplete-input')!;
+
+      const attachedOutsideClick = () =>
+        addSpy.mock.calls.filter(
+          ([type, , capture]) => type === 'click' && capture === true,
+        ).length;
+
+      // Constructed and closed: no document-level click listener.
+      expect(attachedOutsideClick()).toBe(0);
+
+      input.click();
+      expect(attachedOutsideClick()).toBe(1);
+    });
+
+    it('detaches the global listeners on close', () => {
+      const input = container.querySelector<HTMLInputElement>('.autocomplete-input')!;
+      input.click();
+
+      const removeSpy = vi.spyOn(document, 'removeEventListener');
+      const searchInput = document.querySelector<HTMLInputElement>('.autocomplete-search-input')!;
+      searchInput.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+
+      expect(removeSpy).toHaveBeenCalledWith('click', expect.any(Function), true);
+    });
+  });
+
   describe('Dropdown Reopen State Reset', () => {
     let dropdown: AutocompleteDropdown;
 

@@ -154,7 +154,8 @@ export class AutocompleteDropdown {
   }
 
   private onDocumentClick(e: MouseEvent): void {
-    if (!this.isOpen) return;
+    // The listener attaches on open and detaches on close, so it only ever
+    // runs while the dropdown is open; close() guards its own state reset.
     const target = e.target as Node;
     // Only close if clicking outside both container and dropdown
     if (
@@ -329,18 +330,9 @@ export class AutocompleteDropdown {
       this.handleSearchKeydown(e);
     });
 
-    // Click outside to close - use capture phase to check before other handlers
-    document.addEventListener('click', this.documentClickHandler, true);
-
-    // Keep the fixed-position dropdown attached to its trigger while the
-    // window resizes or the page scrolls.
-    window.addEventListener('resize', this.windowResizeHandler, {
-      passive: true,
-    });
-    window.addEventListener('scroll', this.windowScrollHandler, {
-      passive: true,
-      capture: true,
-    });
+    // The document/window listeners (outside-click close, resize/scroll
+    // repositioning) attach on open and detach on close — a closed dropdown
+    // holds no global listeners. Element-scoped listeners stay bound here.
 
     // Handle result clicks
     this.resultsEl.addEventListener('click', this.resultsClickHandler);
@@ -447,6 +439,7 @@ export class AutocompleteDropdown {
     );
     this.applyPlacement(placement);
     this.setTriggerExpanded(true);
+    this.attachGlobalListeners();
 
     // Recalculate the position now that the dropdown is displayed, so the
     // actual rendered height (which may differ from the estimate) is used to
@@ -496,6 +489,7 @@ export class AutocompleteDropdown {
     this.dispatch({ type: 'close' });
     this.dropdownEl.style.display = 'none';
     this.setTriggerExpanded(false);
+    this.detachGlobalListeners();
 
     // Clear the search input
     const searchInput = this.dropdownEl.querySelector(
@@ -761,11 +755,36 @@ export class AutocompleteDropdown {
     this.renderResults();
   }
 
-  public destroy(): void {
-    // Remove global event listeners to prevent memory leaks
+  /**
+   * The global listeners (outside-click close, resize/scroll repositioning)
+   * live only while the dropdown is open: open() attaches them, close()
+   * detaches them, and destroy() detaches whatever remains — a closed
+   * dropdown never holds document/window listeners for its lifetime.
+   */
+  private attachGlobalListeners(): void {
+    // Click outside to close - use capture phase to check before other handlers
+    document.addEventListener('click', this.documentClickHandler, true);
+
+    // Keep the fixed-position dropdown attached to its trigger while the
+    // window resizes or the page scrolls.
+    window.addEventListener('resize', this.windowResizeHandler, {
+      passive: true,
+    });
+    window.addEventListener('scroll', this.windowScrollHandler, {
+      passive: true,
+      capture: true,
+    });
+  }
+
+  private detachGlobalListeners(): void {
     document.removeEventListener('click', this.documentClickHandler, true);
     window.removeEventListener('resize', this.windowResizeHandler);
     window.removeEventListener('scroll', this.windowScrollHandler, true);
+  }
+
+  public destroy(): void {
+    // Remove global event listeners to prevent memory leaks
+    this.detachGlobalListeners();
     this.resultsEl.removeEventListener('click', this.resultsClickHandler);
     this.resultsEl.removeEventListener('mousemove', this.resultsMouseMoveHandler);
 

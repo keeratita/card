@@ -907,4 +907,103 @@ describe('Vanilla CardModal — submit lifecycle edge paths (coverage)', () => {
     }).not.toThrow();
     vi.unstubAllGlobals();
   });
+
+  describe('Close teardown', () => {
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it('tears the overlay down as soon as the fade transition ends', () => {
+      const modal = new CardModal({ adapter });
+      modal.open();
+      modal.close();
+
+      const overlay = document.querySelector('.modal-overlay')!;
+      // jsdom has no TransitionEvent; a plain event carrying the property
+      // is equivalent for the handler's checks.
+      const fadeEnd = new Event('transitionend', { bubbles: true });
+      Object.defineProperty(fadeEnd, 'propertyName', { value: 'opacity' });
+      overlay.dispatchEvent(fadeEnd);
+
+      expect(document.querySelector('.modal-overlay')).toBeNull();
+    });
+
+    it('ignores transition ends that are not the overlay opacity fade', () => {
+      const modal = new CardModal({ adapter });
+      modal.open();
+      modal.close();
+
+      const overlay = document.querySelector('.modal-overlay')!;
+      const contentFade = new Event('transitionend', { bubbles: true });
+      Object.defineProperty(contentFade, 'propertyName', {
+        value: 'transform',
+      });
+      overlay.dispatchEvent(contentFade);
+
+      // The content's transform fade ending must not tear the overlay down.
+      expect(document.querySelector('.modal-overlay')).not.toBeNull();
+    });
+
+    it('removes the overlay after close when no transition reports an end', () => {
+      vi.useFakeTimers();
+      const modal = new CardModal({ adapter });
+      modal.open();
+      modal.close();
+
+      // The node stays until the safety-net timer fires.
+      expect(document.querySelector('.modal-overlay')).not.toBeNull();
+      vi.advanceTimersByTime(1000);
+      expect(document.querySelector('.modal-overlay')).toBeNull();
+    });
+
+    it('a reopen within the fade window cancels the teardown', () => {
+      vi.useFakeTimers();
+      const modal = new CardModal({ adapter });
+      modal.open();
+      modal.close();
+      modal.open();
+
+      vi.advanceTimersByTime(1000);
+      // Reopened: the overlay must survive the (cancelled) teardown.
+      const overlay = document.querySelector('.modal-overlay');
+      expect(overlay).not.toBeNull();
+      expect(overlay!.classList.contains('active')).toBe(true);
+    });
+
+    it('re-attaches the overlay when reopening after the teardown', () => {
+      vi.useFakeTimers();
+      const modal = new CardModal({ adapter });
+      modal.open();
+      modal.close();
+      vi.advanceTimersByTime(1000);
+      // The teardown ran: the closed modal left no hidden node behind.
+      expect(document.querySelector('.modal-overlay')).toBeNull();
+
+      // Reopening re-attaches it — the instance stays reusable.
+      modal.open();
+      const overlay = document.querySelector('.modal-overlay');
+      expect(overlay).not.toBeNull();
+      expect(overlay!.classList.contains('active')).toBe(true);
+    });
+
+    it('the fallback timer outlasts a re-timed fade', () => {
+      // A host re-timing --kg-duration-modal must not have its fade cut:
+      // the fallback timer reads the computed duration. jsdom computes no
+      // transition, so stub the computed value.
+      const computedSpy = vi
+        .spyOn(window, 'getComputedStyle')
+        .mockReturnValue({ transitionDuration: '0.4s' } as CSSStyleDeclaration);
+      vi.useFakeTimers();
+      const modal = new CardModal({ adapter });
+      modal.open();
+      modal.close();
+
+      vi.advanceTimersByTime(450);
+      // 0.4s fade + 0.1s grace = 500ms — not yet.
+      expect(document.querySelector('.modal-overlay')).not.toBeNull();
+      vi.advanceTimersByTime(100);
+      expect(document.querySelector('.modal-overlay')).toBeNull();
+      computedSpy.mockRestore();
+    });
+  });
 });
