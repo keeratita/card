@@ -42,9 +42,12 @@ export class StripeAdapter implements PaymentGateway {
     if (!options.publicKey) {
       throw new Error('Stripe public key is required.');
     }
-    if (options.publicKey.startsWith('sk_')) {
+    // Allowlist, not denylist: only publishable keys may reach the browser.
+    // An sk_-only denylist misses Stripe restricted keys (rk_test_/rk_live_),
+    // which are secrets that must never ship to a client.
+    if (!/^pk_(test|live)_/.test(options.publicKey)) {
       throw new Error(
-        'Stripe secret keys (sk_) must never be exposed in the browser. Provide a publishable key (pk_).',
+        'Stripe publishable key required (pk_test_ or pk_live_). Secret (sk_) and restricted (rk_) keys must never be exposed in the browser.',
       );
     }
     this.publicKey = options.publicKey;

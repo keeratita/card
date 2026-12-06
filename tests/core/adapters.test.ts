@@ -47,6 +47,21 @@ describe('Payment Gateway Adapters', () => {
       );
     });
 
+    it('should reject restricted keys (rk_) and non-publishable keys', () => {
+      // Restricted keys are secrets: the old sk_-only denylist let them
+      // through into the consumer's bundle.
+      expect(() => new StripeAdapter({ publicKey: 'rk_live_restricted_key' })).toThrow(
+        /secret/i,
+      );
+      expect(() => new StripeAdapter({ publicKey: 'not-a-stripe-key' })).toThrow(
+        /publishable/i,
+      );
+    });
+
+    it('should accept live publishable keys', () => {
+      expect(() => new StripeAdapter({ publicKey: 'pk_live_stripe_key' })).not.toThrow();
+    });
+
     it('should correctly format request body and headers for Stripe API', async () => {
       const fetchMock = vi.fn().mockResolvedValue({
         ok: true,
@@ -167,6 +182,14 @@ describe('Payment Gateway Adapters', () => {
       );
     });
 
+    it('should reject keys that are not Omise public keys', () => {
+      // A Stripe key pasted into the Omise adapter fails fast here instead
+      // of at the vault with a confusing 401.
+      expect(() => new OmiseAdapter({ publicKey: 'pk_test_stripe_key' })).toThrow(
+        /public key/i,
+      );
+    });
+
     it('should correctly format request body and basic auth headers for Omise API', async () => {
       const fetchMock = vi.fn().mockResolvedValue({
         ok: true,
@@ -246,7 +269,7 @@ describe('Payment Gateway Adapters', () => {
       await expect(adapter.tokenize(card)).rejects.toThrow(NetworkError);
     });
 
-    it('should not attach the raw card (PAN/CVC) to invalid-email errors', async () => {
+    it('should not attach the raw card (PAN/CVC) or the cardholder email value to invalid-email errors', async () => {
       const error = await adapter
         .tokenize({ ...card, email: 'not-an-email' })
         .then(
@@ -255,11 +278,15 @@ describe('Payment Gateway Adapters', () => {
         );
 
       expect(error).toBeInstanceOf(ApiValidationError);
-      const raw = (error as ApiValidationError).raw as { email: string };
-      expect(raw.email).toBe('not-an-email');
-      // The serialized raw payload must not contain card data
+      const raw = (error as ApiValidationError).raw as { field: string };
+      // The error identifies the failing field without carrying its value:
+      // cardholder email/phone are PII that must not reach consumer logging
+      // sinks through err.raw.
+      expect(raw.field).toBe('email');
+      // The serialized error must not contain card data or the email value.
       expect(JSON.stringify(error)).not.toContain('4111');
       expect(JSON.stringify(error)).not.toContain('123');
+      expect(JSON.stringify(error)).not.toContain('not-an-email');
     });
   });
 

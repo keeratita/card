@@ -13,6 +13,7 @@ import { cleanDigits, toFourDigitYear } from '../formatters/card-formatter';
 import { validateCardFieldsStrict } from './validate-card';
 import { validateEmail, validatePhone } from '../domain/validation';
 import {
+  MAX_CARD_NUMBER_LENGTH,
   MAX_CVC_LENGTH,
   MAX_NAME_LENGTH,
   MAX_ADDRESS_LINE_LENGTH,
@@ -43,7 +44,7 @@ function buildOmisePayload(
   publicKey: string,
 ): { body: string; auth: string } {
   const payload: Record<string, string> = {
-    'card[number]': cleanDigits(card.number),
+    'card[number]': cleanDigits(card.number).slice(0, MAX_CARD_NUMBER_LENGTH),
     'card[expiration_month]': cleanDigits(card.expMonth).slice(0, 2),
     'card[expiration_year]': toFourDigitYear(card.expYear),
     'card[security_code]': cleanDigits(card.cvc).slice(0, MAX_CVC_LENGTH),
@@ -102,9 +103,11 @@ export class OmiseAdapter implements PaymentGateway {
     if (!options.publicKey) {
       throw new Error('Omise public key is required.');
     }
-    if (options.publicKey.startsWith('skey_')) {
+    // Allowlist, mirroring StripeAdapter: only public keys (pkey_) may reach
+    // the browser; secret keys (skey_) must never ship to a client.
+    if (!/^pkey_(test|live)_/.test(options.publicKey)) {
       throw new Error(
-        'Omise secret keys (skey_) must never be exposed in the browser. Provide a public key (pkey_).',
+        'Omise public key required (pkey_test_ or pkey_live_). Secret keys (skey_) must never be exposed in the browser.',
       );
     }
     this.publicKey = options.publicKey;
@@ -118,16 +121,18 @@ export class OmiseAdapter implements PaymentGateway {
       throw new ApiValidationError(
         'Invalid email address.',
         'invalid_email',
-        // Never attach the card object here: it holds the raw PAN and CVC.
-        { email: card.email },
+        // Attach the field name only — never the card object (it holds the
+        // raw PAN and CVC), and never the value itself: cardholder email is
+        // PII that consumers must not leak into logging sinks via err.raw.
+        { field: 'email' },
       );
     }
     if (card.phone && !validatePhone(card.phone)) {
       throw new ApiValidationError(
         'Invalid phone number.',
         'invalid_phone',
-        // Never attach the card object here: it holds the raw PAN and CVC.
-        { phone: card.phone },
+        // Field name only — see the email guard above.
+        { field: 'phone' },
       );
     }
 

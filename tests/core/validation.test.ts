@@ -144,6 +144,15 @@ describe('Security Edge Cases', () => {
     it('should handle XSS payloads', () => {
       expect(luhnCheck('<script>alert(1)</script>')).toBe(false);
     });
+
+    it('should reject over-length PANs instead of silently truncating', () => {
+      // 19 digits, Luhn-valid — the longest number any network allows.
+      expect(luhnCheck('4111111111111111110')).toBe(true);
+      // Same prefix plus one digit: the length check runs before any slice,
+      // so the over-length input is rejected (the old slice-first order
+      // validated the truncated first 19 digits and returned true).
+      expect(luhnCheck('41111111111111111109')).toBe(false);
+    });
   });
 
   describe('Expiry Validation', () => {
