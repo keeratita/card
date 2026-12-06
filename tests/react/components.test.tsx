@@ -559,6 +559,37 @@ describe('React Components', () => {
       expect(screen.getByText('Payment Success!')).toBeDefined();
     });
 
+    it('should render the success summary panel with token, brand, and masked fields', () => {
+      (useCardForm as vi.Mock).mockReturnValue({
+        ...mockUseCardFormReturn,
+        isSuccess: true,
+        brand: 'visa',
+        successSummary: {
+          tokenId: 'tok_panel',
+          brand: 'VISA',
+          items: [{ label: 'Email', value: 'j***@***.com', masked: true }],
+        },
+      });
+
+      render(
+        <CardForm
+          adapter={{ name: 'Stripe', tokenize: async () => ({ id: 'tok_1', gateway: 'stripe', raw: {} } as Token) }}
+          onSubmit={() => {}}
+        />
+      );
+
+      const panel = document.querySelector('.token-status');
+      expect(panel).toBeDefined();
+      expect(panel!.textContent).toContain('Tokenized Successfully');
+      expect(panel!.textContent).toContain('Stripe');
+      expect(panel!.textContent).toContain('VISA');
+      expect(panel!.textContent).toContain('tok_panel');
+      expect(panel!.textContent).toContain('Email');
+      expect(panel!.textContent).toContain('j***@***.com');
+      // The panel takes focus so the completion is announced.
+      expect(document.activeElement).toBe(panel);
+    });
+
     it('should show tokenizing state', () => {
       (useCardForm as vi.Mock).mockReturnValue({
         ...mockUseCardFormReturn,

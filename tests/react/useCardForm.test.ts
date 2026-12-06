@@ -595,6 +595,65 @@ describe('React useCardForm Hook', () => {
       expect(result.current.isTokenizing).toBe(false);
     });
 
+    it('falls back to the shared failure copy when the Error carries no message', async () => {
+      // An Error with an empty message must not render an empty banner —
+      // the lang-table copy is the floor for every failed phase.
+      const tokenize = vi.fn().mockRejectedValue(new Error(''));
+      const adapter = createMockAdapter(tokenize as PaymentGateway['tokenize']);
+      const { result } = renderHook(() => useCardForm({ adapter }));
+
+      act(() => {
+        Object.entries(VALID_CARD_VALUES).forEach(([name, value]) => {
+          result.current.setFieldValue(name as keyof CardFormValues, value);
+        });
+      });
+
+      await act(async () => {
+        await result.current.handleSubmit();
+      });
+
+      expect(result.current.paymentError).toBe(
+        'Payment processing failed. Please try again.',
+      );
+    });
+
+    it('exposes the success summary: token id, brand, and masked preset fields', async () => {
+      const tokenize = vi.fn().mockResolvedValue({
+        id: 'tok_sum',
+        gateway: 'stripe',
+        raw: {},
+      });
+      const { result } = renderHook(() =>
+        useCardForm({
+          adapter: createMockAdapter(tokenize as PaymentGateway['tokenize']),
+          preset: 'contact',
+        }),
+      );
+
+      act(() => {
+        Object.entries(VALID_CARD_VALUES).forEach(([name, value]) => {
+          result.current.setFieldValue(name as keyof CardFormValues, value);
+        });
+        result.current.setFieldValue('email', 'jane@example.com');
+        result.current.setFieldValue('phone', '+66812345678');
+      });
+
+      await act(async () => {
+        await result.current.handleSubmit();
+      });
+
+      // Pin the masked display the panel renders: email keeps its first
+      // character, phone only its last two digits.
+      expect(result.current.successSummary).toEqual({
+        tokenId: 'tok_sum',
+        brand: 'VISA',
+        items: [
+          { label: 'Email', value: 'j***@***.com', masked: true },
+          { label: 'Phone', value: '+***-****78', masked: true },
+        ],
+      });
+    });
+
     it('should ignore re-entrant submits while a tokenize is in flight', async () => {
       const gate = deferred<{ id: string; gateway: string; raw: unknown }>();
       const tokenize = vi.fn(() => gate.promise);

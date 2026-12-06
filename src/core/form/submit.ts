@@ -20,23 +20,25 @@ import { CARD_FORM_TEXT_EN } from '../../lang/en';
  * owns the state container); everything after the gate is here.
  */
 
-export type SubmitPhaseName =
-  | 'tokenizing'
-  | 'processing'
-  | 'success'
-  | 'failed';
-
+/** Every transition of the submit lifecycle. The terminal members carry
+ *  their result; bindings switch on `name` and narrow — no optional
+ *  payload fields, so no defensive guards in binding renderers. */
 export type SubmitOutcome =
-  | { phase: 'invalid'; error: Error }
-  | { phase: 'failed'; error: Error }
-  | { phase: 'success'; token: Token };
+  | { name: 'invalid'; error: Error }
+  | { name: 'failed'; error: Error }
+  | { name: 'success'; token: Token };
+
+export type SubmitPhase =
+  | { name: 'tokenizing' }
+  | { name: 'processing' }
+  | SubmitOutcome;
 
 export interface SubmitRunnerOptions {
   adapter: PaymentGateway;
   onSubmit?: (data: { token: Token }) => Promise<void> | void;
   onError?: (error: Error) => void;
   /** Binding-rendered lifecycle transitions (button state, DOM classes). */
-  onPhase?: (phase: SubmitPhaseName, outcome?: SubmitOutcome) => void;
+  onPhase?: (phase: SubmitPhase) => void;
 }
 
 export interface SubmitRunnerInput {
@@ -64,56 +66,59 @@ export async function runSubmit(
       CARD_FORM_TEXT_EN.validationError,
     );
     options.onError?.(validationError);
-    options.onPhase?.('failed', { phase: 'invalid', error: validationError });
-    return { phase: 'invalid', error: validationError };
+    options.onPhase?.({ name: 'invalid', error: validationError });
+    return { name: 'invalid', error: validationError };
   }
 
   // 2. Build from the validated values.
   const card: Card = buildCard(input.values, input.buildFields);
 
   // 3. Tokenize.
-  options.onPhase?.('tokenizing');
+  options.onPhase?.({ name: 'tokenizing' });
   let token: Token;
   try {
     token = await options.adapter.tokenize(card);
   } catch (err) {
-    const error =
-      err instanceof Error
-        ? err
-        : // Non-Error rejections surface the generic copy in the UI (a raw
-          // rejection value can be internal junk); the value itself stays
-          // reachable on `cause` for consumers.
-          new Error(CARD_FORM_TEXT_EN.paymentFailed, { cause: err });
+    const error = toPaymentError(err);
     options.onError?.(error);
-    options.onPhase?.('failed', { phase: 'failed', error });
-    return { phase: 'failed', error };
+    options.onPhase?.({ name: 'failed', error });
+    return { name: 'failed', error };
   }
 
   // 4. Hand off to the host, awaiting thenables (incl. cross-realm
   // promises) so the double-loading lifecycle waits for the backend.
-  options.onPhase?.('processing');
+  options.onPhase?.({ name: 'processing' });
   try {
     const result = options.onSubmit?.({ token });
     if (isThenable(result)) {
       await result;
     }
   } catch (err) {
-    const error =
-      err instanceof Error
-        ? err
-        : new Error(CARD_FORM_TEXT_EN.paymentFailed, { cause: err });
+    const error = toPaymentError(err);
     options.onError?.(error);
-    options.onPhase?.('failed', { phase: 'failed', error });
-    return { phase: 'failed', error };
+    options.onPhase?.({ name: 'failed', error });
+    return { name: 'failed', error };
   }
 
   // 5. Scrub — dereference sensitive state before reporting success.
   input.scrub();
 
   // 6. Report.
-  const outcome: SubmitOutcome = { phase: 'success', token };
-  options.onPhase?.('success', outcome);
+  const outcome: SubmitOutcome = { name: 'success', token };
+  options.onPhase?.(outcome);
   return outcome;
+}
+
+/**
+ * Rejection reasons surface as Errors: an Error passes through untouched,
+ * anything else wraps with the generic payment-failed copy (a raw rejection
+ * value can be internal junk and must not reach the UI) while staying
+ * reachable on `cause` for consumers.
+ */
+function toPaymentError(err: unknown): Error {
+  return err instanceof Error
+    ? err
+    : new Error(CARD_FORM_TEXT_EN.paymentFailed, { cause: err });
 }
 
 /**

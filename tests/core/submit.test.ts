@@ -27,7 +27,7 @@ describe('submit pipeline', () => {
         onSubmit: async () => {
           order.push('host');
         },
-        onPhase: (phase) => order.push(phase),
+        onPhase: (phase) => order.push(phase.name),
       },
       {
         values,
@@ -39,7 +39,7 @@ describe('submit pipeline', () => {
         scrub: () => order.push('scrub'),
       },
     );
-    expect(outcome).toEqual({ phase: 'success', token });
+    expect(outcome).toEqual({ name: 'success', token });
     expect(order).toEqual([
       'validate',
       'tokenizing',
@@ -80,7 +80,7 @@ describe('submit pipeline', () => {
       { adapter: { name: 'Stripe', tokenize }, onError },
       { values, buildFields: [], validate: () => false, scrub: () => {} },
     );
-    expect(outcome.phase).toBe('invalid');
+    expect(outcome.name).toBe('invalid');
     expect(tokenize).not.toHaveBeenCalled();
     expect(onError).toHaveBeenCalledTimes(1);
     const err = onError.mock.calls[0][0] as ApiValidationError;
@@ -94,7 +94,7 @@ describe('submit pipeline', () => {
       { adapter: gateway(async () => token) },
       { values, buildFields: [], validate: () => true, scrub: () => {} },
     );
-    expect(outcome.phase).toBe('success');
+    expect(outcome.name).toBe('success');
   });
 
   it('classifies a tokenize rejection as failed without scrubbing', async () => {
@@ -105,18 +105,18 @@ describe('submit pipeline', () => {
       { adapter: gateway(async () => { throw boom; }), onError },
       { values, buildFields: [], validate: () => true, scrub },
     );
-    expect(outcome).toEqual({ phase: 'failed', error: boom });
+    expect(outcome).toEqual({ name: 'failed', error: boom });
     expect(onError).toHaveBeenCalledWith(boom);
     expect(scrub).not.toHaveBeenCalled();
   });
 
-  it('wraps a non-Error rejection with the payment-failed copy, keeping the cause', async () => {
+  it('wraps a non-Error tokenize rejection with the payment-failed copy, keeping the cause', async () => {
     const onError = vi.fn();
     const outcome = await runSubmit(
       { adapter: gateway(async () => { throw 'string failure'; }), onError },
       { values, buildFields: [], validate: () => true, scrub: () => {} },
     );
-    expect(outcome.phase).toBe('failed');
+    expect(outcome.name).toBe('failed');
     const error = (outcome as { error: Error }).error;
     // The UI gets the generic copy (a raw rejection value can be internal
     // junk); the value itself stays reachable on `cause`.
@@ -138,8 +138,24 @@ describe('submit pipeline', () => {
       },
       { values, buildFields: [], validate: () => true, scrub },
     );
-    expect(outcome).toEqual({ phase: 'failed', error: boom });
+    expect(outcome).toEqual({ name: 'failed', error: boom });
+    expect(onError).toHaveBeenCalledWith(boom);
     expect(scrub).not.toHaveBeenCalled();
+  });
+
+  it('wraps a non-Error host rejection with the payment-failed copy', async () => {
+    const outcome = await runSubmit(
+      {
+        adapter: gateway(async () => token),
+        // eslint-disable-next-line @typescript-eslint/no-throw-literal
+        onSubmit: (() => { throw 'backend exploded'; }) as never,
+      },
+      { values, buildFields: [], validate: () => true, scrub: () => {} },
+    );
+    expect(outcome.name).toBe('failed');
+    const error = (outcome as { error: Error }).error;
+    expect(error.message).toBe(CARD_FORM_TEXT_EN.paymentFailed);
+    expect(error.cause).toBe('backend exploded');
   });
 
   it('does not hang when the host returns a plain value', async () => {
@@ -150,7 +166,7 @@ describe('submit pipeline', () => {
       },
       { values, buildFields: [], validate: () => true, scrub: () => {} },
     );
-    expect(outcome.phase).toBe('success');
+    expect(outcome.name).toBe('success');
   });
 
   it('awaits a thenable host result before scrubbing', async () => {

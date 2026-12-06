@@ -6,6 +6,7 @@ import {
   Token,
 } from '../../core/domain/card';
 import { CARD_FORM_TEXT_EN } from '../../lang/en';
+import { reducedMotionScrollOptions } from '../../vanilla/reduced-motion';
 import { useCardForm, CardFormValues } from '../useCardForm';
 import { CreditCardPreview } from './card-preview';
 import { FormFieldsGroup } from './form-fields-group';
@@ -39,6 +40,7 @@ export function CardForm({
     isTokenizing,
     isProcessing,
     isSuccess,
+    successSummary,
     paymentError,
     isFlipped,
     handleChange,
@@ -59,6 +61,7 @@ export function CardForm({
   const cardLabelText = cardLabel || adapter.name.toUpperCase();
 
   const formRef = useRef<HTMLFormElement>(null);
+  const successPanelRef = useRef<HTMLDivElement>(null);
 
   // Move focus to the first invalid field when the submit gate fails: the
   // error banner alone leaves keyboard/AT users tabbing back through the
@@ -71,6 +74,18 @@ export function CardForm({
     );
     firstInvalid?.focus();
   }, [paymentError]);
+
+  // Hand focus to the success panel: the submit button is disabled now, so
+  // without this the completion is unannounced and focus falls to <body>.
+  // role="status" (polite) lets AT read the outcome.
+  useEffect(() => {
+    const panel = successPanelRef.current;
+    if (!panel) return;
+    panel.focus();
+    panel.scrollIntoView(
+      reducedMotionScrollOptions({ behavior: 'smooth', block: 'nearest' }),
+    );
+  }, [isSuccess, successSummary]);
 
   return (
     <div className='kg-card-container'>
@@ -129,6 +144,51 @@ export function CardForm({
           />
         </div>
       </form>
+
+      {/* Success tokenized status — same panel the vanilla binding renders
+          (token id, brand, masked optional fields); the stylesheet hides
+          .status-panel by default, so the mounted panel opts back in. */}
+      {isSuccess && successSummary && (
+        <div
+          ref={successPanelRef}
+          className="status-panel token-status"
+          role="status"
+          tabIndex={-1}
+          style={{ display: 'flex' }}
+        >
+          <div className="status-title">
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.5"
+            >
+              <polyline points="20 6 9 17 4 12"></polyline>
+            </svg>
+            {CARD_FORM_TEXT_EN.tokenizedSuccessfully}
+          </div>
+          <div className="status-detail token-detail">
+            <p>
+              <strong>{CARD_FORM_TEXT_EN.gateway}:</strong> {adapter.name}
+            </p>
+            <p>
+              <strong>{CARD_FORM_TEXT_EN.cardBrand}:</strong>{' '}
+              {successSummary.brand}
+            </p>
+            <p>
+              <strong>{CARD_FORM_TEXT_EN.tokenId}:</strong>{' '}
+              <code>{successSummary.tokenId}</code>
+            </p>
+            {successSummary.items.map((item) => (
+              <p key={item.label}>
+                <strong>{item.label}:</strong> {item.value}
+              </p>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

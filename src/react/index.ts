@@ -1,5 +1,9 @@
 export { useCardForm } from './useCardForm';
-export type { CardFormValues, UseCardFormParams } from './useCardForm';
+export type {
+  CardFormValues,
+  UseCardFormParams,
+  CardFormSuccessSummary,
+} from './useCardForm';
 
 // Main components (backward compatible)
 export { CardForm, CreditCardPreview } from './components';

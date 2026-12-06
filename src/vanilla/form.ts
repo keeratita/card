@@ -638,8 +638,8 @@ export class CardForm {
         adapter: this.options.adapter,
         onSubmit: this.options.onSubmit,
         onError: this.options.onError,
-        onPhase: (phase, outcome) => {
-          if (phase === 'tokenizing') {
+        onPhase: (phase) => {
+          if (phase.name === 'tokenizing') {
             if (errorMsg) {
               errorMsg.style.display = 'none';
             }
@@ -649,9 +649,9 @@ export class CardForm {
             submitBtn.disabled = true;
             spinner.style.display = 'block';
             btnText.innerText = CARD_FORM_TEXT_EN.tokenizing;
-          } else if (phase === 'processing') {
+          } else if (phase.name === 'processing') {
             btnText.innerText = CARD_FORM_TEXT_EN.processing;
-          } else if (phase === 'failed') {
+          } else if (phase.name === 'invalid' || phase.name === 'failed') {
             spinner.style.display = 'none';
             submitBtn.disabled = false;
             /* istanbul ignore next -- the constructor normalizes submitButtonText to a non-empty string */
@@ -659,7 +659,7 @@ export class CardForm {
               this.options.submitButtonText || CARD_FORM_TEXT_EN.submitDefault;
 
             if (errorMsg) {
-              if (outcome && outcome.phase === 'invalid') {
+              if (phase.name === 'invalid') {
                 // The typed validation_error already fired through onError
                 // (documented contract); render the summary and move focus
                 // to the first invalid field so keyboard/AT users can
@@ -671,12 +671,8 @@ export class CardForm {
                   .querySelector<HTMLElement>('[aria-invalid="true"]')
                   ?.focus();
               } else {
-                const errMessage =
-                  outcome && outcome.phase === 'failed'
-                    ? outcome.error.message
-                    : '';
                 errorMsg.innerText =
-                  errMessage || CARD_FORM_TEXT_EN.paymentFailed;
+                  phase.error.message || CARD_FORM_TEXT_EN.paymentFailed;
                 errorMsg.style.display = 'block';
 
                 const listEl = this.formEl.querySelector(
@@ -704,7 +700,9 @@ export class CardForm {
                 }
               }
             }
-          } else if (phase === 'success') {
+          } else {
+            // success — SubmitPhase is exhaustive, so everything that is
+            // not tokenizing/processing/invalid/failed lands here.
             spinner.style.display = 'none';
             submitBtn.classList.add('success');
             btnText.innerHTML = `
@@ -725,12 +723,7 @@ export class CardForm {
             const tokenDetail = this.element.querySelector(
               '.token-detail',
             ) as HTMLElement;
-            if (
-              statusPanel &&
-              tokenDetail &&
-              outcome &&
-              outcome.phase === 'success'
-            ) {
+            if (statusPanel && tokenDetail) {
               statusPanel.style.display = 'flex';
 
               /* istanbul ignore next -- detectCardBrand only returns non-empty
@@ -738,7 +731,7 @@ export class CardForm {
               let detailsHtml = `
                 <strong>${escapeHtml(CARD_FORM_TEXT_EN.gateway)}:</strong> ${escapeHtml(this.options.adapter.name)}<br>
                 <strong>${escapeHtml(CARD_FORM_TEXT_EN.cardBrand)}:</strong> ${escapeHtml((detectCardBrand(fullNumber) || 'unknown').toUpperCase())}<br>
-                <strong>${escapeHtml(CARD_FORM_TEXT_EN.tokenId)}:</strong> <code>${escapeHtml(outcome.token.id)}</code>
+                <strong>${escapeHtml(CARD_FORM_TEXT_EN.tokenId)}:</strong> <code>${escapeHtml(phase.token.id)}</code>
               `;
 
               /* istanbul ignore next -- the constructor normalizes preset ('none' default) */
