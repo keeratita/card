@@ -8,7 +8,6 @@ import {
   validatePhone,
   validatePostalCode,
   validateCountry,
-  validateGeneric,
   validateCardNumber,
 } from '../../src/core/domain/validation';
 
