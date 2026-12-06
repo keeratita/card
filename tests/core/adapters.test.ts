@@ -542,9 +542,11 @@ describe('Adapter branch completions (coverage)', () => {
     vi.stubGlobal('fetch', fetchMock);
 
     const adapter = new OmiseAdapter({ publicKey: 'pkey_test_omise_key' });
+    // The shared lang copy — the same wording every binding renders for a
+    // malformed phone, so the adapter's gate can't drift from the form's.
     await expect(
       adapter.tokenize({ ...card, phone: '12' }),
-    ).rejects.toThrow('Invalid phone number.');
+    ).rejects.toThrow('Enter a valid phone number.');
     expect(fetchMock).not.toHaveBeenCalled();
   });
 

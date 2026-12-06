@@ -6,6 +6,7 @@ import {
   validateName,
 } from '../domain/validation';
 import { ApiValidationError } from './base';
+import { CARD_FORM_TEXT_EN } from '../../lang/en';
 
 export interface ValidationError {
   field: string;
@@ -13,21 +14,42 @@ export interface ValidationError {
   message: string;
 }
 
-/** Validate all required card fields and return structured errors. */
+/** Validate all required card fields and return structured errors.
+ *  Messages come from the shared lang table — the same copy every
+ *  binding renders for the same failure — so an adapter's raw error can
+ *  never drift from the form's wording. The snake_case codes below are
+ *  the adapter layer's stable identifiers; they stay as they are because
+ *  consumers branch on them. */
 export function validateCardFields(card: Card): ValidationError[] {
   const errors: ValidationError[] = [];
 
   if (!validateCardNumber(card.number)) {
-    errors.push({ field: 'number', code: 'invalid_card_number', message: 'Invalid card number.' });
+    errors.push({
+      field: 'number',
+      code: 'invalid_card_number',
+      message: CARD_FORM_TEXT_EN.invalidCardNumber,
+    });
   }
   if (!validateExpiry(card.expMonth, card.expYear)) {
-    errors.push({ field: 'expiry', code: 'invalid_expiry', message: 'Card expired or invalid.' });
+    errors.push({
+      field: 'expiry',
+      code: 'invalid_expiry',
+      message: CARD_FORM_TEXT_EN.invalidExpiry,
+    });
   }
   if (!validateCvc(card.cvc, card.number)) {
-    errors.push({ field: 'cvc', code: 'invalid_cvc', message: 'Invalid CVC.' });
+    errors.push({
+      field: 'cvc',
+      code: 'invalid_cvc',
+      message: CARD_FORM_TEXT_EN.invalidCvc,
+    });
   }
   if (!validateName(card.name)) {
-    errors.push({ field: 'name', code: 'invalid_name', message: 'Invalid cardholder name.' });
+    errors.push({
+      field: 'name',
+      code: 'invalid_name',
+      message: CARD_FORM_TEXT_EN.invalidName,
+    });
   }
 
   return errors;

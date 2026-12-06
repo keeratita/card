@@ -1,5 +1,4 @@
-const HTTPS_ERROR_MESSAGE =
-  'SECURITY: Payment operations require HTTPS. Please access the site over a secure connection.';
+import { ADAPTER_TEXT_EN } from '../../lang/en';
 
 export function enforceHttps(): void {
   if (typeof window === 'undefined' || !window.location) return;
@@ -9,7 +8,10 @@ export function enforceHttps(): void {
     hostname !== 'localhost' &&
     hostname !== '127.0.0.1'
   ) {
-    throw new PaymentGatewayError(HTTPS_ERROR_MESSAGE, 'https_required');
+    throw new PaymentGatewayError(
+      ADAPTER_TEXT_EN.httpsRequired,
+      'https_required',
+    );
   }
 }
 
@@ -83,16 +85,34 @@ export function normalizeNetworkError(error: unknown): NetworkError {
   // DOMException inherits from Error in modern browsers, so the AbortError
   // check must come first or timeouts would surface as generic network errors.
   if (error instanceof DOMException && error.name === 'AbortError') {
-    return new NetworkError('Request timed out.', error, 'request_timeout', undefined, {
-      cause: error,
-    });
+    return new NetworkError(
+      ADAPTER_TEXT_EN.requestTimeout,
+      error,
+      'request_timeout',
+      undefined,
+      {
+        cause: error,
+      },
+    );
   }
   if (error instanceof Error) {
-    return new NetworkError(error.message, error, undefined, undefined, { cause: error });
+    return new NetworkError(
+      error.message,
+      error,
+      undefined,
+      undefined,
+      { cause: error },
+    );
   }
-  return new NetworkError('Network connection failed.', error, undefined, undefined, {
-    cause: error,
-  });
+  return new NetworkError(
+    ADAPTER_TEXT_EN.networkFailed,
+    error,
+    undefined,
+    undefined,
+    {
+      cause: error,
+    },
+  );
 }
 export class PaymentGatewayError extends Error {
   constructor(

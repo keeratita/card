@@ -82,3 +82,18 @@ export const CARD_FORM_TEXT_EN = {
   invalidCountry: 'Select a country.',
   invalidField: 'This field is required.',
 } as const;
+
+/**
+ * Runtime copy for the REST adapters (src/core/adapters) — the security
+ * and network messages they throw, and the per-gateway fallbacks for a
+ * failed vault response. One message system: every user-facing string the
+ * adapters produce lives here, so no adapter can drift on wording.
+ */
+export const ADAPTER_TEXT_EN = {
+  httpsRequired:
+    'SECURITY: Payment operations require HTTPS. Please access the site over a secure connection.',
+  requestTimeout: 'Request timed out.',
+  networkFailed: 'Network connection failed.',
+  stripeTokenizationFailed: 'Tokenization failed via Stripe API.',
+  omiseTokenizationFailed: 'Tokenization failed via Omise API.',
+} as const;
