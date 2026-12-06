@@ -147,8 +147,8 @@ describe('Additional Public Formatters', () => {
 
     it('pins every brand range and cross-checks the acceptance gates', () => {
       // 19-digit PANs the library formats and Luhn-validates must pass the
-      // pre-gate too (the contradiction the audit found). Fixtures verified
-      // Luhn-valid with the same checksum the validators run.
+      // pre-gate too. Fixtures verified Luhn-valid with the same checksum
+      // the validators run.
       expect(isCardLengthValid('4000000000000000006')).toBe(true); // Visa 19
       expect(validateCardNumber('4000000000000000006')).toBe(true);
       expect(isCardLengthValid('2221000000000000000')).toBe(true); // MC 19
