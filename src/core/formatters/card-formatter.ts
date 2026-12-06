@@ -4,6 +4,7 @@ import {
 } from '../domain/brand';
 import type { CardBrand } from '../domain/brand';
 import {
+  AMEX_CARD_NUMBER_LENGTH,
   MAX_CARD_NUMBER_LENGTH,
   MIN_CARD_NUMBER_LENGTH,
 } from '../constants';
@@ -32,7 +33,7 @@ export function formatCardNumber(value: string): string {
     const parts = [
       clean.substring(0, 4),
       clean.substring(4, 10),
-      clean.substring(10, 15),
+      clean.substring(10, AMEX_CARD_NUMBER_LENGTH),
     ].filter(Boolean);
     return parts.join(' ');
   } else {
@@ -93,7 +94,7 @@ export function formatCvc(value: string, cardNumber: string): string {
 // formatter and validators accept (the 19-digit Visa contradiction the
 // audit found).
 const BRAND_LENGTH_RANGES: Record<string, [min: number, max: number]> = {
-  amex: [15, 15],
+  amex: [AMEX_CARD_NUMBER_LENGTH, AMEX_CARD_NUMBER_LENGTH],
   discover: [16, 17],
   diners: [14, 16],
   jcb: [16, 19],

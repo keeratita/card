@@ -16,6 +16,9 @@ export const MAX_EXPIRY_LENGTH = 4;
 // Luhn validation gates on these; per-brand ranges live in
 // core/formatters/card-formatter.ts.
 export const MIN_CARD_NUMBER_LENGTH = 13;
+// Amex is fixed at 15 digits (the 4-6-5 layout); every other brand spans
+// up to MAX_CARD_NUMBER_LENGTH digits in groups of four.
+export const AMEX_CARD_NUMBER_LENGTH = 15;
 
 // 'MM / YY' as the expiry input renders it: the 4 digits of MAX_EXPIRY_LENGTH
 // plus the two separator characters, so a typed "12/26" or a pasted

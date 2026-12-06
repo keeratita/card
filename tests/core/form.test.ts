@@ -5,7 +5,7 @@ import {
   parseExpiry,
   buildCard,
   getCardNumberMaxLength,
-  restoreCaret,
+  computeCaretIndex,
   filterCountries,
   findCountryByCode,
   buildSuccessSummary,
@@ -192,42 +192,29 @@ describe('getCardNumberMaxLength', () => {
   });
 });
 
-describe('restoreCaret', () => {
-  it('restores caret position after formatting', () => {
-    const input = document.createElement('input');
-    input.value = '4111 1111 1111 1111';
-    const setSelectionRange = vi
-      .spyOn(input, 'setSelectionRange')
-      .mockImplementation(() => {});
-    restoreCaret(
-      input,
-      '4111 1111 1111 1111',
-      '4111 1111 1111 1111',
-      5,
-    );
-    expect(setSelectionRange).toHaveBeenCalled();
+describe('computeCaretIndex', () => {
+  it('returns null for a null selection (nothing to position)', () => {
+    expect(computeCaretIndex('4111', '4111', null)).toBeNull();
   });
 
   it('keeps the caret at the end when typing past a group boundary', () => {
-    const input = document.createElement('input');
-    input.value = '4242 4'; // formatted value after typing raw "42424"
-    const setSelectionRange = vi
-      .spyOn(input, 'setSelectionRange')
-      .mockImplementation(() => {});
-    restoreCaret(input, '42424', '4242 4', 5);
-    // Caret must land after the newly formatted space: "4242 4|"
-    expect(setSelectionRange).toHaveBeenCalledWith(6, 6);
+    // Raw "42424" with the caret at 5 formats to "4242 4"; the caret must
+    // land after the newly formatted space: "4242 4|".
+    expect(computeCaretIndex('42424', '4242 4', 5)).toBe(6);
   });
 
   it('keeps the caret aligned to its digit when editing in the middle', () => {
-    const input = document.createElement('input');
-    input.value = '4242 5424 2'; // formatted value after inserting "5"
-    const setSelectionRange = vi
-      .spyOn(input, 'setSelectionRange')
-      .mockImplementation(() => {});
-    restoreCaret(input, '4242 54242', '4242 5424 2', 6);
-    // Caret stays after the 5th digit: "4242 5|424 2"
-    expect(setSelectionRange).toHaveBeenCalledWith(6, 6);
+    // Raw "4242 54242" with the caret after the inserted 5 formats to
+    // "4242 5424 2"; the caret stays after the 5th digit.
+    expect(computeCaretIndex('4242 54242', '4242 5424 2', 6)).toBe(6);
+  });
+
+  it('positions the caret by digit count for an unchanged value', () => {
+    // Positioning counts digits: a caret after two digits stays after two
+    // digits (index 2).
+    expect(
+      computeCaretIndex('4111 1111 1111 1111', '4111 1111 1111 1111', 2),
+    ).toBe(2);
   });
 });
 

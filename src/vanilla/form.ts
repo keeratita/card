@@ -9,15 +9,8 @@ import { getCardLogoSvg } from '../core/domain/card-brand-logos';
 import { resolveCardFormText, type CardFormText } from '../lang/text';
 import { detectCardBrand, getExpectedCvcLength } from '../core/domain/brand';
 import {
-  formatCardNumber,
-  reformatExpiryDate,
-  formatCvc,
-} from '../core/formatters/card-formatter';
-import {
   validateField,
   getFieldErrorMessage,
-  getCardNumberMaxLength,
-  restoreCaret,
   buildSuccessSummary,
 } from '../core/form';
 import type { CardFieldName, CardFormValuesLike } from '../core/form';
@@ -26,11 +19,15 @@ import {
   maskedNumberDisplay,
 } from '../core/form/submit';
 import {
+  applyCardNumberFormatting,
+  applyExpiryFormatting,
+  applyCvcFormatting,
+} from '../shared/input-mutation';
+import {
   prefersReducedMotion,
   reducedMotionScrollOptions,
 } from './reduced-motion';
 import { escapeHtml } from '../core/security';
-import { MAX_EXPIRY_DISPLAY_LENGTH } from '../core/constants';
 import { CountryAutocomplete } from './components/country-autocomplete';
 
 /** Maps DOM field ids (`card-number`) to core `CardFieldName`s (`number`). */
@@ -410,14 +407,10 @@ export class CardForm {
 
     this.on(numInput, 'input', (e) => {
       const target = e.target as HTMLInputElement;
-      const selectionStart = target.selectionStart;
-      const val = target.value;
-      const formatted = formatCardNumber(val);
-      target.value = formatted;
-      restoreCaret(target, val, formatted, selectionStart);
+      // The shared mutation path: format, guarded write, caret, bound.
+      const formatted = applyCardNumberFormatting(target);
 
-      const brand = detectCardBrand(val);
-      target.maxLength = getCardNumberMaxLength(val);
+      const brand = detectCardBrand(target.value);
 
       const numPreview = this.element.querySelector(
         '.card-num-preview',
@@ -445,10 +438,8 @@ export class CardForm {
     this.on(expInput, 'input', (e) => {
       const target = e.target as HTMLInputElement;
       // Normalizes four-digit-year shapes (autofill/paste) before display
-      // formatting — plain formatExpiry would truncate "12/2026" to "12 / 20".
-      const formatted = reformatExpiryDate(target.value);
-      target.value = formatted;
-      target.maxLength = MAX_EXPIRY_DISPLAY_LENGTH;
+      // formatting, and enforces the display bound.
+      const formatted = applyExpiryFormatting(target);
 
       const expPreview = this.element.querySelector(
         '.card-expiry-preview',
@@ -468,8 +459,7 @@ export class CardForm {
 
     this.on(cvcInput, 'input', (e) => {
       const target = e.target as HTMLInputElement;
-      const formatted = formatCvc(target.value, numInput.value);
-      target.value = formatted;
+      const formatted = applyCvcFormatting(target, numInput.value);
 
       const cvcPreview = this.element.querySelector(
         '.card-cvc-preview',

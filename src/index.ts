@@ -55,7 +55,7 @@ export {
   parseExpiry,
   buildCard,
   getCardNumberMaxLength,
-  restoreCaret,
+  computeCaretIndex,
   maskSensitiveValue,
   filterCountries,
   moveHighlight,
@@ -121,3 +121,8 @@ export type {
   CardFormText,
   CardFormTextOverrides,
 } from './lang/text';
+
+// DOM input-mutation helpers (bindings-support): the caret application
+// the framework bindings share. The pure caret-index math
+// (`computeCaretIndex`) lives in core/form above.
+export { restoreCaret } from './shared/input-mutation';

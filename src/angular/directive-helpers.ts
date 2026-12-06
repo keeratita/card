@@ -1,48 +1,39 @@
 import {
-  formatCardNumber,
-  reformatExpiryDate,
-  formatCvc,
-} from '../core/formatters/card-formatter';
-import { restoreCaret } from '../core/form';
+  applyCardNumberFormatting,
+  applyExpiryFormatting,
+  applyCvcFormatting,
+} from '../shared/input-mutation';
 
 /**
- * Normalizes input element caret position and updates value with credit card layout format.
+ * Directive input handlers — thin delegates over the shared
+ * bindings-support mutation path (src/shared/input-mutation.ts), so the
+ * Angular directives and the vanilla form run one tested mutation
+ * sequence instead of two drifting copies.
+ */
+
+/**
+ * Normalizes a card-number input in place: brand grouping, caret
+ * restoration, and the brand's maxLength bound.
  */
 export function handleCardNumberInput(inputEl: HTMLInputElement): void {
-  const selectionStart = inputEl.selectionStart;
-  const rawValue = inputEl.value;
-  const formatted = formatCardNumber(rawValue);
-  // Only update if the value changed to prevent infinite input event loops
-  if (inputEl.value !== formatted) {
-    inputEl.value = formatted;
-  }
-  restoreCaret(inputEl, rawValue, formatted, selectionStart);
+  applyCardNumberFormatting(inputEl);
 }
 
 /**
- * Updates value of input element with expiry format layout (MM / YY).
+ * Normalizes an expiry input in place (MM / YY display, four-digit-year
+ * reduction, display bound).
  */
 export function handleExpiryInput(inputEl: HTMLInputElement): void {
-  // reformatExpiryDate reduces four-digit-year shapes (autofill/paste)
-  // before display formatting — plain formatExpiry would truncate "12/2026"
-  // to "12 / 20".
-  const formatted = reformatExpiryDate(inputEl.value);
-  // Only update if the value changed to prevent infinite input event loops
-  if (inputEl.value !== formatted) {
-    inputEl.value = formatted;
-  }
+  applyExpiryFormatting(inputEl);
 }
 
 /**
- * Updates value of input element with standard CVC bounds.
+ * Bounds a CVC input to the brand's expected length (Amex 4, everyone
+ * else 3).
  */
 export function handleCvcInput(
   inputEl: HTMLInputElement,
   cardNumber: string,
 ): void {
-  const formatted = formatCvc(inputEl.value, cardNumber);
-  // Only update if the value changed to prevent infinite input event loops
-  if (inputEl.value !== formatted) {
-    inputEl.value = formatted;
-  }
+  applyCvcFormatting(inputEl, cardNumber);
 }
