@@ -681,6 +681,11 @@ export class CountrySelectComponent {
     });
     if (!isComboboxKeyHandled(command)) return;
     event.preventDefault();
+    // A consumed key must not bubble to document-level handlers: without
+    // this, Escape closing the dropdown also triggers any document-level
+    // Escape listener (e.g. a host page's modal). React already stops
+    // propagation — parity.
+    event.stopPropagation();
 
     if (command.type === 'open') {
       this.openDropdown();

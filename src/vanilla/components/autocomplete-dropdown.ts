@@ -345,6 +345,10 @@ export class AutocompleteDropdown {
     });
     if (!isComboboxKeyHandled(command)) return;
     e.preventDefault();
+    // A consumed key must not bubble: without this, Escape closing the
+    // dropdown ALSO closed the checkout modal on the same press (React
+    // already stopped propagation; Angular now matches).
+    e.stopPropagation();
 
     switch (command.type) {
       case 'open':

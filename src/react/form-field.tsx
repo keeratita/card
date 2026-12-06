@@ -127,9 +127,17 @@ export function FormField({
         autoComplete={fieldAutoComplete}
         required={required}
         maxLength={fieldMaxLength}
+        aria-invalid={!!error}
+        aria-describedby={
+          showErrorMessage && hasError ? `card-${name}-error` : undefined
+        }
       />
       {showErrorMessage && hasError && (
-        <span className="form-field__error" role="alert">
+        <span
+          id={`card-${name}-error`}
+          className="form-field__error"
+          role="alert"
+        >
           {errorMessage || error}
         </span>
       )}

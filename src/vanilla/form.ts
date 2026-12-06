@@ -49,7 +49,18 @@ export class CardForm {
   private readonly activeFields: OptionalCardField[];
   private formEl!: HTMLFormElement;
   private countryAutocomplete: CountryAutocomplete | null = null;
-  private isSubmitting = false;
+  // True while a tokenize request is in flight. The public getter below
+  // exposes it (the modal guards dismissals with it); the field is internal.
+  private submitInFlight = false;
+
+  /**
+   * True while a tokenize request is in flight. The modal uses this to
+   * ignore dismissals mid-payment — the request would keep running
+   * invisibly and the token may vault anyway (duplicate risk on retry).
+   */
+  public get isSubmitting(): boolean {
+    return this.submitInFlight;
+  }
   private listeners: Array<{ el: EventTarget | null; event: string; handler: EventListenerOrEventListenerObject | null }> = [];
 
   constructor(container: HTMLElement | string, options: CardFormOptions) {
@@ -154,7 +165,7 @@ export class CardForm {
                 aria-invalid="false"
                 aria-describedby="card-number-error"
               >
-              <span class="field-error" id="card-number-error" role="alert"></span>
+              <span class="field-error" id="card-number-error"></span>
             </div>
 
             <!-- Expiry & CVC row wrapper -->
@@ -173,7 +184,7 @@ export class CardForm {
                   aria-invalid="false"
                   aria-describedby="card-expiry-error"
                 >
-                <span class="field-error" id="card-expiry-error" role="alert"></span>
+                <span class="field-error" id="card-expiry-error"></span>
               </div>
 
               <div class="ios-input-row row-cvc">
@@ -191,7 +202,7 @@ export class CardForm {
                   aria-invalid="false"
                   aria-describedby="card-cvc-error"
                 >
-                <span class="field-error" id="card-cvc-error" role="alert"></span>
+                <span class="field-error" id="card-cvc-error"></span>
               </div>
             </div>
 
@@ -209,13 +220,13 @@ export class CardForm {
                 aria-invalid="false"
                 aria-describedby="card-name-error"
               >
-              <span class="field-error" id="card-name-error" role="alert"></span>
+              <span class="field-error" id="card-name-error"></span>
             </div>
           </div>
 
           <div class="error-text validation-error-msg" id="form-error-msg" role="alert" aria-live="assertive">${escapeHtml(CARD_FORM_TEXT_EN.validationError)}</div>
 
-          <button type="submit" class="pay-btn submit-btn" style="margin-top: 28px;" aria-label="Submit payment">
+          <button type="submit" class="pay-btn submit-btn" style="margin-top: 28px;">
             <div class="spinner btn-spinner"></div>
             <span class="btn-text">${safeSubmitButtonText}</span>
           </button>
@@ -223,7 +234,7 @@ export class CardForm {
       </div>
 
       <!-- Success tokenized status -->
-      <div class="status-panel token-status">
+      <div class="status-panel token-status" role="status" tabindex="-1">
         <div class="status-title">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="vertical-align: middle;">
             <polyline points="20 6 9 17 4 12"></polyline>
@@ -282,7 +293,7 @@ export class CardForm {
       // assignment wipes out any previously appended nodes.
       row.innerHTML = `
         <label class="ios-label" for="card-${fieldKey}">${safeLabelText}</label>
-        <span class="field-error" id="card-${fieldKey}-error" role="alert"></span>
+        <span class="field-error" id="card-${fieldKey}-error"></span>
       `;
       row.appendChild(hiddenInput);
       row.appendChild(container);
@@ -349,7 +360,7 @@ export class CardForm {
         aria-invalid="false"
         aria-describedby="card-${fieldKey}-error"
       >
-      <span class="field-error" id="card-${fieldKey}-error" role="alert"></span>
+      <span class="field-error" id="card-${fieldKey}-error"></span>
     `;
     return row;
   }
@@ -584,7 +595,7 @@ export class CardForm {
   private async handleSubmit(): Promise<void> {
     // Ignore re-entrant submits (Enter key / double-click) while a tokenize
     // request is in flight, preventing duplicate charges.
-    if (this.isSubmitting) return;
+    if (this.submitInFlight) return;
 
     let isFormValid = true;
 
@@ -605,6 +616,13 @@ export class CardForm {
         errorMsg.innerText = CARD_FORM_TEXT_EN.validationError;
         errorMsg.style.display = 'block';
       }
+      // Move focus to the first invalid field: the summary alone leaves
+      // keyboard/AT users tabbing back through the form to locate it.
+      // A failed submit always marks at least one field via validateField.
+      /* istanbul ignore next -- isFormValid false implies an aria-invalid mark */
+      this.formEl
+        .querySelector<HTMLElement>('[aria-invalid="true"]')
+        ?.focus();
       // Per the documented contract, onError fires for client-side
       // validation failures as well as gateway/network failures. The typed
       // error (code validation_error) lets consumers branch programmatically
@@ -625,7 +643,10 @@ export class CardForm {
     const spinner = this.formEl.querySelector('.btn-spinner') as HTMLElement;
     const btnText = this.formEl.querySelector('.btn-text') as HTMLElement;
 
-    this.isSubmitting = true;
+    this.submitInFlight = true;
+    // Screen readers get the busy state; the disabled button alone drops
+    // focus silently (React sets aria-busy on the form already).
+    this.formEl.setAttribute('aria-busy', 'true');
     submitBtn.disabled = true;
     spinner.style.display = 'block';
     btnText.innerText = CARD_FORM_TEXT_EN.tokenizing;
@@ -716,12 +737,18 @@ export class CardForm {
         });
 
         tokenDetail.innerHTML = detailsHtml;
+        // Hand focus to the summary: the submit button is disabled below,
+        // so without this the completion is unannounced and focus falls to
+        // <body>. role="status" (polite) lets AT read the outcome.
+        statusPanel.focus();
         statusPanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
       }
 
-      this.isSubmitting = false;
+      this.submitInFlight = false;
+      this.formEl.setAttribute('aria-busy', 'false');
     } catch (err: unknown) {
-      this.isSubmitting = false;
+      this.submitInFlight = false;
+      this.formEl.setAttribute('aria-busy', 'false');
       spinner.style.display = 'none';
       submitBtn.disabled = false;
       /* istanbul ignore next -- the constructor normalizes submitButtonText to a non-empty string */

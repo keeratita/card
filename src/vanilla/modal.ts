@@ -2,8 +2,6 @@ import { CardForm } from './form';
 import { CardFormOptions } from '../core/domain/card';
 import { isThenable } from '../core/form/is-thenable';
 
-const MODAL_CLOSE_DELAY_MS = 1500;
-
 /** Singleton registry for managing stacked modals (overflow + focus restoration). */
 const modalRegistry: Map<CardModal, string> = new Map();
 
@@ -61,7 +59,9 @@ export class CardModal {
             await result;
           }
         }
-        setTimeout(() => this.close(), MODAL_CLOSE_DELAY_MS);
+        // No auto-close: the old 1.5s timer flashed the success panel by
+        // unread and AT never received it. The shopper dismisses the modal
+        // once they have seen the outcome.
       },
     };
 
@@ -69,14 +69,14 @@ export class CardModal {
 
     this.overlayEl.addEventListener('click', (e) => {
       if (e.target === this.overlayEl) {
-        this.close();
+        this.closeIfIdle();
       }
     });
 
     const closeBtnEl = this.overlayEl.querySelector('.modal-close-btn');
     /* istanbul ignore else -- the close button is part of the overlay template built above */
     if (closeBtnEl) {
-      closeBtnEl.addEventListener('click', () => this.close());
+      closeBtnEl.addEventListener('click', () => this.closeIfIdle());
     }
 
     this.handleEscape = this._handleEscape.bind(this);
@@ -100,9 +100,12 @@ export class CardModal {
     document.addEventListener('keydown', this.handleFocusTrap);
 
     requestAnimationFrame(() => {
-      const firstInput = this.overlayEl.querySelector('input, button');
-      if (firstInput && (firstInput as HTMLElement).focus) {
-        (firstInput as HTMLElement).focus();
+      // The close button precedes the form in the DOM — the old
+      // 'input, button' query landed focus there, so the first Enter press
+      // dismissed the checkout. Focus the first form input instead.
+      const firstInput = this.overlayEl.querySelector('input');
+      if (firstInput) {
+        firstInput.focus();
       }
     });
   }
@@ -137,22 +140,65 @@ export class CardModal {
     this.formInstance.destroy();
   }
 
+  /**
+   * A modal whose overlay left the document (host-page teardown,
+   * `body.innerHTML = ''`) is no longer an active modal. Any stale
+   * document-level listener must neutralize itself on the next keydown
+   * instead of acting on a detached dialog — or, worse, intercepting
+   * keys meant for the live page.
+   */
+  private detachStaleListenersIfOrphaned(): boolean {
+    if (this.overlayEl.isConnected) return false;
+    document.removeEventListener('keydown', this.handleEscape);
+    document.removeEventListener('keydown', this.handleFocusTrap);
+    return true;
+  }
+
   private _handleEscape(e: KeyboardEvent): void {
+    if (this.detachStaleListenersIfOrphaned()) return;
     if (e.key === 'Escape') {
-      this.close();
+      this.closeIfIdle();
     }
   }
 
+  /**
+   * User-initiated dismissal path. Ignored while a tokenize request is in
+   * flight: the request would keep running invisibly, the shopper would
+   * assume failure, and a retry could duplicate the token. Programmatic
+   * close()/destroy() stay unconditional.
+   */
+  private closeIfIdle(): void {
+    if (this.formInstance.isSubmitting) return;
+    this.close();
+  }
+
   private _handleFocusTrap(e: KeyboardEvent): void {
+    // NOTE: no orphan guard here — open() attaches _handleEscape first, so
+    // on any keydown the escape handler runs first and its guard already
+    // neutralized this listener pair when the overlay left the document.
     if (e.key !== 'Tab') return;
 
-    const focusable = this.overlayEl.querySelectorAll(
-      'input, button, [tabindex]:not([tabindex="-1"])',
-    );
+    // Only enabled elements are real tab stops: the submit button is
+    // disabled during tokenization and every input is disabled after
+    // success. Including them meant focus fell to <body> (Tab escaped the
+    // dialog) or wrapped onto a no-op disabled element.
+    const focusable = Array.from(
+      this.overlayEl.querySelectorAll<HTMLElement>(
+        'input, button, [tabindex]:not([tabindex="-1"])',
+      ),
+    ).filter((el) => !el.hasAttribute('disabled'));
     if (focusable.length === 0) return;
 
-    const firstFocusable = focusable[0] as HTMLElement;
-    const lastFocusable = focusable[focusable.length - 1] as HTMLElement;
+    const firstFocusable = focusable[0];
+    const lastFocusable = focusable[focusable.length - 1];
+
+    // Focus escaped the dialog entirely (e.g. dropped to <body> when the
+    // focused submit button was disabled mid-tokenization): pull it back.
+    if (!this.overlayEl.contains(document.activeElement)) {
+      e.preventDefault();
+      (e.shiftKey ? lastFocusable : firstFocusable).focus();
+      return;
+    }
 
     if (e.shiftKey) {
       if (document.activeElement === firstFocusable) {

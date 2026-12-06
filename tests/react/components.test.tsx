@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { CreditCardPreview, CardForm } from '../../src/react/components';
+import { FieldErrorText } from '../../src/react/components/field-error';
 import { useCardForm, CardFormValues, UseCardFormParams } from '../../src/react/useCardForm';
 import type { PaymentGateway, Token } from '../../src/core/domain/card';
 
@@ -632,6 +633,25 @@ describe('React Components', () => {
       ).not.toBeNull();
     });
 
+    it('moves focus to the first invalid field when the submit gate fails', () => {
+      (useCardForm as vi.Mock).mockReturnValue({
+        ...mockUseCardFormReturn,
+        paymentError: 'Please correct the invalid fields above.',
+        errors: { number: 'Invalid card number' },
+      });
+
+      render(
+        <CardForm
+          adapter={{ name: 'Stripe', tokenize: async () => ({ id: 'tok_1', gateway: 'stripe', raw: {} } as Token) }}
+          onSubmit={() => {}}
+        />
+      );
+
+      expect(document.activeElement).toBe(
+        document.querySelector('[name="number"]'),
+      );
+    });
+
     it('should render with custom initialValues', () => {
       (useCardForm as vi.Mock).mockReturnValue({
         ...mockUseCardFormReturn,
@@ -826,5 +846,21 @@ describe('React Components', () => {
       const errorEl = document.getElementById(describedBy!);
       expect(errorEl?.textContent).toContain('Invalid card number');
     });
+  });
+});
+
+describe('React FieldErrorText', () => {
+  it('renders the message without an alert role', () => {
+    // Library rows pair these spans with an assertive summary region; a
+    // per-field role="alert" would fire every message at once and get
+    // dropped by screen readers. The association lives on the input
+    // (aria-invalid + aria-describedby); the summary announces.
+    render(
+      <FieldErrorText id="card-number-error" message="Invalid card number" />,
+    );
+    const span = document.getElementById('card-number-error');
+    expect(span).not.toBeNull();
+    expect(span!.getAttribute('role')).toBeNull();
+    expect(span!.textContent).toBe('Invalid card number');
   });
 });

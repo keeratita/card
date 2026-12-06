@@ -1004,8 +1004,11 @@ $border-color: rgba(255, 255, 255, 0.08);
 
 /* --- KEYBOARD FOCUS (WCAG 2.4.7 / 2.4.11) --- */
 /* The controls above set outline: none; restore a visible focus ring for
-   keyboard navigation without changing the glass aesthetic for mouse users. */
+   keyboard navigation without changing the glass aesthetic for mouse users.
+   The ring is an outline, so it stays visible over the error-state border
+   colors (the FormField input was missing from this list entirely). */
 .ios-input:focus-visible,
+.form-field__input:focus-visible,
 .card-country-input:focus-visible,
 .pay-btn:focus-visible,
 .modal-close-btn:focus-visible,

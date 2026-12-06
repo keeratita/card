@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import {
   CardFormPreset,
   OptionalCardField,
@@ -58,6 +58,20 @@ export function CardForm({
 
   const cardLabelText = cardLabel || adapter.name.toUpperCase();
 
+  const formRef = useRef<HTMLFormElement>(null);
+
+  // Move focus to the first invalid field when the submit gate fails: the
+  // error banner alone leaves keyboard/AT users tabbing back through the
+  // form to locate it. A gateway error on an otherwise-clean form finds no
+  // marked field and leaves focus untouched.
+  useEffect(() => {
+    if (!paymentError) return;
+    const firstInvalid = formRef.current?.querySelector<HTMLElement>(
+      '[aria-invalid="true"]',
+    );
+    firstInvalid?.focus();
+  }, [paymentError]);
+
   return (
     <div className='kg-card-container'>
       {/* 3D Card Preview */}
@@ -73,6 +87,7 @@ export function CardForm({
 
       {/* Form Fields */}
       <form
+        ref={formRef}
         onSubmit={handleSubmit}
         className='payment-form-el'
         noValidate

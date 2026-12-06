@@ -525,7 +525,7 @@ describe('Vanilla CardModal', () => {
       modal.destroy();
     });
 
-    it('should keep the modal open until the host callback settles, then close it', async () => {
+    it('should keep the modal open until the host callback settles, then stay open for the shopper to dismiss', async () => {
       vi.useFakeTimers();
       let resolveHost!: () => void;
       const onSubmit = vi.fn(
@@ -552,8 +552,60 @@ describe('Vanilla CardModal', () => {
 
       resolveHost();
       await vi.advanceTimersByTimeAsync(1500);
+      // No auto-close: the success panel stays on screen until the shopper
+      // dismisses it (the old 1.5s timer flashed the outcome by unread).
+      expect(overlay.classList.contains('active')).toBe(true);
+
+      // Once the submit is idle, a user-initiated dismiss works.
+      document.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
+      );
       expect(overlay.classList.contains('active')).toBe(false);
       expect(document.body.style.overflow).toBe('');
+
+      modal.destroy();
+    });
+
+    it('ignores dismissals while a tokenize request is in flight', async () => {
+      vi.useFakeTimers();
+      let resolveTokenize!: () => void;
+      const slowAdapter: PaymentGateway = {
+        name: 'Stripe',
+        tokenize: () =>
+          new Promise((resolve) => {
+            resolveTokenize = () =>
+              resolve({ id: 'tok_1', gateway: 'stripe', raw: {} });
+          }),
+      };
+      const modal = new CardModal({ adapter: slowAdapter });
+      modal.open();
+      const overlay = document.querySelector(
+        '.modal-overlay',
+      ) as HTMLDivElement;
+
+      fillAndSubmitModalForm();
+      await vi.advanceTimersByTimeAsync(0);
+
+      // The request is in flight: user-initiated dismissals are ignored —
+      // the request would keep running invisibly and the token may vault
+      // anyway (duplicate risk on retry).
+      document.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
+      );
+      expect(overlay.classList.contains('active')).toBe(true);
+      (overlay.querySelector('.modal-close-btn') as HTMLElement).click();
+      expect(overlay.classList.contains('active')).toBe(true);
+      overlay.click();
+      expect(overlay.classList.contains('active')).toBe(true);
+
+      resolveTokenize();
+      await vi.advanceTimersByTimeAsync(0);
+      // The submit settled (no host onSubmit configured): dismissing now
+      // works.
+      document.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
+      );
+      expect(overlay.classList.contains('active')).toBe(false);
 
       modal.destroy();
     });
@@ -642,6 +694,89 @@ describe('Vanilla CardModal — focus trap (coverage)', () => {
     expect(emptyTab.defaultPrevented).toBe(false);
     keep.forEach((child) => overlay.appendChild(child));
   });
+
+  it('focuses the first form input on open, not the close button', () => {
+    // Capture the rAF callbacks so we control when autofocus runs. The
+    // close button precedes the form in the DOM — focusing it made the
+    // first Enter press dismiss the checkout.
+    const rafCalls: FrameRequestCallback[] = [];
+    vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => {
+      rafCalls.push(cb);
+      return rafCalls.length;
+    });
+
+    const modal = new CardModal({ adapter });
+    modal.open();
+    const firstInput = document.querySelector(
+      '.modal-overlay input',
+    ) as HTMLInputElement;
+    rafCalls.forEach((cb) => cb(0));
+
+    expect(document.activeElement).toBe(firstInput);
+    modal.destroy();
+    vi.unstubAllGlobals();
+  });
+
+  it('pulls escaped focus back into the dialog on Tab', () => {
+    openModal();
+    // Simulate focus dropping to <body> (e.g. the focused submit button was
+    // disabled mid-tokenization): Tab must pull focus back in, not escape
+    // to the host page behind the overlay.
+    (document.activeElement as HTMLElement)?.blur();
+    expect(document.activeElement).toBe(document.body);
+
+    const event = tab();
+    expect(event.defaultPrevented).toBe(true);
+    expect(document.activeElement).toBe(
+      document.querySelector('.modal-close-btn'),
+    );
+  });
+
+  it('pulls escaped focus back on Shift+Tab too', () => {
+    openModal();
+    (document.activeElement as HTMLElement)?.blur();
+    const focusables = [
+      ...document.querySelectorAll<HTMLElement>(
+        '.modal-overlay input, .modal-overlay button',
+      ),
+    ].filter((el) => !el.hasAttribute('disabled'));
+    const last = focusables[focusables.length - 1];
+
+    const event = tab(true);
+    expect(event.defaultPrevented).toBe(true);
+    expect(document.activeElement).toBe(last);
+  });
+
+  it('neutralizes a stale trap when the overlay left the document', () => {
+    openModal();
+    // Host-page teardown: the overlay is detached without close()/destroy()
+    // ever running. The stale document-level trap must not act on — or
+    // intercept keys meant for — a dead dialog: it detaches itself.
+    document.body.innerHTML = '';
+    const first = tab();
+    expect(first.defaultPrevented).toBe(false);
+    // A second Tab proves the listener is gone (no trap runs at all).
+    const second = tab();
+    expect(second.defaultPrevented).toBe(false);
+  });
+
+  it('leaves interior focus alone — Tab and Shift+Tab inside the dialog', () => {
+    openModal();
+    const inputs = [
+      ...document.querySelectorAll<HTMLElement>('.modal-overlay input'),
+    ];
+    // An input that is neither the first nor the last focusable element.
+    const middle = inputs[1];
+    middle.focus();
+
+    const forward = tab();
+    expect(forward.defaultPrevented).toBe(false);
+    expect(document.activeElement).toBe(middle);
+
+    const backward = tab(true);
+    expect(backward.defaultPrevented).toBe(false);
+    expect(document.activeElement).toBe(middle);
+  });
 });
 
 describe('Vanilla CardModal — option & focus branches (coverage)', () => {
@@ -656,7 +791,7 @@ describe('Vanilla CardModal — option & focus branches (coverage)', () => {
     document.body.style.overflow = '';
   });
 
-  it('awaits the consumer onSubmit before auto-closing', async () => {
+  it('awaits the consumer onSubmit', async () => {
     const animateSpy = vi.fn(() => ({}));
     Element.prototype.animate = animateSpy as unknown as typeof Element.prototype.animate;
     const onSubmit = vi.fn().mockResolvedValue(undefined);
@@ -732,8 +867,8 @@ describe('Vanilla CardModal — submit lifecycle edge paths (coverage)', () => {
     await new Promise((resolve) => setTimeout(resolve, 0));
 
     expect(adapter.tokenize).toHaveBeenCalledTimes(1);
-    // The wrapper's onSubmit bridge completes without the `originalOnSubmit`
-    // branch and schedules the delayed close — destroying now must be clean.
+    // The wrapper's onSubmit bridge completes without the
+    // `originalOnSubmit` branch — destroying now must be clean.
     expect(() => modal.destroy()).not.toThrow();
   });
 
@@ -748,7 +883,7 @@ describe('Vanilla CardModal — submit lifecycle edge paths (coverage)', () => {
     const modal = new CardModal({ adapter });
     modal.open();
     // The queued autofocus callback now runs against an empty overlay:
-    // querySelector finds no input/button, so the guard must pass silently.
+    // querySelector finds no input, so the guard must pass silently.
     document.querySelector('.modal-overlay')!.innerHTML = '';
     expect(() => {
       rafCalls.forEach((cb) => cb(0));

@@ -633,6 +633,60 @@ describe('Vanilla CardForm — input handlers (coverage)', () => {
     expect(setInput('.card-expiry-input', '12/2025').value).toBe('12 / 25');
   });
 
+  it('focuses the first invalid field when submit fails validation', async () => {
+    new CardForm('#card-form-container', { adapter });
+    document.querySelector('form')!.dispatchEvent(
+      new Event('submit', { bubbles: true, cancelable: true }),
+    );
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    // The summary alone leaves keyboard/AT users tabbing back through the
+    // form to locate the failing field.
+    expect(document.activeElement).toBe(
+      document.querySelector('.card-number-input'),
+    );
+  });
+
+  it('marks the form aria-busy during tokenization and clears it after', async () => {
+    let resolveTokenize!: (token: Token) => void;
+    const slowAdapter: PaymentGateway = {
+      name: 'Stripe',
+      tokenize: () => new Promise((resolve) => { resolveTokenize = resolve; }),
+    };
+    new CardForm('#card-form-container', { adapter: slowAdapter });
+    setInput('.card-number-input', '4242 4242 4242 4242');
+    setInput('.card-expiry-input', '12 / 30');
+    setInput('.card-cvc-input', '123');
+    setInput('.card-name-input', 'Jane Doe');
+    const formEl = document.querySelector('form')!;
+    formEl.dispatchEvent(
+      new Event('submit', { bubbles: true, cancelable: true }),
+    );
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(formEl.getAttribute('aria-busy')).toBe('true');
+
+    resolveTokenize({ id: 'tok_1', gateway: 'stripe', raw: {} });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(formEl.getAttribute('aria-busy')).toBe('false');
+  });
+
+  it('announces and focuses the success panel after tokenization', async () => {
+    new CardForm('#card-form-container', { adapter });
+    setInput('.card-number-input', '4242 4242 4242 4242');
+    setInput('.card-expiry-input', '12 / 30');
+    setInput('.card-cvc-input', '123');
+    setInput('.card-name-input', 'Jane Doe');
+    document.querySelector('form')!.dispatchEvent(
+      new Event('submit', { bubbles: true, cancelable: true }),
+    );
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    // The submit button is disabled on success, so without focus + a live
+    // region the completion is unannounced (focus would fall to <body>).
+    const panel = document.querySelector('.token-status') as HTMLElement;
+    expect(panel.getAttribute('role')).toBe('status');
+    expect(document.activeElement).toBe(panel);
+  });
+
   it('uppercases the holder preview', () => {
     new CardForm('#card-form-container', { adapter });
     setInput('.card-name-input', 'jane doe');
