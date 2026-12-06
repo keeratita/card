@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { validateCardNumber } from '../../src/core/domain/validation';
 import {
   formatCardNumber,
   formatCvc,
@@ -143,6 +144,28 @@ describe('Additional Public Formatters', () => {
       expect(isCardLengthValid('3400000000000000')).toBe(false); // Amex 16 invalid
       expect(isCardLengthValid('4242')).toBe(false); // too short for any brand
     });
+
+    it('pins every brand range and cross-checks the acceptance gates', () => {
+      // 19-digit PANs the library formats and Luhn-validates must pass the
+      // pre-gate too (the contradiction the audit found). Fixtures verified
+      // Luhn-valid with the same checksum the validators run.
+      expect(isCardLengthValid('4000000000000000006')).toBe(true); // Visa 19
+      expect(validateCardNumber('4000000000000000006')).toBe(true);
+      expect(isCardLengthValid('2221000000000000000')).toBe(true); // MC 19
+      expect(validateCardNumber('2221000000000000000')).toBe(true);
+      expect(isCardLengthValid('3500000000000000006')).toBe(true); // JCB 19
+      expect(validateCardNumber('3500000000000000006')).toBe(true);
+      // Mastercard below the 16-digit minimum, and inside the extended range.
+      expect(isCardLengthValid('555555555555558')).toBe(false); // 15 < 16
+      expect(isCardLengthValid('55555555555555552')).toBe(true); // 17
+      // Diners spans 14–16.
+      expect(isCardLengthValid('36111111111111')).toBe(true); // 14
+      expect(isCardLengthValid('3611111111111111')).toBe(true); // 16
+      expect(isCardLengthValid('3611111111111')).toBe(false); // 13 < 14
+      // Discover keeps its pinned 16–17.
+      expect(isCardLengthValid('6011111111111117')).toBe(true); // 16
+      expect(isCardLengthValid('601111111111111777')).toBe(false); // 18 > 17
+    });
   });
 
   describe('validateCardNumberLength', () => {
@@ -151,7 +174,7 @@ describe('Additional Public Formatters', () => {
         isValid: true,
         brand: 'visa',
         minLength: 13,
-        maxLength: 16,
+        maxLength: 19,
         actualLength: 16,
       });
       expect(validateCardNumberLength('340000000000009')).toEqual({
