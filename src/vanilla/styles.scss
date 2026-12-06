@@ -1,59 +1,174 @@
-/* iOS 17 Translucent Credit Card Styling with Liquid Glass aesthetics */
+/* iOS 17 Translucent Credit Card Styling — Refined Glass.
+   A clean, professional, minimal take on the liquid-glass identity:
+   opaque-leaning surfaces, one accent, a bounded blur budget, and
+   AA contrast throughout. Every visual value routes through a custom
+   property; consuming rules keep the pre-theme literal as their var()
+   fallback, and themes override tokens on a scope class — never
+   individual rules. */
 
-/* Runtime token layer (v4, see GLOSSARY "Token set"): every token below has
-   its current literal as the var() fallback in the consuming rules, so
-   nothing shifts visually until a theme block overrides a token on a scope
-   class. Phase 2 ships the light/dark theme blocks on top of these. */
-:root {
-  --kg-accent: #0a84ff;
-  --kg-danger: #ff453a;
-  --kg-danger-soft: rgba(255, 69, 58, 0.08);
-  --kg-success: #30d158;
+/* Dark and light token sets live in mixins so the automatic media block
+   and the forced theme classes cannot drift apart. The light set only
+   declares what differs; geometry, type, motion, and z stay on :root. */
+@mixin kg-tokens-dark {
+  color-scheme: dark;
+
+  /* palette — contrast verified against the dark surface (#191c23): */
+  --kg-accent: #0a84ff;                 /* 4.7:1 — rings, borders, highlights */
+  --kg-cta-bg: #0062cc;                 /* white on top = 5.8:1 (old button 3.65 ✗) */
+  --kg-cta-fg: #ffffff;
+  --kg-danger: #ff453a;                 /* 5.0:1 */
+  --kg-danger-soft: rgba(255, 69, 58, 0.1);
+  --kg-success: #30d158;                /* 8.4:1 */
+  --kg-success-fg: #08290f;             /* on --kg-success = 7.8:1 (white was 2.0 ✗) */
+  --kg-success-soft: rgba(48, 209, 88, 0.1);
+  --kg-success-border: rgba(48, 209, 88, 0.25);
   --kg-text: #ffffff;
-  --kg-text-muted: rgba(255, 255, 255, 0.55);
-  --kg-text-faint: rgba(255, 255, 255, 0.2);
+  --kg-text-muted: rgba(255, 255, 255, 0.55); /* 6.0:1 */
+  --kg-text-faint: rgba(255, 255, 255, 0.58);  /* 6.5:1 — placeholder (old 0.2 was 1.9 ✗) */
   --kg-border: rgba(255, 255, 255, 0.08);
-  --kg-border-strong: rgba(255, 255, 255, 0.12);
-  --kg-surface: rgba(255, 255, 255, 0.03);
-  --kg-surface-raised: rgba(255, 255, 255, 0.05);
-  --kg-panel: rgba(10, 11, 14, 0.95);
-  --kg-modal-bg: rgba(10, 11, 14, 0.7);
+  --kg-border-strong: rgba(255, 255, 255, 0.14);
+  --kg-hover-border: rgba(255, 255, 255, 0.25);
+  --kg-icon: rgba(255, 255, 255, 0.5);
   --kg-hover: rgba(255, 255, 255, 0.08);
-  --kg-highlight: rgba(10, 132, 255, 0.2);
-  --kg-focus-ring: rgba(10, 132, 255, 0.12);
-  --kg-blur-card: 30px;
-  --kg-blur-list: 20px;
-  --kg-blur-overlay: 25px;
-  --kg-blur-panel: 40px;
+  --kg-selected: rgba(10, 132, 255, 0.15);
+  --kg-highlight: rgba(10, 132, 255, 0.22);
+  --kg-focus-ring: rgba(10, 132, 255, 0.14);
+  --kg-scrollbar: rgba(255, 255, 255, 0.2);
+  --kg-scrollbar-hover: rgba(255, 255, 255, 0.3);
+  --kg-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='rgba(255, 255, 255, 0.5)' d='M2.5 4.5L6 8l3.5-3.5' stroke='rgba(255, 255, 255, 0.5)' stroke-width='1.5' fill='none'/%3E%3C/svg%3E");
+
+  /* surfaces & atmosphere — the container paints its own backdrop so the
+     glass reads on any host page, and the card faces stay legible on any
+     page without a blur filter. */
+  --kg-atmosphere: linear-gradient(165deg, #171a21 0%, #10131a 100%);
+  --kg-surface: rgba(255, 255, 255, 0.04);
+  --kg-surface-raised: rgba(255, 255, 255, 0.06);
+  --kg-panel: rgba(16, 18, 24, 0.92);
+  --kg-modal-bg: rgba(16, 18, 24, 0.88);
+  --kg-scrim: rgba(0, 0, 0, 0.65);
+  --kg-face-bg: linear-gradient(150deg, #1d212b 0%, #232836 55%, #1d212b 100%);
+  --kg-face-tint-a: radial-gradient(circle at 100% 0%, rgba(10, 132, 255, 0.16) 0%, transparent 60%);
+  --kg-face-tint-b: radial-gradient(circle at 0% 100%, rgba(112, 0, 255, 0.14) 0%, transparent 60%);
+  --kg-face-border: rgba(255, 255, 255, 0.14);
+  --kg-signature: rgba(255, 255, 255, 0.05);
+  --kg-signature-alt: rgba(255, 255, 255, 0.1);
+
+  /* effects — blur budget: real backdrop-filter only on the modal overlay
+     and the dropdown panels. Everything else reads as glass through
+     gradients and alpha alone. */
+  --kg-blur-panel: 20px;
+  --kg-blur-overlay: 20px;
   --kg-shadow-card: 0 20px 40px rgba(0, 0, 0, 0.5);
   --kg-shadow-panel: 0 20px 40px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(255, 255, 255, 0.05);
+
+  /* geometry */
   --kg-radius-card: 20px;
   --kg-radius-panel: 14px;
   --kg-radius-modal: 24px;
+  --kg-radius-container: 24px;
   --kg-radius-pill: 9999px;
+
+  /* type */
   --kg-font: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
   --kg-font-mono: "Courier New", Courier, monospace;
+
+  /* motion */
   --kg-duration-fast: 0.2s;
   --kg-duration-modal: 0.3s;
-  --kg-duration-flip: 0.6s;
+  --kg-duration-flip: 0.45s;
   --kg-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --kg-ease-spring: cubic-bezier(0.175, 0.885, 0.32, 1.275);
+
   --kg-z-modal: 1000;
+}
+
+/* Light glass — automatic on light-OS hosts, forceable with
+   .kg-theme-light / .kg-theme-dark. Only the differing tokens are
+   declared; :root's geometry/type/motion/z apply to both modes. */
+@mixin kg-tokens-light {
+  color-scheme: light;
+
+  --kg-accent: #0062cc;                 /* 5.1–5.8:1 on light surfaces */
+  --kg-cta-bg: #0062cc;                 /* white on top = 5.8:1 */
+  --kg-cta-fg: #ffffff;
+  --kg-danger: #b42318;                 /* 6.6:1 on white */
+  --kg-danger-soft: rgba(180, 35, 24, 0.08);
+  --kg-success: #1e7e34;                /* 5.1:1 on white */
+  --kg-success-fg: #ffffff;             /* on --kg-success = 5.1:1 */
+  --kg-success-soft: rgba(30, 126, 52, 0.1);
+  --kg-success-border: rgba(30, 126, 52, 0.25);
+  --kg-text: #16181d;
+  --kg-text-muted: rgba(22, 24, 29, 0.62);  /* 5.0:1 */
+  --kg-text-faint: rgba(22, 24, 29, 0.6);    /* 4.7:1 — placeholder */
+  --kg-border: rgba(22, 24, 29, 0.14);
+  --kg-border-strong: rgba(22, 24, 29, 0.2);
+  --kg-hover-border: rgba(22, 24, 29, 0.28);
+  --kg-icon: rgba(22, 24, 29, 0.55);
+  --kg-hover: rgba(22, 24, 29, 0.06);
+  --kg-selected: rgba(0, 98, 204, 0.1);
+  --kg-highlight: rgba(0, 98, 204, 0.14);
+  --kg-focus-ring: rgba(0, 98, 204, 0.16);
+  --kg-scrollbar: rgba(22, 24, 29, 0.22);
+  --kg-scrollbar-hover: rgba(22, 24, 29, 0.32);
+  --kg-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='rgba(22, 24, 29, 0.55)' d='M2.5 4.5L6 8l3.5-3.5' stroke='rgba(22, 24, 29, 0.55)' stroke-width='1.5' fill='none'/%3E%3C/svg%3E");
+
+  --kg-atmosphere: linear-gradient(165deg, #f4f6f9 0%, #e9ecf2 100%);
+  --kg-surface: rgba(255, 255, 255, 0.72);
+  --kg-surface-raised: rgba(255, 255, 255, 0.92);
+  --kg-panel: rgba(255, 255, 255, 0.97);
+  --kg-modal-bg: rgba(248, 249, 252, 0.95);
+  --kg-scrim: rgba(22, 24, 29, 0.45);
+  --kg-face-bg: linear-gradient(150deg, #ffffff 0%, #f2f4f8 55%, #ffffff 100%);
+  --kg-face-tint-a: radial-gradient(circle at 100% 0%, rgba(0, 98, 204, 0.08) 0%, transparent 60%);
+  --kg-face-tint-b: radial-gradient(circle at 0% 100%, rgba(96, 0, 204, 0.06) 0%, transparent 60%);
+  --kg-face-border: rgba(22, 24, 29, 0.14);
+  --kg-signature: rgba(22, 24, 29, 0.06);
+  --kg-signature-alt: rgba(22, 24, 29, 0.1);
+
+  --kg-shadow-card: 0 20px 40px rgba(22, 24, 29, 0.14);
+  --kg-shadow-panel: 0 20px 40px rgba(22, 24, 29, 0.18), 0 0 0 1px rgba(22, 24, 29, 0.06);
+}
+
+:root {
+  @include kg-tokens-dark;
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    @include kg-tokens-light;
+  }
+}
+
+/* Forced modes for hosts with their own design system. */
+.kg-theme-dark {
+  @include kg-tokens-dark;
+}
+.kg-theme-light {
+  @include kg-tokens-light;
+}
+
+/* Weak-device / reduced-transparency fallback: the blur budget drops to
+   zero and the near-opaque panel alphas carry the legibility alone. */
+@media (prefers-reduced-transparency: reduce) {
+  :root {
+    --kg-blur-panel: 0px;
+    --kg-blur-overlay: 0px;
+  }
 }
 
 $ios-blue: var(--kg-accent, #0a84ff);
 
 // Shared combobox chrome — one source for the pieces the vanilla and React
-// families duplicated verbatim (the glass panel, the thin scrollbar, the
-// disclosure chevron). Family-specific structure (positioning, list element,
+// families duplicated verbatim (the glass panel, the thin scrollbar). The
+// disclosure chevron is a token (--kg-chevron): its data-URI paints in the
+// mode's ink color. Family-specific structure (positioning, list element,
 // selected/loading states) stays with the family.
-$chevron-svg: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='rgba(255, 255, 255, 0.5)' d='M2.5 4.5L6 8l3.5-3.5' stroke='rgba(255, 255, 255, 0.5)' stroke-width='1.5' fill='none'/%3E%3C/svg%3E");
 
 @mixin kg-glass-panel {
-  background: var(--kg-panel, rgba(10, 11, 14, 0.95));
-  backdrop-filter: blur(var(--kg-blur-panel, 40px)) saturate(190%);
-  -webkit-backdrop-filter: blur(var(--kg-blur-panel, 40px)) saturate(190%);
-  border: 1px solid var(--kg-border-strong, rgba(255, 255, 255, 0.12));
+  background: var(--kg-panel, rgba(16, 18, 24, 0.92));
+  backdrop-filter: blur(var(--kg-blur-panel, 20px)) saturate(190%);
+  -webkit-backdrop-filter: blur(var(--kg-blur-panel, 20px)) saturate(190%);
+  border: 1px solid var(--kg-border-strong, rgba(255, 255, 255, 0.14));
   border-radius: var(--kg-radius-panel, 14px);
   box-shadow: var(--kg-shadow-panel, 0 20px 40px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(255, 255, 255, 0.05));
   overflow: hidden;
@@ -67,10 +182,10 @@ $chevron-svg: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' 
     background: transparent;
   }
   &::-webkit-scrollbar-thumb {
-    background: rgba(255, 255, 255, 0.2);
+    background: var(--kg-scrollbar, rgba(255, 255, 255, 0.2));
     border-radius: 3px;
     &:hover {
-      background: rgba(255, 255, 255, 0.3);
+      background: var(--kg-scrollbar-hover, rgba(255, 255, 255, 0.3));
     }
   }
 }
@@ -89,6 +204,12 @@ $border-color: var(--kg-border, rgba(255, 255, 255, 0.08));
   flex-direction: column;
   gap: 24px;
   box-sizing: border-box;
+  // Atmosphere: glass needs something behind it — the container paints its
+  // own backdrop so the form is legible on any host page (the old sheet
+  // silently assumed a dark host: ~1:1 contrast on white).
+  background: var(--kg-atmosphere, linear-gradient(165deg, #171a21 0%, #10131a 100%));
+  border-radius: var(--kg-radius-container, 24px);
+  padding: 24px;
   // Typography lives on the container and inherits downward — a universal
   // selector here silently replaced consumer fonts inside the container.
   // Descendants that opt out (.ios-input, .form-field__input) re-inherit
@@ -117,7 +238,7 @@ $border-color: var(--kg-border, rgba(255, 255, 255, 0.08));
   width: 100%;
   height: 100%;
   text-align: left;
-  transition: transform var(--kg-duration-flip, 0.6s) var(--kg-ease-spring, cubic-bezier(0.175, 0.885, 0.32, 1.275));
+  transition: transform var(--kg-duration-flip, 0.45s) var(--kg-ease-spring, cubic-bezier(0.175, 0.885, 0.32, 1.275));
   transform-style: preserve-3d;
 
   &.flipped {
@@ -125,9 +246,10 @@ $border-color: var(--kg-border, rgba(255, 255, 255, 0.08));
   }
 }
 
-@mixin glass-effect {
-  backdrop-filter: blur(var(--kg-blur-card, 30px)) saturate(180%);
-  -webkit-backdrop-filter: blur(var(--kg-blur-card, 30px)) saturate(180%);
+.card-perspective:focus-within .card-inner {
+  // will-change only during the flip window (CVC focused) — a permanent
+  // promotion costs GPU memory on every page that renders a preview.
+  will-change: transform;
 }
 
 .card-front, .card-back {
@@ -142,15 +264,16 @@ $border-color: var(--kg-border, rgba(255, 255, 255, 0.08));
   flex-direction: column;
   justify-content: space-between;
   box-shadow: var(--kg-shadow-card, 0 20px 40px rgba(0, 0, 0, 0.5));
-  
-  background: var(--kg-surface, rgba(255, 255, 255, 0.03));
-  @include glass-effect;
-  border: 1px solid var(--kg-border-strong, rgba(255, 255, 255, 0.12));
-  
-  background-image: 
-    linear-gradient(135deg, rgba(255, 255, 255, 0.05) 0%, rgba(255, 255, 255, 0) 100%),
-    radial-gradient(circle at 100% 0%, rgba(10, 132, 255, 0.18) 0%, transparent 60%),
-    radial-gradient(circle at 0% 100%, rgba(112, 0, 255, 0.18) 0%, transparent 60%);
+
+  // Blur budget: the faces read as glass through gradients and alpha
+  // alone — no backdrop-filter. They used to be the worst-case GPU
+  // combination: two blurred faces animating inside preserve-3d on every
+  // CVC focus/blur.
+  background-image:
+    var(--kg-face-tint-a, radial-gradient(circle at 100% 0%, rgba(10, 132, 255, 0.16) 0%, transparent 60%)),
+    var(--kg-face-tint-b, radial-gradient(circle at 0% 100%, rgba(112, 0, 255, 0.14) 0%, transparent 60%)),
+    var(--kg-face-bg, linear-gradient(150deg, #1d212b 0%, #232836 55%, #1d212b 100%));
+  border: 1px solid var(--kg-face-border, rgba(255, 255, 255, 0.14));
   overflow: hidden;
 }
 
@@ -269,13 +392,13 @@ $border-color: var(--kg-border, rgba(255, 255, 255, 0.08));
 .card-signature-strip {
   width: 100%;
   height: 36px;
-  background: repeating-linear-gradient(45deg, rgba(255,255,255,0.05), rgba(255,255,255,0.05) 8px, rgba(255,255,255,0.1) 8px, rgba(255,255,255,0.1) 16px);
+  background: repeating-linear-gradient(45deg, var(--kg-signature, rgba(255,255,255,0.05)), var(--kg-signature, rgba(255,255,255,0.05)) 8px, var(--kg-signature-alt, rgba(255,255,255,0.1)) 8px, var(--kg-signature-alt, rgba(255,255,255,0.1)) 16px);
   border-radius: 4px;
   display: flex;
   justify-content: flex-end;
   align-items: center;
   padding-right: 12px;
-  border: 1px solid rgba(255,255,255,0.08);
+  border: 1px solid var(--kg-border, rgba(255,255,255,0.08));
 }
 
 .card-cvc-display {
@@ -293,8 +416,6 @@ $border-color: var(--kg-border, rgba(255, 255, 255, 0.08));
 
 .ios-grouped-list {
   background-color: $card-bg;
-  backdrop-filter: blur(var(--kg-blur-list, 20px));
-  -webkit-backdrop-filter: blur(var(--kg-blur-list, 20px));
   border-radius: var(--kg-radius-panel, 14px);
   border: 1px solid $border-color;
   box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
@@ -319,7 +440,7 @@ $border-color: var(--kg-border, rgba(255, 255, 255, 0.08));
   }
 
   &:focus-within {
-    background-color: rgba(255, 255, 255, 0.04);
+    background-color: var(--kg-hover, rgba(255, 255, 255, 0.08));
   }
 
   &.invalid {
@@ -356,7 +477,7 @@ $border-color: var(--kg-border, rgba(255, 255, 255, 0.08));
 
   &:autofill,
   &:-webkit-autofill {
-    box-shadow: 0 0 0 100vmax rgba(255, 255, 255, 0.05) inset !important;
+    box-shadow: 0 0 0 100vmax var(--kg-surface-raised, rgba(255, 255, 255, 0.06)) inset !important;
     -webkit-text-fill-color: $text-primary !important;
   }
 }
@@ -416,7 +537,7 @@ $border-color: var(--kg-border, rgba(255, 255, 255, 0.08));
 
   &:autofill,
   &:-webkit-autofill {
-    box-shadow: 0 0 0 100vmax rgba(255, 255, 255, 0.05) inset !important;
+    box-shadow: 0 0 0 100vmax var(--kg-surface-raised, rgba(255, 255, 255, 0.06)) inset !important;
     -webkit-text-fill-color: $text-primary !important;
   }
 }
@@ -445,14 +566,14 @@ $border-color: var(--kg-border, rgba(255, 255, 255, 0.08));
   appearance: none;
 
   // Custom dropdown arrow
-  background-image: $chevron-svg;
+  background-image: var(--kg-chevron);
   background-repeat: no-repeat;
   background-position: right 8px center;
   background-size: 12px;
   padding-right: 24px;
 
   option {
-    background-color: var(--kg-panel, rgba(10, 11, 14, 0.95));
+    background-color: var(--kg-panel, rgba(16, 18, 24, 0.92));
     color: $text-primary;
     font-size: 15px;
     padding: 8px 12px;
@@ -460,7 +581,7 @@ $border-color: var(--kg-border, rgba(255, 255, 255, 0.08));
 
   // Hover state
   &:hover {
-    background-color: rgba(255, 255, 255, 0.05);
+    background-color: var(--kg-hover, rgba(255, 255, 255, 0.08));
   }
 
   // Focus state
@@ -553,8 +674,8 @@ $border-color: var(--kg-border, rgba(255, 255, 255, 0.08));
 
 .pay-btn {
   width: 100%;
-  background-color: $ios-blue;
-  color: $text-primary;
+  background-color: var(--kg-cta-bg, #0062cc);
+  color: var(--kg-cta-fg, #ffffff);
   border: none;
   padding: 16px 20px;
   border-radius: var(--kg-radius-pill, 9999px);
@@ -580,12 +701,14 @@ $border-color: var(--kg-border, rgba(255, 255, 255, 0.08));
   }
 
   &.success {
-    background-color: $ios-green !important;
+    background-color: var(--kg-success, #30d158) !important;
+    // Dark ink on the green pill — white on #30d158 measures 2.0:1.
+    color: var(--kg-success-fg, #08290f) !important;
     box-shadow: 0 8px 20px rgba(48, 209, 88, 0.35) !important;
   }
 
   &:disabled {
-    background-color: rgba(255, 255, 255, 0.05);
+    background-color: var(--kg-surface-raised, rgba(255, 255, 255, 0.06));
     color: $text-secondary;
     box-shadow: none;
     cursor: not-allowed;
@@ -632,17 +755,15 @@ $border-color: var(--kg-border, rgba(255, 255, 255, 0.08));
 }
 
 .status-panel {
-  background-color: rgba(48, 209, 88, 0.1);
-  border: 1px solid rgba(48, 209, 88, 0.25);
+  background-color: var(--kg-success-soft, rgba(48, 209, 88, 0.1));
+  border: 1px solid var(--kg-success-border, rgba(48, 209, 88, 0.25));
   border-radius: 12px;
   padding: 16px;
   display: none;
   flex-direction: column;
   gap: 8px;
   margin-top: 10px;
-  animation: slideDown 0.3s ease-out;
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+  animation: slideDown var(--kg-duration-modal, 0.3s) ease-out;
 }
 
 @keyframes slideDown {
@@ -666,7 +787,7 @@ $border-color: var(--kg-border, rgba(255, 255, 255, 0.08));
   word-break: break-all;
 
   code {
-    background: rgba(255, 255, 255, 0.08);
+    background: var(--kg-hover, rgba(255, 255, 255, 0.08));
     padding: 2px 6px;
     border-radius: 4px;
     font-family: monospace;
@@ -678,9 +799,9 @@ $border-color: var(--kg-border, rgba(255, 255, 255, 0.08));
 .modal-overlay {
   position: fixed;
   top: 0; left: 0; right: 0; bottom: 0;
-  background: rgba(0, 0, 0, 0.65);
-  backdrop-filter: blur(var(--kg-blur-overlay, 25px));
-  -webkit-backdrop-filter: blur(var(--kg-blur-overlay, 25px));
+  background: var(--kg-scrim, rgba(0, 0, 0, 0.65));
+  backdrop-filter: blur(var(--kg-blur-overlay, 20px));
+  -webkit-backdrop-filter: blur(var(--kg-blur-overlay, 20px));
   z-index: var(--kg-z-modal, 1000);
   display: flex;
   align-items: flex-start;
@@ -688,7 +809,7 @@ $border-color: var(--kg-border, rgba(255, 255, 255, 0.08));
   overscroll-behavior: contain;
   opacity: 0;
   pointer-events: none;
-  transition: opacity 0.3s ease;
+  transition: opacity var(--kg-duration-modal, 0.3s) ease;
   padding: 20px;
   box-sizing: border-box;
 
@@ -699,9 +820,7 @@ $border-color: var(--kg-border, rgba(255, 255, 255, 0.08));
 }
 
 .modal-content {
-  background-color: var(--kg-modal-bg, rgba(10, 11, 14, 0.7));
-  backdrop-filter: blur(var(--kg-blur-panel, 40px)) saturate(190%);
-  -webkit-backdrop-filter: blur(var(--kg-blur-panel, 40px)) saturate(190%);
+  background-color: var(--kg-modal-bg, rgba(16, 18, 24, 0.88));
   border: 1px solid $border-color;
   border-radius: var(--kg-radius-modal, 24px);
   padding: 48px 36px 36px;
@@ -757,7 +876,7 @@ $border-color: var(--kg-border, rgba(255, 255, 255, 0.08));
 
   // Disclosure affordance (chevron), so the combobox is visually distinct
   // from the free-text rows around it.
-  background-image: $chevron-svg;
+  background-image: var(--kg-chevron);
   background-repeat: no-repeat;
   background-position: right 8px center;
   background-size: 12px;
@@ -803,7 +922,7 @@ $border-color: var(--kg-border, rgba(255, 255, 255, 0.08));
   font-family: inherit;
 
   &::placeholder {
-    color: rgba(255, 255, 255, 0.3);
+    color: var(--kg-text-faint, rgba(255, 255, 255, 0.3));
   }
 }
 
@@ -895,7 +1014,7 @@ $border-color: var(--kg-border, rgba(255, 255, 255, 0.08));
   text-align: left;
 
   // Disclosure affordance (chevron), matching the vanilla combobox.
-  background-image: $chevron-svg;
+  background-image: var(--kg-chevron);
   background-repeat: no-repeat;
   background-position: right 8px center;
   background-size: 12px;
@@ -922,7 +1041,7 @@ $border-color: var(--kg-border, rgba(255, 255, 255, 0.08));
   font-family: inherit;
 
   &::placeholder {
-    color: rgba(255, 255, 255, 0.3);
+    color: var(--kg-text-faint, rgba(255, 255, 255, 0.3));
   }
 }
 
@@ -1031,7 +1150,7 @@ $border-color: var(--kg-border, rgba(255, 255, 255, 0.08));
     padding: 40px 24px 24px;
     padding: 40px 24px calc(24px + env(safe-area-inset-bottom));
     transform: translateY(100%);
-    background-color: rgba(10, 11, 14, 0.85);
+    background-color: var(--kg-modal-bg, rgba(16, 18, 24, 0.88));
 
     .modal-overlay.active & {
       transform: translateY(0);
@@ -1061,8 +1180,39 @@ $border-color: var(--kg-border, rgba(255, 255, 255, 0.08));
 
 /* --- REDUCED MOTION (WCAG 2.3.3) --- */
 @media (prefers-reduced-motion: reduce) {
+  /* The flip becomes a cross-fade: both faces stay in place and opacity
+     carries the state change. (A rotation without its transition is a
+     jump cut; the cross-fade is the accessible equivalent.) */
   .card-inner {
     transition: none;
+    transform-style: flat;
+  }
+
+  .card-inner.flipped {
+    transform: none;
+  }
+
+  .card-front,
+  .card-back {
+    backface-visibility: visible;
+    transform: none;
+    transition: opacity var(--kg-duration-fast, 0.2s) ease;
+  }
+
+  .card-front {
+    opacity: 1;
+  }
+
+  .card-back {
+    opacity: 0;
+  }
+
+  .card-inner.flipped .card-front {
+    opacity: 0;
+  }
+
+  .card-inner.flipped .card-back {
+    opacity: 1;
   }
 
   .ios-input-row,
@@ -1073,7 +1223,14 @@ $border-color: var(--kg-border, rgba(255, 255, 255, 0.08));
     transition: none;
   }
 
-  .ios-grouped-list {
+  /* Every entrance animation and the infinite spinner stop — the
+     spinner's border still communicates progress as a static ring. */
+  .ios-grouped-list,
+  .status-panel,
+  .autocomplete-dropdown,
+  .error-text,
+  .form-field__error,
+  .spinner {
     animation: none !important;
   }
 }

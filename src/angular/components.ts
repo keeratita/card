@@ -77,7 +77,7 @@ let nextInstanceId = 0;
     }
 
     .country-select-trigger:hover {
-      border-color: rgba(255, 255, 255, 0.25);
+      border-color: var(--kg-hover-border, rgba(255, 255, 255, 0.25));
       background-color: var(--kg-hover, rgba(255, 255, 255, 0.08));
     }
 
@@ -120,7 +120,7 @@ let nextInstanceId = 0;
     }
 
     .country-select-arrow {
-      color: rgba(255, 255, 255, 0.5);
+      color: var(--kg-icon, rgba(255, 255, 255, 0.5));
       font-size: 12px;
       transition: transform 0.2s ease;
     }
@@ -161,7 +161,7 @@ let nextInstanceId = 0;
     }
 
     .country-select-search-input::placeholder {
-      color: rgba(255, 255, 255, 0.3);
+      color: var(--kg-text-faint, rgba(255, 255, 255, 0.3));
     }
 
     .country-select-search-input:focus {
@@ -184,12 +184,12 @@ let nextInstanceId = 0;
     }
 
     .country-select-list::-webkit-scrollbar-thumb {
-      background: rgba(255, 255, 255, 0.2);
+      background: var(--kg-scrollbar, rgba(255, 255, 255, 0.2));
       border-radius: 3px;
     }
 
     .country-select-list::-webkit-scrollbar-thumb:hover {
-      background: rgba(255, 255, 255, 0.3);
+      background: var(--kg-scrollbar-hover, rgba(255, 255, 255, 0.3));
     }
 
     .country-select-item {
@@ -206,7 +206,7 @@ let nextInstanceId = 0;
     }
 
     .country-select-item.selected {
-      background-color: rgba(10, 132, 255, 0.15);
+      background-color: var(--kg-selected, rgba(10, 132, 255, 0.15));
     }
 
     /* Keyboard highlight must stay unmistakable next to hover (0.08 white)

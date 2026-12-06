@@ -24,6 +24,10 @@ import {
 import type { CardFieldName, CardFormValuesLike } from '../core/form';
 import { isThenable } from '../core/form/is-thenable';
 import { ApiValidationError } from '../core/adapters/base';
+import {
+  prefersReducedMotion,
+  reducedMotionScrollOptions,
+} from './reduced-motion';
 import { escapeHtml } from '../core/security';
 import { MAX_EXPIRY_DISPLAY_LENGTH } from '../core/constants';
 import { CountryAutocomplete } from './components/country-autocomplete';
@@ -741,7 +745,9 @@ export class CardForm {
         // so without this the completion is unannounced and focus falls to
         // <body>. role="status" (polite) lets AT read the outcome.
         statusPanel.focus();
-        statusPanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        statusPanel.scrollIntoView(
+          reducedMotionScrollOptions({ behavior: 'smooth', block: 'nearest' }),
+        );
       }
 
       this.submitInFlight = false;
@@ -763,7 +769,11 @@ export class CardForm {
         const listEl = this.formEl.querySelector(
           '.ios-grouped-list',
         ) as HTMLElement;
-        if (listEl && typeof listEl.animate === 'function') {
+        if (
+          listEl &&
+          typeof listEl.animate === 'function' &&
+          !prefersReducedMotion()
+        ) {
           listEl.animate(
             [
               { transform: 'translateX(0px)' },

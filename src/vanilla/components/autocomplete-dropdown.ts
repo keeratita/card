@@ -14,6 +14,7 @@
  * core in `src/core/form/combobox.ts`. This class is a thin DOM binder.
  */
 
+import { reducedMotionScrollOptions } from '../reduced-motion';
 import {
   comboboxFilter,
   comboboxReduce,
@@ -671,10 +672,12 @@ export class AutocompleteDropdown {
       '.autocomplete-result.highlighted',
     );
     if (highlighted) {
-      highlighted.scrollIntoView({
-        block: 'nearest',
-        behavior: 'smooth',
-      });
+      highlighted.scrollIntoView(
+        reducedMotionScrollOptions({
+          block: 'nearest',
+          behavior: 'smooth',
+        }),
+      );
     }
   }
 

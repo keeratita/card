@@ -687,6 +687,69 @@ describe('Vanilla CardForm — input handlers (coverage)', () => {
     expect(document.activeElement).toBe(panel);
   });
 
+  it('gates script-driven motion under prefers-reduced-motion', async () => {
+    // CSS cannot gate script-driven animation: the WAAPI failure shake and
+    // the smooth scrolls must check the media query themselves.
+    const originalAnimate = Element.prototype.animate;
+    const originalScroll = Element.prototype.scrollIntoView;
+    const animateSpy = vi.fn(() => ({}));
+    const scrollSpy = vi.fn();
+    Element.prototype.animate =
+      animateSpy as unknown as typeof Element.prototype.animate;
+    Element.prototype.scrollIntoView = scrollSpy;
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn((query: string) => ({
+        matches: query.includes('reduce'),
+        media: query,
+        addEventListener: () => {},
+        removeEventListener: () => {},
+      })),
+    );
+
+    try {
+      const fill = () => {
+        setInput('.card-number-input', '4242 4242 4242 4242');
+        setInput('.card-expiry-input', '12 / 30');
+        setInput('.card-cvc-input', '123');
+        setInput('.card-name-input', 'Jane Doe');
+        document
+          .querySelector('form')!
+          .dispatchEvent(
+            new Event('submit', { bubbles: true, cancelable: true }),
+          );
+      };
+
+      // Failure path: the shake must not run.
+      document.body.innerHTML = '<div id="card-form-container"></div>';
+      new CardForm('#card-form-container', {
+        adapter: {
+          name: 'Stripe',
+          tokenize: async () => {
+            throw new Error('gateway down');
+          },
+        },
+      });
+      fill();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      expect(animateSpy).not.toHaveBeenCalled();
+
+      // Success path: the smooth scroll degrades to instant.
+      document.body.innerHTML = '<div id="card-form-container"></div>';
+      new CardForm('#card-form-container', { adapter });
+      fill();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      expect(scrollSpy).toHaveBeenCalledWith({
+        behavior: 'auto',
+        block: 'nearest',
+      });
+    } finally {
+      Element.prototype.animate = originalAnimate;
+      Element.prototype.scrollIntoView = originalScroll;
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('uppercases the holder preview', () => {
     new CardForm('#card-form-container', { adapter });
     setInput('.card-name-input', 'jane doe');
