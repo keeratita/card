@@ -67,14 +67,18 @@ const SR_ONLY_STYLE: CSSProperties = {
 export function CountryAutocomplete({
   value,
   onChange,
-  placeholder = 'Select a country...',
-  searchPlaceholder = 'Search countries...',
+  placeholder,
+  searchPlaceholder,
   className = '',
   id,
   invalid = false,
   describedBy,
 }: Readonly<CountryAutocompleteProps>) {
   const text = useCardFormText();
+  // Country-specific defaults from the text surface (override-aware);
+  // the explicit props win.
+  const triggerPlaceholder = placeholder ?? text.selectCountryPlaceholder;
+  const searchPlaceholderText = searchPlaceholder ?? text.searchCountries;
   // Stable per-instance DOM-id namespace, so two country selects on one page
   // never collide on aria-controls / aria-activedescendant IDREFs. `useId`
   // is SSR-safe: unlike a module counter it produces the same id on the
@@ -109,7 +113,7 @@ export function CountryAutocomplete({
   const selectedCountry = findCountryByCode(value);
   const displayText = selectedCountry
     ? `${selectedCountry.emoji} ${selectedCountry.name}`
-    : placeholder;
+    : triggerPlaceholder;
 
   // Sync isOpen state with popover show/hide. Feature-detect the popover
   // API and only swallow the known DOMExceptions, so genuine programming
@@ -449,7 +453,7 @@ export function CountryAutocomplete({
           openDropdown();
         }}
         onKeyDown={handleMainInputKeyDown}
-        placeholder={placeholder}
+        placeholder={triggerPlaceholder}
         aria-haspopup='listbox'
         // The trigger is a disclosure button that always reports expansion;
         // while open, the focused search input carries the combobox role and
@@ -459,7 +463,7 @@ export function CountryAutocomplete({
         role='button'
         aria-expanded={isOpen}
         aria-controls={isOpen ? listId : undefined}
-        aria-label={placeholder}
+        aria-label={triggerPlaceholder}
         aria-invalid={invalid}
         aria-describedby={invalid && describedBy ? describedBy : undefined}
         tabIndex={0}
@@ -479,7 +483,7 @@ export function CountryAutocomplete({
               ref={searchInputRef}
               type='text'
               className='country-autocomplete-search'
-              placeholder={searchPlaceholder}
+              placeholder={searchPlaceholderText}
               value={query}
               onChange={handleSearchChange}
               onKeyDown={handleSearchKeyDown}
@@ -564,7 +568,7 @@ export function CountryAutocomplete({
                 aria-live='polite'
                 className='country-autocomplete-loading'
               >
-                {`Scroll or type to find more (${filteredCountries.length - visibleCount} more)`}
+                {text.loadMoreHint(filteredCountries.length - visibleCount)}
               </div>
             )}
           </div>

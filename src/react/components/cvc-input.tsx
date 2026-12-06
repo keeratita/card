@@ -1,4 +1,4 @@
-import React from 'react';
+import type { ChangeEvent, FocusEvent } from 'react';
 import { useCardFormText } from '../text-context';
 import { CVC_LENGTH_DEFAULT } from '../../core/constants';
 import { FieldErrorText } from './field-error';
@@ -6,8 +6,8 @@ import { FieldErrorText } from './field-error';
 export interface CvcInputProps {
   value: string;
   error: string | null;
-  onChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
-  onBlur: (e: React.FocusEvent<HTMLInputElement>) => void;
+  onChange: (e: ChangeEvent<HTMLInputElement>) => void;
+  onBlur: (e: FocusEvent<HTMLInputElement>) => void;
   onFocus: () => void;
   handleCvcBlur?: () => void;
   maxLength?: number;
@@ -33,7 +33,7 @@ export function CvcInput({
   const text = useCardFormText();
   const hasError = !!error && showErrorBorder;
 
-  const handleBlur = (e: React.FocusEvent<HTMLInputElement>) => {
+  const handleBlur = (e: FocusEvent<HTMLInputElement>) => {
     if (handleCvcBlur) {
       handleCvcBlur();
     }

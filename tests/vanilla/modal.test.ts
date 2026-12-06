@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { CardModal, _closeAllModals } from '../../src/vanilla/modal';
+import { CardModal, closeAllModals } from '../../src/vanilla/modal';
 import { CardForm } from '../../src/vanilla/form';
 import type { PaymentGateway } from '../../src/core/domain/card';
 
@@ -49,7 +49,7 @@ describe('Vanilla CardModal', () => {
 
   afterEach(() => {
     // Close all tracked modals to clean up registry
-    _closeAllModals();
+    closeAllModals();
     document.body.innerHTML = '';
     document.body.style.overflow = '';
     document.removeEventListener('keydown', () => {});
@@ -62,6 +62,22 @@ describe('Vanilla CardModal', () => {
       }).not.toThrow();
       // Construction must produce a mounted overlay, not just an instance
       expect(document.querySelector('.modal-overlay')).not.toBeNull();
+    });
+
+    it('chrome aria-labels honor the text overrides', () => {
+      void new CardModal({
+        adapter: mockAdapter,
+        text: {
+          modalCheckoutLabel: 'Karten-Checkout',
+          modalCloseLabel: 'Checkout schließen',
+        },
+      });
+      const dialog = document.querySelector('.modal-content');
+      const closeBtn = document.querySelector('.modal-close-btn');
+      expect(dialog?.getAttribute('aria-label')).toBe('Karten-Checkout');
+      expect(closeBtn?.getAttribute('aria-label')).toBe(
+        'Checkout schließen',
+      );
     });
 
     it('should call onSubmit with the tokenized result on successful submit', async () => {
@@ -618,7 +634,7 @@ describe('Vanilla CardModal — focus trap (coverage)', () => {
   };
 
   afterEach(() => {
-    _closeAllModals();
+    closeAllModals();
     document.body.innerHTML = '';
     document.body.style.overflow = '';
   });
@@ -786,7 +802,7 @@ describe('Vanilla CardModal — option & focus branches (coverage)', () => {
   };
 
   afterEach(() => {
-    _closeAllModals();
+    closeAllModals();
     document.body.innerHTML = '';
     document.body.style.overflow = '';
   });
@@ -835,7 +851,7 @@ describe('Vanilla CardModal — submit lifecycle edge paths (coverage)', () => {
   };
 
   afterEach(() => {
-    _closeAllModals();
+    closeAllModals();
     document.body.innerHTML = '';
     document.body.style.overflow = '';
     vi.restoreAllMocks();

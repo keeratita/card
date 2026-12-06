@@ -1,4 +1,4 @@
-import React from 'react';
+import type { ChangeEvent, FocusEvent } from 'react';
 import { useCardFormText } from '../text-context';
 import { MAX_EXPIRY_DISPLAY_LENGTH } from '../../core/constants';
 import { FieldErrorText } from './field-error';
@@ -6,8 +6,8 @@ import { FieldErrorText } from './field-error';
 export interface ExpiryInputProps {
   value: string;
   error: string | null;
-  onChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
-  onBlur: (e: React.FocusEvent<HTMLInputElement>) => void;
+  onChange: (e: ChangeEvent<HTMLInputElement>) => void;
+  onBlur: (e: FocusEvent<HTMLInputElement>) => void;
   placeholder?: string;
   label?: string;
   id?: string;

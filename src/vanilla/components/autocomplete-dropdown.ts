@@ -116,10 +116,12 @@ export class AutocompleteDropdown {
     this.container = this.resolveContainer(config.container);
     this.options = [...config.options];
     this.onSelect = config.onSelect;
-    this.placeholder = config.placeholder || 'Select...';
-    this.searchPlaceholder = config.searchPlaceholder || 'Search...';
-    this.noResultsText = config.noResultsText || 'No results found';
+    // Resolve the text surface before the placeholder defaults read it.
     this.text = resolveCardFormText(config.text);
+    this.placeholder = config.placeholder || this.text.selectPlaceholder;
+    this.searchPlaceholder =
+      config.searchPlaceholder || this.text.searchPlaceholderDefault;
+    this.noResultsText = config.noResultsText || this.text.noResultsPlaceholder;
     this.maxHeight = config.maxHeight || DROPDOWN_DEFAULT_MAX_HEIGHT;
     this.showIcons = config.showIcons !== false;
     this.includeValuePrefixMatch = config.includeValuePrefixMatch !== false;
@@ -127,11 +129,11 @@ export class AutocompleteDropdown {
     this.filteredOptions = [...this.options];
 
     // Bind handlers once for consistent reference in removeEventListener
-    this.documentClickHandler = this._onDocumentClick.bind(this);
-    this.windowResizeHandler = this._onWindowResize.bind(this);
-    this.windowScrollHandler = this._onWindowScroll.bind(this);
-    this.resultsClickHandler = this._onResultsClick.bind(this);
-    this.resultsMouseMoveHandler = this._onResultsMouseMove.bind(this);
+    this.documentClickHandler = this.onDocumentClick.bind(this);
+    this.windowResizeHandler = this.onWindowResize.bind(this);
+    this.windowScrollHandler = this.onWindowScroll.bind(this);
+    this.resultsClickHandler = this.onResultsClick.bind(this);
+    this.resultsMouseMoveHandler = this.onResultsMouseMove.bind(this);
 
     this.render();
     this.bindEvents();
@@ -141,7 +143,7 @@ export class AutocompleteDropdown {
     this.state = comboboxReduce(this.state, action);
   }
 
-  private _onDocumentClick(e: MouseEvent): void {
+  private onDocumentClick(e: MouseEvent): void {
     if (!this.isOpen) return;
     const target = e.target as Node;
     // Only close if clicking outside both container and dropdown
@@ -153,11 +155,11 @@ export class AutocompleteDropdown {
     }
   }
 
-  private _onWindowResize(): void {
+  private onWindowResize(): void {
     this.scheduleReposition();
   }
 
-  private _onWindowScroll(): void {
+  private onWindowScroll(): void {
     // The dropdown is position:fixed; a page/list scroll detaches it from
     // the trigger, so reposition (rAF-coalesced, like the React binding).
     this.scheduleReposition();
@@ -172,7 +174,7 @@ export class AutocompleteDropdown {
     });
   }
 
-  private _onResultsClick(e: MouseEvent): void {
+  private onResultsClick(e: MouseEvent): void {
     const optionEl = (e.target as HTMLElement).closest('.autocomplete-result');
     if (optionEl) {
       const index = parseInt(optionEl.getAttribute('data-index') || '-1', 10);
@@ -182,7 +184,7 @@ export class AutocompleteDropdown {
     }
   }
 
-  private _onResultsMouseMove(e: MouseEvent): void {
+  private onResultsMouseMove(e: MouseEvent): void {
     const optionEl = (e.target as HTMLElement).closest('.autocomplete-result');
     if (optionEl) {
       const index = parseInt(optionEl.getAttribute('data-index') || '-1', 10);

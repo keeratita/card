@@ -83,6 +83,21 @@ export const CARD_FORM_TEXT_EN = {
   invalidPostalCode: 'Enter a valid postal code.',
   invalidCountry: 'Select a country.',
   invalidField: 'This field is required.',
+  // Modal chrome (vanilla CardModal): the dialog's accessible name and its
+  // close button's label.
+  modalCheckoutLabel: 'Credit Card Checkout',
+  modalCloseLabel: 'Close checkout modal',
+  // Country autocomplete: the trigger/list placeholders and the overflow
+  // hint when the rendered window is smaller than the match set.
+  selectCountryPlaceholder: 'Select a country...',
+  noCountriesFoundPlaceholder: 'No countries found',
+  loadMoreHint: (remaining: number) =>
+    `Scroll or type to find more (${remaining} more)`,
+  // Generic autocomplete widget defaults (used when a consumer builds a
+  // non-country dropdown and passes no placeholders).
+  selectPlaceholder: 'Select...',
+  searchPlaceholderDefault: 'Search...',
+  noResultsPlaceholder: 'No results found',
 } as const;
 
 /**

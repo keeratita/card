@@ -1,4 +1,5 @@
 import { useState, useCallback, useMemo, useRef } from 'react';
+import type { ChangeEvent, FocusEvent, FormEvent } from 'react';
 import {
   CardFormPreset,
   OptionalCardField,
@@ -148,7 +149,7 @@ export function useCardForm(params: UseCardFormParams) {
   );
 
   const handleChange = useCallback(
-    (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
+    (e: ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
       const { name, value } = e.target;
       setFieldValue(name as keyof CardFormValues, value);
     },
@@ -186,7 +187,7 @@ export function useCardForm(params: UseCardFormParams) {
   );
 
   const handleBlur = useCallback(
-    (e: React.FocusEvent<HTMLInputElement | HTMLSelectElement>) => {
+    (e: FocusEvent<HTMLInputElement | HTMLSelectElement>) => {
       const { name, value } = e.target;
       // After a successful payment the card-number input holds the masked
       // display value ("•••• •••• •••• 4242"); blurring it must not surface a
@@ -200,7 +201,7 @@ export function useCardForm(params: UseCardFormParams) {
   );
 
   const handleSubmit = useCallback(
-    async (e?: React.FormEvent) => {
+    async (e?: FormEvent) => {
       if (e) {
         e.preventDefault();
       }

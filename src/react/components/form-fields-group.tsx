@@ -1,4 +1,4 @@
-import React from 'react';
+import type { ChangeEvent, FocusEvent } from 'react';
 import { CardFormPreset, OptionalCardField } from '../../core/domain/card';
 import { getExpectedCvcLength } from '../../core/domain/brand';
 import type { CardBrand } from '../../core/domain/brand';
@@ -22,9 +22,9 @@ export interface FormFieldsGroupProps {
   brand: CardBrand;
   preset: CardFormPreset;
   optionalFields: OptionalCardField[];
-  handleChange: (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => void;
+  handleChange: (e: ChangeEvent<HTMLInputElement | HTMLSelectElement>) => void;
   setFieldValue: (name: keyof CardFormValues, value: string) => void;
-  handleBlur: (e: React.FocusEvent<HTMLInputElement | HTMLSelectElement>) => void;
+  handleBlur: (e: FocusEvent<HTMLInputElement | HTMLSelectElement>) => void;
   handleCvcFocus: () => void;
   handleCvcBlur?: () => void;
   className?: string;

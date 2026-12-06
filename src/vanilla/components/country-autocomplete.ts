@@ -9,6 +9,7 @@ import { AutocompleteDropdown, AutocompleteOption } from './autocomplete-dropdow
 import { COUNTRIES } from '../../data/countries';
 import { findCountryByCode } from '../../core/form';
 import { escapeHtml } from '../../core/security';
+import { resolveCardFormText } from '../../lang/text';
 import type { CardFormTextOverrides } from '../../lang/text';
 
 export interface CountryAutocompleteConfig {
@@ -43,6 +44,10 @@ export class CountryAutocomplete {
   private autocomplete: AutocompleteDropdown;
 
   constructor(config: CountryAutocompleteConfig) {
+    // Resolved copy for the country-specific defaults — overrides flow
+    // through even when the consumer passes no explicit placeholders.
+    const text = resolveCardFormText(config.text);
+
     // Convert COUNTRIES to AutocompleteOption format with custom rendering
     const options: AutocompleteOption[] = COUNTRIES.map((country) => ({
       value: country.code,
@@ -59,9 +64,9 @@ export class CountryAutocomplete {
     this.autocomplete = new AutocompleteDropdown({
       container: config.container,
       options,
-      placeholder: config.placeholder || 'Select a country...',
-      searchPlaceholder: config.searchPlaceholder || 'Search countries...',
-      noResultsText: config.noResultsText || 'No countries found',
+      placeholder: config.placeholder || text.selectCountryPlaceholder,
+      searchPlaceholder: config.searchPlaceholder || text.searchCountries,
+      noResultsText: config.noResultsText || text.noCountriesFoundPlaceholder,
       text: config.text,
       maxHeight: config.maxHeight,
       showIcons: true,

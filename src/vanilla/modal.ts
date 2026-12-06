@@ -1,12 +1,13 @@
 import { CardForm } from './form';
 import { CardFormOptions } from '../core/domain/card';
 import { isThenable } from '../core/form/is-thenable';
+import { resolveCardFormText, type CardFormText } from '../lang/text';
 
 /** Singleton registry for managing stacked modals (overflow + focus restoration). */
 const modalRegistry: Map<CardModal, string> = new Map();
 
 /** @internal Close and remove all tracked modals. Used by tests to reset state. */
-export function _closeAllModals(): void {
+export function closeAllModals(): void {
   for (const modal of modalRegistry.keys()) {
     modal.close();
   }
@@ -16,12 +17,16 @@ export class CardModal {
   private overlayEl!: HTMLDivElement;
   private formInstance!: CardForm;
   private readonly options: CardFormOptions;
+  /** The modal's own chrome copy (aria-labels) — resolved from the same
+   *  text overrides the inner form renders with. */
+  private readonly text: CardFormText;
   private previousFocus: HTMLElement | null = null;
   private handleEscape!: (e: KeyboardEvent) => void;
   private handleFocusTrap!: (e: KeyboardEvent) => void;
 
   constructor(options: CardFormOptions) {
     this.options = options;
+    this.text = resolveCardFormText(options.text);
     this.init();
   }
 
@@ -33,12 +38,12 @@ export class CardModal {
     contentEl.className = 'modal-content';
     contentEl.setAttribute('role', 'dialog');
     contentEl.setAttribute('aria-modal', 'true');
-    contentEl.setAttribute('aria-label', 'Credit Card Checkout');
+    contentEl.setAttribute('aria-label', this.text.modalCheckoutLabel);
 
     const closeBtn = document.createElement('button');
     closeBtn.className = 'modal-close-btn';
     closeBtn.textContent = '\u00D7';
-    closeBtn.setAttribute('aria-label', 'Close checkout modal');
+    closeBtn.setAttribute('aria-label', this.text.modalCloseLabel);
 
     const formPlaceholder = document.createElement('div');
 

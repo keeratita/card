@@ -13,7 +13,7 @@ import {
   getFieldErrorMessage,
   buildSuccessSummary,
 } from '../core/form';
-import type { CardFieldName, CardFormValuesLike } from '../core/form';
+import type { CardFormValuesLike } from '../core/form';
 import {
   runSubmit,
   maskedNumberDisplay,
@@ -30,20 +30,10 @@ import {
 import { escapeHtml } from '../core/security';
 import { CountryAutocomplete } from './components/country-autocomplete';
 
-/** Maps DOM field ids (`card-number`) to core `CardFieldName`s (`number`). */
-const CORE_FIELD_NAMES = new Map<string, CardFieldName>([
-  ['card-number', 'number'],
-  ['card-expiry', 'expiry'],
-  ['card-cvc', 'cvc'],
-  ['card-name', 'name'],
-]);
-
-function toCoreFieldName(fieldId: string): string {
-  // The safety guarantee lives in the typed Map above (mistyped values are
-  // compile errors); the fallback is an arbitrary DOM id, so the return is
-  // plain string.
-  return CORE_FIELD_NAMES.get(fieldId) ?? fieldId;
-}
+/** The country field's token — the one optional field whose row renders an
+ *  autocomplete widget (with a hidden value input) instead of a plain
+ *  `.card-<field>-input`. Single source for every special-case branch. */
+const COUNTRY_FIELD = 'country';
 
 export class CardForm {
   private readonly element: HTMLElement;
@@ -286,7 +276,7 @@ export class CardForm {
     );
     const safeLabelText = escapeHtml(label);
 
-    if (fieldKey === 'country') {
+    if (fieldKey === COUNTRY_FIELD) {
       const container = document.createElement('div');
       container.className = 'country-autocomplete-container';
       container.id = `card-${fieldKey}-container`;
@@ -498,10 +488,10 @@ export class CardForm {
     this.on(expInput, 'focus', removeFlip);
     this.on(nameInput, 'focus', removeFlip);
 
-    this.on(numInput, 'blur', () => this.validateField('card-number'));
-    this.on(expInput, 'blur', () => this.validateField('card-expiry'));
-    this.on(cvcInput, 'blur', () => this.validateField('card-cvc'));
-    this.on(nameInput, 'blur', () => this.validateField('card-name'));
+    this.on(numInput, 'blur', () => this.validateField('number'));
+    this.on(expInput, 'blur', () => this.validateField('expiry'));
+    this.on(cvcInput, 'blur', () => this.validateField('cvc'));
+    this.on(nameInput, 'blur', () => this.validateField('name'));
 
     // One pass over the optional fields wires the shared behaviors: typing
     // clears the row's invalid state, focusing any field unflips the card,
@@ -523,11 +513,11 @@ export class CardForm {
       // the only one that never validates on blur (the hidden value
       // input never receives focus/blur events).
       /* istanbul ignore else -- non-country optional fields always expose their .card-<field>-input */
-      if (field === 'country') {
+      if (field === COUNTRY_FIELD) {
         const countryInput = this.formEl.querySelector<HTMLInputElement>(
           '.country-autocomplete-container .autocomplete-input',
         );
-        this.on(countryInput, 'blur', () => this.validateField('country'));
+        this.on(countryInput, 'blur', () => this.validateField(COUNTRY_FIELD));
       }
     });
 
@@ -538,31 +528,30 @@ export class CardForm {
   }
 
   /**
-   * The input that backs a field for validation: the hidden value input for
-   * the country autocomplete, otherwise the `.card-<field>-input` the markup
-   * emits for every other row (`card-number` renders `.card-number-input`,
-   * so the field id already carries the `card-` prefix there).
+   * The input that backs a field for validation, keyed by CORE field name
+   * (`number`, `postalCode`, …) — the same token the markup derives its
+   * `card-<field>-input` classes and `card-<field>-error` ids from. The
+   * country field is the exception: its row renders an autocomplete widget,
+   * so the validated element is the hidden value input.
    */
-  private getInput(fieldId: string): HTMLInputElement | null {
-    if (fieldId === 'country') {
+  private getInput(fieldName: string): HTMLInputElement | null {
+    if (fieldName === COUNTRY_FIELD) {
       return this.formEl.querySelector<HTMLInputElement>(
         '.country-value-input',
       );
     }
-    const className = fieldId.startsWith('card-')
-      ? fieldId
-      : `card-${fieldId}`;
-    return this.formEl.querySelector<HTMLInputElement>(`.${className}-input`);
+    return this.formEl.querySelector<HTMLInputElement>(
+      `.card-${fieldName}-input`,
+    );
   }
 
-  private validateField(fieldId: string): boolean {
-    const el = this.getInput(fieldId);
+  private validateField(fieldName: string): boolean {
+    const el = this.getInput(fieldName);
 
     if (!el) return true;
     const row = el.closest('.ios-input-row');
     const val = el.value;
 
-    const fieldName = toCoreFieldName(fieldId);
     const numInput = this.formEl.querySelector(
       '.card-number-input',
     ) as HTMLInputElement;
@@ -576,16 +565,15 @@ export class CardForm {
     el.setAttribute('aria-invalid', String(!isValid));
     // The country row's error must also surface on the visible autocomplete
     // input (the validated element above is the hidden value input).
-    if (fieldId === 'country') {
+    if (fieldName === COUNTRY_FIELD) {
       const countryInput = this.formEl.querySelector<HTMLInputElement>(
         '.country-autocomplete-container .autocomplete-input',
       );
       countryInput?.setAttribute('aria-invalid', String(!isValid));
     }
 
-    // The markup always emits `card-<base>-error` (e.g. `card-email-error`);
-    // map the internal fieldId (`card-number`, or a bare optional field name
-    // like `email`) to that id via the core field name.
+    // The markup emits `card-<field>-error` for every field; the core field
+    // name is the token it derives from.
     const errorEl = this.formEl.querySelector(
       `#card-${fieldName}-error`,
     ) as HTMLElement | null;
@@ -615,10 +603,10 @@ export class CardForm {
     const btnText = this.formEl.querySelector('.btn-text') as HTMLElement;
 
     const values: CardFormValuesLike = {
-      number: this.getInput('card-number')?.value ?? '',
-      expiry: this.getInput('card-expiry')?.value ?? '',
-      cvc: this.getInput('card-cvc')?.value ?? '',
-      name: this.getInput('card-name')?.value ?? '',
+      number: this.getInput('number')?.value ?? '',
+      expiry: this.getInput('expiry')?.value ?? '',
+      cvc: this.getInput('cvc')?.value ?? '',
+      name: this.getInput('name')?.value ?? '',
     };
 
     this.activeFields.forEach((field) => {
@@ -768,10 +756,10 @@ export class CardForm {
         buildFields: this.activeFields,
         validate: () => {
           let isFormValid = true;
-          if (!this.validateField('card-number')) isFormValid = false;
-          if (!this.validateField('card-expiry')) isFormValid = false;
-          if (!this.validateField('card-cvc')) isFormValid = false;
-          if (!this.validateField('card-name')) isFormValid = false;
+          if (!this.validateField('number')) isFormValid = false;
+          if (!this.validateField('expiry')) isFormValid = false;
+          if (!this.validateField('cvc')) isFormValid = false;
+          if (!this.validateField('name')) isFormValid = false;
           this.activeFields.forEach((field) => {
             if (!this.validateField(field)) isFormValid = false;
           });
@@ -780,12 +768,12 @@ export class CardForm {
         scrub: () => {
           // The security-critical dereference, now owned by one place:
           // mask the number to its last four, clear the CVC.
-          const numberInput = this.getInput('card-number');
+          const numberInput = this.getInput('number');
           if (numberInput) {
             numberInput.value = maskedNumberDisplay(numberInput.value);
             numberInput.setAttribute('readonly', 'true');
           }
-          const cvcInput = this.getInput('card-cvc');
+          const cvcInput = this.getInput('cvc');
           if (cvcInput) cvcInput.value = '';
         },
       },
