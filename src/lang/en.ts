@@ -87,12 +87,9 @@ export const CARD_FORM_TEXT_EN = {
   // close button's label.
   modalCheckoutLabel: 'Credit Card Checkout',
   modalCloseLabel: 'Close checkout modal',
-  // Country autocomplete: the trigger/list placeholders and the overflow
-  // hint when the rendered window is smaller than the match set.
+  // Country autocomplete: the trigger/list placeholders.
   selectCountryPlaceholder: 'Select a country...',
   noCountriesFoundPlaceholder: 'No countries found',
-  loadMoreHint: (remaining: number) =>
-    `Scroll or type to find more (${remaining} more)`,
   // Generic autocomplete widget defaults (used when a consumer builds a
   // non-country dropdown and passes no placeholders).
   selectPlaceholder: 'Select...',

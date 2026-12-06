@@ -10,13 +10,13 @@ import React, {
 } from 'react';
 import {
   filterCountries,
-  findCountryByCode,
   comboboxReduce,
   comboboxKeyCommand,
   isComboboxKeyHandled,
   computeDropdownPlacement,
   INITIAL_COMBOBOX_STATE,
 } from '../core/form';
+import { getCountryByCode } from '../data/countries';
 import { DROPDOWN_DEFAULT_MAX_HEIGHT, DROPDOWN_Z_INDEX } from '../core/constants';
 import { useCardFormText } from './text-context';
 
@@ -32,11 +32,6 @@ export interface CountryAutocompleteProps {
   /** Id of the error element to associate with the trigger input. */
   describedBy?: string;
 }
-
-// Layout / paging constants (single source of truth for this binding;
-// mirrors the naming in the vanilla AutocompleteDropdown).
-const PAGE_SIZE = 20;
-const SCROLL_LOAD_THRESHOLD_PX = 50;
 
 /**
  * Screen-reader-only helper, inlined because the React entry ships no
@@ -89,7 +84,6 @@ export function CountryAutocomplete({
     INITIAL_COMBOBOX_STATE,
   );
   const { isOpen, query, highlightedIndex } = state;
-  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [dropdownPosition, setDropdownPosition] = useState<{
     top: number;
     left: number;
@@ -109,8 +103,9 @@ export function CountryAutocomplete({
     [query],
   );
 
-  // Get selected country display
-  const selectedCountry = findCountryByCode(value);
+  // Get selected country display — O(1) lookup through the data module's
+  // lazy index; the render path must not scan the country list.
+  const selectedCountry = getCountryByCode(value);
   const displayText = selectedCountry
     ? `${selectedCountry.emoji} ${selectedCountry.name}`
     : triggerPlaceholder;
@@ -208,13 +203,6 @@ export function CountryAutocomplete({
     return () => document.removeEventListener('keydown', handleKeyDown);
   }, [isOpen]);
 
-  // Reset the lazy-load window when the dropdown closes
-  useEffect(() => {
-    if (!isOpen) {
-      setVisibleCount(PAGE_SIZE);
-    }
-  }, [isOpen]);
-
   // Calculate and set dropdown position when it opens
   const updatePosition = useCallback(() => {
     if (!inputRef.current) return;
@@ -301,38 +289,7 @@ export function CountryAutocomplete({
     }
   }, [isOpen]);
 
-  // Reset visible count when search term changes
-  useEffect(() => {
-    setVisibleCount(PAGE_SIZE);
-  }, [query]);
-
-  // Keyboard navigation must never outrun the lazy-rendered window: grow
-  // it (rather than relying solely on a scroll event that never fires for
-  // unrendered rows) so the highlighted row is always in the DOM.
-  useEffect(() => {
-    if (isOpen && highlightedIndex >= visibleCount) {
-      setVisibleCount(highlightedIndex + 1);
-    }
-  }, [isOpen, highlightedIndex, visibleCount]);
-
-  // Handle list scroll for lazy loading
-  const handleListScroll = useCallback(() => {
-    if (!listRef.current) return;
-
-    const list = listRef.current;
-    // Trigger when within 50px of bottom
-    if (
-      list.scrollTop + list.clientHeight >=
-      list.scrollHeight - SCROLL_LOAD_THRESHOLD_PX
-    ) {
-      setVisibleCount((prev) =>
-        Math.min(prev + PAGE_SIZE, filteredCountries.length),
-      );
-    }
-  }, [filteredCountries.length]);
-
-  // Scroll highlighted item into view (re-runs when the lazy window grows,
-  // so a highlight that just forced new rows to render still gets scrolled)
+  // Scroll the highlighted item into view on navigation
   useEffect(() => {
     if (highlightedIndex >= 0 && listRef.current) {
       const items = listRef.current.querySelectorAll(
@@ -343,7 +300,7 @@ export function CountryAutocomplete({
         item.scrollIntoView({ block: 'nearest' });
       }
     }
-  }, [highlightedIndex, visibleCount]);
+  }, [highlightedIndex]);
 
   const handleSelect = useCallback(
     (countryCode: string) => {
@@ -424,9 +381,6 @@ export function CountryAutocomplete({
     [handleKeydown],
   );
 
-  // Lazy loading indicator
-  const hasMore = visibleCount < filteredCountries.length;
-  const displayedCountries = filteredCountries.slice(0, visibleCount);
   const highlightedCountry =
     highlightedIndex >= 0 ? filteredCountries[highlightedIndex] : undefined;
   const activeOptionId = highlightedCountry
@@ -502,7 +456,6 @@ export function CountryAutocomplete({
               className='country-autocomplete-list'
               role='listbox'
               aria-label={text.countryList}
-              onScroll={handleListScroll}
               style={
                 dropdownPosition
                   ? {
@@ -511,7 +464,7 @@ export function CountryAutocomplete({
                   : undefined
               }
             >
-              {displayedCountries.length === 0 && (
+              {filteredCountries.length === 0 && (
                 <li
                   className='country-autocomplete-item country-autocomplete-empty'
                   role='option'
@@ -520,7 +473,7 @@ export function CountryAutocomplete({
                   {text.noCountriesFound(query)}
                 </li>
               )}
-              {displayedCountries.map((country, index) => (
+              {filteredCountries.map((country, index) => (
                 <li
                   key={country.code}
                   id={`${uid}-option-${country.code}`}
@@ -538,7 +491,6 @@ export function CountryAutocomplete({
                       handleSelect(country.code);
                     }
                   }}
-                  tabIndex={index === highlightedIndex ? 0 : -1}
                 >
                   <span className='country-autocomplete-flag'>
                     {country.emoji}
@@ -562,15 +514,6 @@ export function CountryAutocomplete({
             >
               {statusText}
             </div>
-            {hasMore && (
-              <div
-                role='status'
-                aria-live='polite'
-                className='country-autocomplete-loading'
-              >
-                {text.loadMoreHint(filteredCountries.length - visibleCount)}
-              </div>
-            )}
           </div>
         )}
       </div>

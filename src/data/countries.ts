@@ -272,8 +272,11 @@ function getCountryMap(): Map<string, Country> {
   return countryMap;
 }
 
-/** Get country by ISO code (case-insensitive). */
+/** Get country by ISO code (case-insensitive). Nullish-safe: an unset
+ *  field value resolves to undefined, never a crash (bindings render with
+ *  possibly-unset values). */
 export function getCountryByCode(code: string): Country | undefined {
+  if (!code) return undefined;
   return getCountryMap().get(code.toUpperCase());
 }
 

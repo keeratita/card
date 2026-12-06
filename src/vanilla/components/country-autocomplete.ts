@@ -6,9 +6,7 @@
  */
 
 import { AutocompleteDropdown, AutocompleteOption } from './autocomplete-dropdown';
-import { COUNTRIES } from '../../data/countries';
-import { findCountryByCode } from '../../core/form';
-import { escapeHtml } from '../../core/security';
+import { COUNTRIES, getCountryByCode } from '../../data/countries';
 import { resolveCardFormText } from '../../lang/text';
 import type { CardFormTextOverrides } from '../../lang/text';
 
@@ -23,23 +21,6 @@ export interface CountryAutocompleteConfig {
   text?: CardFormTextOverrides;
 }
 
-/**
- * Custom render function for country options in the autocomplete dropdown.
- * Extracted to avoid creating a new closure per country.
- *
- * Country names/emojis come from the static COUNTRIES constant, but are
- * escaped anyway so the string is safe regardless of the option source.
- */
-function renderCountryOption(option: AutocompleteOption): string {
-  const countryData = findCountryByCode(option.value);
-  const emoji = countryData?.emoji || '';
-  const name = countryData?.name || option.label;
-  return `
-    <span class="country-flag">${escapeHtml(emoji)}</span>
-    <span class="country-name">${escapeHtml(name)}</span>
-  `;
-}
-
 export class CountryAutocomplete {
   private autocomplete: AutocompleteDropdown;
 
@@ -48,12 +29,13 @@ export class CountryAutocomplete {
     // through even when the consumer passes no explicit placeholders.
     const text = resolveCardFormText(config.text);
 
-    // Convert COUNTRIES to AutocompleteOption format with custom rendering
+    // Country options ride the dropdown's default icon/label path (the
+    // icon carries the flag, the label the name) — no per-option custom
+    // render, so the render path does zero lookups.
     const options: AutocompleteOption[] = COUNTRIES.map((country) => ({
       value: country.code,
       label: country.name,
       icon: country.emoji,
-      customRender: renderCountryOption
     }));
 
     // Create the base autocomplete with custom onSelect.
@@ -66,13 +48,14 @@ export class CountryAutocomplete {
       options,
       placeholder: config.placeholder || text.selectCountryPlaceholder,
       searchPlaceholder: config.searchPlaceholder || text.searchCountries,
+      searchAriaLabel: text.searchCountriesAria,
       noResultsText: config.noResultsText || text.noCountriesFoundPlaceholder,
       text: config.text,
       maxHeight: config.maxHeight,
       showIcons: true,
       includeValuePrefixMatch: false,
       onSelect: (value: string, _option: AutocompleteOption) => {
-        const country = findCountryByCode(value);
+        const country = getCountryByCode(value);
         if (country) {
           config.onSelect(country.code, country);
         }
@@ -92,7 +75,7 @@ export class CountryAutocomplete {
   public getSelectedCountry(): typeof COUNTRIES[0] | undefined {
     const selected = this.autocomplete.getSelectedOption();
     if (selected) {
-      return findCountryByCode(selected.value);
+      return getCountryByCode(selected.value);
     }
     return undefined;
   }

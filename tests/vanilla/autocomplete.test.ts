@@ -343,6 +343,64 @@ describe('AutocompleteDropdown Public API', () => {
       expect(highlighted[0].textContent).toContain('Cherry');
     });
 
+    it('should move the selection mark when the value changes while open', () => {
+      // Incremental selection state: the old row loses its mark only when
+      // the selection actually moves — no full-list re-scan per move.
+      dropdown.setValue('apple');
+      const input = container.querySelector<HTMLInputElement>('.autocomplete-input')!;
+      input.click();
+
+      const results = () => document.querySelectorAll('.autocomplete-result');
+      expect(results()[0].getAttribute('aria-selected')).toBe('true');
+
+      // Change the value programmatically while open, then navigate.
+      dropdown.setValue('banana');
+      const searchInput = document.querySelector<HTMLInputElement>('.autocomplete-search-input')!;
+      searchInput.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+
+      expect(results()[0].getAttribute('aria-selected')).toBe('false');
+      expect(results()[1].getAttribute('aria-selected')).toBe('true');
+    });
+
+    it('should clear the selection mark when the value is cleared while open', () => {
+      // A consumer clears the field while the dropdown is open; navigating
+      // next must drop the stale selection mark — the selection moved to
+      // "none", and the incremental update clears the old row.
+      dropdown.setValue('apple');
+      const input = container.querySelector<HTMLInputElement>('.autocomplete-input')!;
+      input.click();
+
+      const results = () => document.querySelectorAll('.autocomplete-result');
+      expect(results()[0].getAttribute('aria-selected')).toBe('true');
+
+      input.value = '';
+      const searchInput = document.querySelector<HTMLInputElement>('.autocomplete-search-input')!;
+      searchInput.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+
+      expect(results()[0].getAttribute('aria-selected')).toBe('false');
+    });
+
+    it('should highlight exactly one row as the highlight moves', () => {
+      dropdown.setValue('apple');
+      const input = container.querySelector<HTMLInputElement>('.autocomplete-input')!;
+      input.click();
+      const searchInput = document.querySelector<HTMLInputElement>('.autocomplete-search-input')!;
+
+      const highlightedCount = () =>
+        [...document.querySelectorAll('.autocomplete-result')].filter((el) =>
+          el.classList.contains('highlighted'),
+        ).length;
+
+      // Open starts with the selection highlighted.
+      expect(highlightedCount()).toBe(1);
+
+      searchInput.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+      expect(highlightedCount()).toBe(1);
+
+      searchInput.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+      expect(highlightedCount()).toBe(1);
+    });
+
     it('should prioritize starts-with matches when filtering', () => {
       const options = [
         { value: 'th', label: 'Thailand' },

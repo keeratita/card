@@ -65,6 +65,9 @@ export interface AutocompleteDropdownConfig {
   /** Additive copy overrides for the widget's own strings (aria-labels,
    *  result-count announcements) — merged over the shipped defaults. */
   text?: CardFormTextOverrides;
+  /** The search input's accessible name — defaults to the generic
+   *  shipped copy; country wrappers pass the country-specific copy. */
+  searchAriaLabel?: string;
 }
 
 // Use a reasonable max z-index instead of the fragile Integer.MAX_VALUE
@@ -83,9 +86,15 @@ export class AutocompleteDropdown {
   private searchPlaceholder: string;
   private noResultsText: string;
   private readonly text: CardFormText;
+  private searchAriaLabel: string;
   private maxHeight: number;
   private showIcons: boolean;
   private includeValuePrefixMatch: boolean;
+
+  // Incremental-highlight trackers: the row indices whose class/aria state
+  // was last applied, so a highlight move touches two nodes, not the list.
+  private lastHighlightIndex = -1;
+  private lastSelectedIndex = -1;
 
   private readonly uid = `autocomplete-${++instanceCounter}`;
   private inputEl!: HTMLInputElement;
@@ -122,6 +131,7 @@ export class AutocompleteDropdown {
     this.searchPlaceholder =
       config.searchPlaceholder || this.text.searchPlaceholderDefault;
     this.noResultsText = config.noResultsText || this.text.noResultsPlaceholder;
+    this.searchAriaLabel = config.searchAriaLabel || this.text.searchOptions;
     this.maxHeight = config.maxHeight || DROPDOWN_DEFAULT_MAX_HEIGHT;
     this.showIcons = config.showIcons !== false;
     this.includeValuePrefixMatch = config.includeValuePrefixMatch !== false;
@@ -247,7 +257,7 @@ export class AutocompleteDropdown {
     searchInput.setAttribute('aria-autocomplete', 'list');
     searchInput.setAttribute('aria-controls', `${this.uid}-list`);
     searchInput.setAttribute('aria-activedescendant', '');
-    searchInput.setAttribute('aria-label', this.text.searchOptions);
+    searchInput.setAttribute('aria-label', this.searchAriaLabel);
     this.searchInputEl = searchInput;
 
     // Results container: the listbox referenced by both comboboxes'
@@ -572,6 +582,10 @@ export class AutocompleteDropdown {
     }
 
     this.updateStatus();
+    // Fresh DOM: the incremental-highlight trackers must not point into
+    // the new list — updateHighlight re-applies from the reducer state.
+    this.lastHighlightIndex = -1;
+    this.lastSelectedIndex = -1;
     this.updateHighlight();
 
     // Reposition dropdown after results are rendered (height may have changed)
@@ -600,6 +614,9 @@ export class AutocompleteDropdown {
     resultEl.setAttribute('data-index', index.toString());
     resultEl.setAttribute('aria-label', option.label);
     resultEl.setAttribute('data-value', option.value);
+    // Selection state lives on every row from creation; the highlight
+    // update flips only the rows whose state changed (see updateHighlight).
+    resultEl.setAttribute('aria-selected', 'false');
     // Position within the filtered set — same affordance the React and
     // Angular rows expose.
     resultEl.setAttribute('aria-setsize', String(this.filteredOptions.length));
@@ -655,26 +672,38 @@ export class AutocompleteDropdown {
   }
 
   private updateHighlight(): void {
-    const selectedIndex = this.getSelectedIndex();
     const results = this.resultsEl.querySelectorAll('.autocomplete-result');
-    results.forEach((el, index) => {
-      if (index === this.highlightedIndex) {
-        el.classList.add('highlighted');
-      } else {
-        el.classList.remove('highlighted');
+    const newHighlight = this.highlightedIndex;
+    const selectedIndex = this.getSelectedIndex();
+
+    // Only the rows whose state actually changed: a highlight move touches
+    // the old and the new row — two nodes, not the whole list. The trackers
+    // reset whenever the DOM is rebuilt (renderResults), so a stale index
+    // can never point into a fresh list.
+    if (this.lastHighlightIndex !== newHighlight) {
+      if (this.lastHighlightIndex >= 0) {
+        results[this.lastHighlightIndex]?.classList.remove('highlighted');
       }
-      // aria-selected stays reserved for the chosen option, matching the
-      // React/Angular bindings; the highlight itself is announced through
-      // aria-activedescendant below.
-      el.setAttribute('aria-selected', String(index === selectedIndex));
-    });
+      if (newHighlight >= 0) {
+        results[newHighlight]?.classList.add('highlighted');
+      }
+      this.lastHighlightIndex = newHighlight;
+    }
+    if (this.lastSelectedIndex !== selectedIndex) {
+      if (this.lastSelectedIndex >= 0) {
+        results[this.lastSelectedIndex]?.setAttribute('aria-selected', 'false');
+      }
+      if (selectedIndex >= 0) {
+        results[selectedIndex]?.setAttribute('aria-selected', 'true');
+      }
+      this.lastSelectedIndex = selectedIndex;
+    }
+
     // The active option is announced from the focused element — the search
     // input — so the IDREF lives there, not on the closed-trigger button.
     this.searchInputEl.setAttribute(
       'aria-activedescendant',
-      this.highlightedIndex >= 0
-        ? (results[this.highlightedIndex]?.id ?? '')
-        : '',
+      newHighlight >= 0 ? (results[newHighlight]?.id ?? '') : '',
     );
   }
 

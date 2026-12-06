@@ -345,9 +345,10 @@ describe('Angular Components - CountrySelectComponent', () => {
       fixture.detectChanges();
     }
 
-    it('honors additive overrides for the search placeholder and no-results copy', () => {
+    it('honors additive overrides for the search placeholder, aria copy, and no-results text', () => {
       stubText({
         searchCountries: 'Länder suchen...',
+        searchCountriesAria: 'Länder durchsuchen',
         noCountriesFound: (query: string) =>
           `Kein Land gefunden für "${query}"`,
       });
@@ -356,8 +357,13 @@ describe('Angular Components - CountrySelectComponent', () => {
       const searchInput = fixture.nativeElement.querySelector(
         '.country-select-search-input',
       ) as HTMLInputElement;
+      // The visible placeholder comes from `searchCountries`; the
+      // accessible name from the dedicated aria copy (parity with the
+      // React/vanilla country comboboxes).
       expect(searchInput.placeholder).toBe('Länder suchen...');
-      expect(searchInput.getAttribute('aria-label')).toBe('Länder suchen...');
+      expect(searchInput.getAttribute('aria-label')).toBe(
+        'Länder durchsuchen',
+      );
 
       searchInput.value = 'zzzzz';
       searchInput.dispatchEvent(new Event('input'));

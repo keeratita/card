@@ -261,6 +261,10 @@ describe('country helpers', () => {
     expect(findCountryByCode('XX')).toBeUndefined();
   });
 
+  it('treats an empty code as no country (the bindings render unset values)', () => {
+    expect(findCountryByCode('')).toBeUndefined();
+  });
+
   it('honors a custom country list (the extension point)', () => {
     // Consumers can pass their own list (regional builds, internal
     // catalogs); both helpers must search the given list, never the

@@ -466,7 +466,7 @@ describe('CountryAutocomplete Component', () => {
       }
     });
 
-    it('should grow the lazy window when the keyboard passes the rendered page', () => {
+    it('should keep the highlight rendered when arrowing deep into the list', () => {
       const { container } = render(
         <CountryAutocomplete value="" onChange={mockOnChange} />
       );
@@ -476,8 +476,8 @@ describe('CountryAutocomplete Component', () => {
       const searchInput = document.querySelector('.country-autocomplete-search') as HTMLInputElement;
       fireEvent.input(searchInput, { target: { value: 'a' } });
 
-      // Arrow well past the 20-row page without any scroll event: every
-      // step must keep a visible, rendered highlight.
+      // The whole match set renders, so every arrow step keeps a visible,
+      // rendered highlight — no pagination layer to outrun.
       for (let i = 0; i < 25; i++) {
         fireEvent.keyDown(searchInput, { key: 'ArrowDown' });
         expect(
@@ -737,8 +737,8 @@ describe('CountryAutocomplete Component', () => {
     });
   });
 
-  describe('lazy loading', () => {
-    it('should show initial batch of 20 countries', () => {
+  describe('full list rendering', () => {
+    it('should render the entire match set — no windowing layer', () => {
       const { container } = render(
         <CountryAutocomplete value="" onChange={mockOnChange} />
       );
@@ -748,46 +748,13 @@ describe('CountryAutocomplete Component', () => {
       fireEvent.click(mainInput);
 
       const items = document.querySelectorAll('.country-autocomplete-item');
-      expect(items.length).toBe(20);
-    });
-
-    it('should show loading indicator when there are more countries', () => {
-      const { container } = render(
-        <CountryAutocomplete value="" onChange={mockOnChange} />
-      );
-
-      // Open the dropdown
-      const mainInput = container.querySelector('.country-autocomplete-input') as HTMLInputElement;
-      fireEvent.click(mainInput);
-
-      const loading = document.querySelector('.country-autocomplete-loading');
-      expect(loading).toBeDefined();
-    });
-
-    it('should load more countries on scroll', async () => {
-      const { container } = render(
-        <CountryAutocomplete value="" onChange={mockOnChange} />
-      );
-
-      // Open the dropdown
-      const mainInput = container.querySelector('.country-autocomplete-input') as HTMLInputElement;
-      fireEvent.click(mainInput);
-
-      const list = document.querySelector('.country-autocomplete-list');
-
-      if (list) {
-        // Simulate scroll to bottom
-        Object.defineProperty(list, 'scrollHeight', { value: 1000, writable: true });
-        Object.defineProperty(list, 'scrollTop', { value: 900, writable: true });
-        Object.defineProperty(list, 'clientHeight', { value: 300, writable: true });
-
-        fireEvent.scroll(list);
-
-        await waitFor(() => {
-          const items = document.querySelectorAll('.country-autocomplete-item');
-          expect(items.length).toBeGreaterThan(20);
-        }, { timeout: 200 });
-      }
+      // The list size equals the data, not a page size: the windowing and
+      // its scroll/load-more machinery are gone (one less state channel to
+      // keep in sync, and the highlighted row is always in the DOM).
+      expect(items.length).toBe(COUNTRIES.length);
+      expect(
+        document.querySelector('.country-autocomplete-loading'),
+      ).toBeNull();
     });
   });
 

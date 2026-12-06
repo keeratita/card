@@ -973,23 +973,6 @@ $border-color: var(--kg-border, rgba(255, 255, 255, 0.08));
   font-size: 14px;
 }
 
-/* Country-specific autocomplete styles */
-.country-flag {
-  font-size: 22px;
-  flex-shrink: 0;
-  width: 32px;
-  text-align: center;
-}
-
-.country-name {
-  flex-grow: 1;
-  font-size: 15px;
-  color: $text-primary;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
 .country-autocomplete-container {
   flex: 1 1 0%;
   position: relative;

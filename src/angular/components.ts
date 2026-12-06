@@ -19,7 +19,7 @@ import {
   getFieldDisplayText,
   ALWAYS_OPTIONAL_FIELDS,
 } from '../core/domain/optional-fields';
-import { COUNTRIES } from '../data/countries';
+import { COUNTRIES, getCountryByCode } from '../data/countries';
 import type { Country } from '../data/countries';
 import { escapeHtml } from '../core/security';
 import {
@@ -29,7 +29,6 @@ import {
 } from '../lang/text';
 import {
   filterCountries,
-  findCountryByCode,
   comboboxReduce,
   comboboxKeyCommand,
   isComboboxKeyHandled,
@@ -338,7 +337,7 @@ let nextInstanceId = 0;
                 [id]="searchId"
                 role="combobox"
                 [placeholder]="searchPlaceholder()"
-                [attr.aria-label]="searchPlaceholder()"
+                [attr.aria-label]="searchAriaLabel()"
                 [attr.aria-expanded]="isOpen()"
                 [attr.aria-haspopup]="'listbox'"
                 [attr.aria-autocomplete]="'list'"
@@ -441,6 +440,13 @@ export class CountrySelectComponent {
 
   readonly searchPlaceholder = computed(() => this.resolvedText().searchCountries);
 
+  /** The search input's accessible name — the dedicated aria copy, not
+   *  the placeholder text (parity with the React/vanilla country
+   *  comboboxes). */
+  readonly searchAriaLabel = computed(
+    () => this.resolvedText().searchCountriesAria,
+  );
+
   /** Layout facts of the dropdown (kept in sync with the styles block). */
   private static readonly LIST_MAX_HEIGHT = DROPDOWN_DEFAULT_MAX_HEIGHT;
   /** Minimum usable list height before the dropdown is simply unusable. */
@@ -475,11 +481,12 @@ export class CountrySelectComponent {
   /** Popover stacking, shared with the other two bindings through core. */
   readonly dropdownZIndex = DROPDOWN_Z_INDEX;
 
-  // Selected country computed from value input
+  // Selected country computed from value input — O(1) through the data
+  // module's lazy index; the render path must not scan the country list.
   selectedCountry = computed(() => {
     const value = this.value();
     if (!value) return null;
-    return findCountryByCode(value) || null;
+    return getCountryByCode(value) || null;
   });
 
   // Filtered countries based on search query
