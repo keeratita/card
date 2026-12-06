@@ -615,16 +615,21 @@ describe('React Components', () => {
         brand: 'visa',
       });
 
-      render(
+      const { container } = render(
         <CardForm
           adapter={{ name: 'Stripe', tokenize: async () => ({ id: 'tok_1', gateway: 'stripe', raw: {} } as Token) }}
-          preset="full"
+          preset="billing"
           onSubmit={() => {}}
         />
       );
 
-      const countryAutocomplete = document.querySelector('.country-autocomplete-wrapper');
-      expect(countryAutocomplete).toBeDefined();
+      // Was `preset="full"` (not a preset — resolves to zero fields) with
+      // toBeDefined on a querySelector result, which passes for null: a
+      // vacuous pair. A real preset must render the widget, scoped to this
+      // render's container.
+      expect(
+        container.querySelector('.country-autocomplete-wrapper'),
+      ).not.toBeNull();
     });
 
     it('should render with custom initialValues', () => {

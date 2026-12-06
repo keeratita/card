@@ -49,6 +49,8 @@ export function CardForm({
     handleSubmit,
   } = useCardForm({
     adapter,
+    preset,
+    fields,
     onSubmit,
     onError,
     initialValues,

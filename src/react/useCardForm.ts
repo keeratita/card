@@ -1,5 +1,11 @@
 import { useState, useCallback, useMemo, useRef } from 'react';
-import { Card, PaymentGateway, Token } from '../core/domain/card';
+import {
+  Card,
+  CardFormPreset,
+  OptionalCardField,
+  PaymentGateway,
+  Token,
+} from '../core/domain/card';
 import { detectCardBrand } from '../core/domain/brand';
 import {
   formatCardNumber,
@@ -13,7 +19,10 @@ import {
 } from '../core/form';
 import { isThenable } from '../core/form/is-thenable';
 import type { CardFormValuesLike } from '../core/form';
-import { OPTIONAL_FIELD_KEYS } from '../core/domain/optional-fields';
+import {
+  OPTIONAL_FIELD_KEYS,
+  resolveActiveFields,
+} from '../core/domain/optional-fields';
 import { CARD_FORM_TEXT_EN } from '../lang/en';
 import { ApiValidationError } from '../core/adapters/base';
 
@@ -34,6 +43,15 @@ export interface CardFormValues {
 
 export interface UseCardFormParams {
   adapter: PaymentGateway;
+  /**
+   * Activates the preset's optional fields — parity with the vanilla
+   * `CardFormOptions.preset`. The hook validates and builds exactly the
+   * fields `FormFieldsGroup` renders, so an untouched required preset field
+   * (ZIP, country) blocks submit like it does in vanilla/Angular.
+   */
+  preset?: CardFormPreset;
+  /** Extra optional fields to activate — parity with `CardFormOptions.fields`. */
+  fields?: OptionalCardField[];
   initialValues?: Partial<CardFormValues>;
   onSubmit?: (data: { token: Token }) => Promise<void> | void;
   onError?: (error: Error) => void;
@@ -65,6 +83,15 @@ export function useCardForm(params: UseCardFormParams) {
 
   // Memoize brand detection to avoid recomputing on every render
   const brand = useMemo(() => detectCardBrand(values.number), [values.number]);
+
+  // The resolved active-field set — the same function vanilla and the
+  // Angular form group resolve from the same preset/fields options, and the
+  // same one FormFieldsGroup renders. The hook must validate and build
+  // exactly the fields the UI renders.
+  const activeFields = useMemo(
+    () => resolveActiveFields(params.preset ?? 'none', params.fields ?? []),
+    [params.preset, params.fields],
+  );
 
   const setFieldValue = useCallback(
     (name: keyof CardFormValues, value: string) => {
@@ -165,16 +192,28 @@ export function useCardForm(params: UseCardFormParams) {
       // Skip re-entrant submits while a tokenize request is in flight
       if (isSubmittingRef.current) return;
 
-      // Validate standard fields
-      const fieldsToValidate = ['number', 'expiry', 'cvc', 'name'];
-
-      // Validate active optional fields
-      for (const key of OPTIONAL_FIELD_KEYS) {
-        const val = current[key as keyof CardFormValues];
-        if (val !== undefined) {
-          fieldsToValidate.push(key);
-        }
-      }
+      // Standard fields, then the resolved active set, then any optional
+      // field the consumer set a value for. The active set is validated even
+      // when untouched (its value stays undefined): a preset field rendered
+      // as required must block submit, exactly like the vanilla and Angular
+      // bindings — otherwise an untouched ZIP/country slips through to
+      // tokenization. Defined-but-inactive optional fields keep
+      // participating: React's long-standing value-driven contract (the
+      // with-directives example renders a postalCode FormField without
+      // activating it).
+      const definedOptionalKeys = OPTIONAL_FIELD_KEYS.filter(
+        (key) => current[key as keyof CardFormValues] !== undefined,
+      );
+      const fieldsToValidate = Array.from(
+        new Set([
+          'number',
+          'expiry',
+          'cvc',
+          'name',
+          ...activeFields,
+          ...definedOptionalKeys,
+        ]),
+      );
 
       fieldsToValidate.forEach((field) => {
         const val = current[field as keyof CardFormValues] || '';
@@ -252,7 +291,7 @@ export function useCardForm(params: UseCardFormParams) {
         }
       }
     },
-    [getFieldError, params.adapter, params.onSubmit, params.onError],
+    [getFieldError, activeFields, params.adapter, params.onSubmit, params.onError],
   );
 
   return {

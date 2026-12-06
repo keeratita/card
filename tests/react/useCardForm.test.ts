@@ -292,6 +292,113 @@ describe('React useCardForm Hook', () => {
     });
   });
 
+  describe('active-field validation (preset parity)', () => {
+    const fillCore = (result: { current: ReturnType<typeof useCardForm> }) => {
+      act(() => {
+        result.current.setFieldValue('number', VALID_CARD_VALUES.number);
+        result.current.setFieldValue('expiry', VALID_CARD_VALUES.expiry);
+        result.current.setFieldValue('cvc', VALID_CARD_VALUES.cvc);
+        result.current.setFieldValue('name', VALID_CARD_VALUES.name);
+      });
+    };
+
+    const makeTokenize = () =>
+      vi.fn().mockResolvedValue({ id: 'tok_1', gateway: 'stripe', raw: {} });
+
+    it('blocks submit while untouched preset fields are empty', async () => {
+      const tokenize = makeTokenize();
+      const onError = vi.fn();
+      const { result } = renderHook(() =>
+        useCardForm({
+          adapter: createMockAdapter(tokenize),
+          preset: 'us',
+          onError,
+        }),
+      );
+      fillCore(result);
+
+      await act(async () => {
+        await result.current.handleSubmit();
+      });
+
+      // Vanilla and Angular block this submit; React must too — the untouched
+      // ZIP/country render as required and must not slip through to the vault.
+      expect(tokenize).not.toHaveBeenCalled();
+      expect(result.current.errors.postalCode).toBeTruthy();
+      expect(result.current.errors.country).toBeTruthy();
+      expect(onError).toHaveBeenCalledTimes(1);
+    });
+
+    it('tokenizes once the preset fields are filled', async () => {
+      const tokenize = makeTokenize();
+      const { result } = renderHook(() =>
+        useCardForm({ adapter: createMockAdapter(tokenize), preset: 'us' }),
+      );
+      fillCore(result);
+      act(() => {
+        result.current.setFieldValue('postalCode', '10001');
+        result.current.setFieldValue('country', 'US');
+      });
+
+      await act(async () => {
+        await result.current.handleSubmit();
+      });
+
+      expect(tokenize).toHaveBeenCalledTimes(1);
+      const card = tokenize.mock.calls[0][0] as Record<string, string | undefined>;
+      expect(card.postalCode).toBe('10001');
+      expect(card.country).toBe('US');
+    });
+
+    it('keeps addressLine2 optional when it is active', async () => {
+      const tokenize = makeTokenize();
+      const { result } = renderHook(() =>
+        useCardForm({
+          adapter: createMockAdapter(tokenize),
+          fields: ['addressLine1', 'addressLine2'],
+        }),
+      );
+      fillCore(result);
+      act(() => {
+        result.current.setFieldValue('addressLine1', '1 Main St');
+      });
+
+      await act(async () => {
+        await result.current.handleSubmit();
+      });
+
+      expect(tokenize).toHaveBeenCalledTimes(1);
+      const card = tokenize.mock.calls[0][0] as Record<string, string | undefined>;
+      expect(card.addressLine1).toBe('1 Main St');
+      expect(card.addressLine2).toBeUndefined();
+    });
+
+    it('still validates and sends optional values outside the active set', async () => {
+      const tokenize = makeTokenize();
+      const { result } = renderHook(() =>
+        useCardForm({
+          adapter: createMockAdapter(tokenize),
+          initialValues: { email: 'jane@example.com' },
+        }),
+      );
+      fillCore(result);
+
+      await act(async () => {
+        await result.current.handleSubmit();
+      });
+
+      // React's long-standing value-driven contract: an optional field the
+      // consumer set a value for participates in validation and shipping
+      // even when it is not in the active set (the with-directives example
+      // renders a postalCode FormField without activating it). The active
+      // set is the parity guarantee for untouched required fields; this is
+      // the complementary guarantee for values a custom UI did render.
+      expect(tokenize).toHaveBeenCalledTimes(1);
+      const card = tokenize.mock.calls[0][0] as Record<string, string | undefined>;
+      expect(card.email).toBe('jane@example.com');
+    });
+  });
+
   describe('handleSubmit', () => {
     it('should reject invalid forms without calling tokenize', async () => {
       const tokenize = vi.fn(createMockAdapter().tokenize);
