@@ -4,8 +4,8 @@
 
    Single source of truth for the design tokens, the dark-glass
    page shell (sidebar + home card grid + content card), and the
-   Liquid Glass treatment of the library-rendered card preview
-   (.kg-card-container).
+   Refined Glass rendering of the library card form — the library
+   paints its own atmosphere; the shell no longer restyles it.
 
    All shell classes are prefixed .shell-* on purpose: the demo
    components use generic names (.container, .grid, .card, .header,
@@ -23,10 +23,6 @@
   --border-color: rgba(255, 255, 255, 0.08);
   --text-primary: #ffffff;
   --text-secondary: rgba(255, 255, 255, 0.55);
-  --glass-edge: rgba(255, 255, 255, 0.22);
-  --glass-sheen: rgba(255, 255, 255, 0.16);
-  --glass-tint-a: rgba(10, 132, 255, 0.2);
-  --glass-tint-b: rgba(112, 0, 255, 0.14);
 }
 
 * {
@@ -247,65 +243,10 @@ html {
   margin-right: auto;
 }
 
-/* --- Liquid Glass enhancement for the library card preview ---
-   Applied on top of dist/vanilla/styles.css (load order matters),
-   so every example renders the .kg-card-container preview with the
-   same translucent look. */
-.kg-card-container {
-  position: relative;
-  padding: 18px;
-  border-radius: 26px;
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  background:
-    linear-gradient(155deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0.02) 48%, rgba(255, 255, 255, 0.08) 100%),
-    radial-gradient(circle at 12% 14%, var(--glass-tint-a) 0%, transparent 58%),
-    radial-gradient(circle at 82% 82%, var(--glass-tint-b) 0%, transparent 62%);
-  box-shadow:
-    0 32px 56px rgba(0, 0, 0, 0.5),
-    inset 0 1px 0 var(--glass-sheen);
-  -webkit-backdrop-filter: blur(26px) saturate(170%);
-  backdrop-filter: blur(26px) saturate(170%);
-  overflow: hidden;
-}
-
-.kg-card-container::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  border-radius: inherit;
-  background: linear-gradient(120deg, rgba(255, 255, 255, 0.26) 0%, rgba(255, 255, 255, 0) 38%);
-  opacity: 0.6;
-}
-
-.kg-card-container .card-front,
-.kg-card-container .card-back {
-  border-color: var(--glass-edge);
-  box-shadow:
-    0 20px 36px rgba(0, 0, 0, 0.48),
-    inset 0 1px 0 rgba(255, 255, 255, 0.22);
-  background-image:
-    linear-gradient(140deg, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0.02) 55%, rgba(255, 255, 255, 0.08) 100%),
-    radial-gradient(circle at 100% 0%, rgba(10, 132, 255, 0.24) 0%, transparent 62%),
-    radial-gradient(circle at 0% 100%, rgba(112, 0, 255, 0.22) 0%, transparent 64%);
-}
-
-.kg-card-container .ios-grouped-list {
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  background:
-    linear-gradient(160deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0.02) 64%, rgba(255, 255, 255, 0.06) 100%),
-    rgba(255, 255, 255, 0.02);
-  box-shadow:
-    0 16px 36px rgba(0, 0, 0, 0.36),
-    inset 0 1px 0 rgba(255, 255, 255, 0.15);
-  -webkit-backdrop-filter: blur(24px) saturate(165%);
-  backdrop-filter: blur(24px) saturate(165%);
-}
-
-.kg-card-container .form-section-header {
-  color: rgba(255, 255, 255, 0.72);
-  text-shadow: 0 0 14px rgba(10, 132, 255, 0.35);
-}
+/* The library's .kg-card-container paints its own Refined Glass
+   atmosphere now (padding, radius, gradient backdrop) — the demo shell
+   used to restyle it here with extra glass layers; that treatment is
+   gone so every example renders exactly what consumers get. */
 
 /* --- Demo API-key settings (sidebar gear -> modal) ---
    One contract across all three examples: keys live under

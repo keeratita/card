@@ -1,6 +1,6 @@
 # @keeratita/card
 
-A lightweight, framework-agnostic TypeScript library for secure, iOS-style credit card forms: real-time formatting and validation, a 3D card preview with CVC flip, and direct browser-to-vault tokenization for Stripe and Omise.
+A lightweight, framework-agnostic TypeScript library for secure credit card forms with a **Refined Glass** UI: real-time formatting and validation, a 3D card preview with CVC flip, and direct browser-to-vault tokenization for Stripe and Omise.
 
 No SDK scripts or CDN tags. The library posts straight to the vault REST APIs, so you keep control of performance, accessibility, and styling.
 
@@ -8,7 +8,7 @@ No SDK scripts or CDN tags. The library posts straight to the vault REST APIs, s
 
 ## Features
 
-- **Liquid glass UI** — grouped input rows, squircle corners, glassmorphic card preview.
+- **Refined glass UI** — a clean, professional take on iOS Liquid Glass: automatic light/dark modes, AA contrast, a bounded blur budget, and a `--kg-*` token set for theming ([docs/theming.md](docs/theming.md)).
 - **3D card preview** — mirrors the fields live and flips 180° to the signature strip when CVC is focused.
 - **Direct REST vaulting** — Stripe (`api.stripe.com/v1/tokens`) and Omise (`vault.omise.co/tokens`), no external SDK.
 - **Field presets** — add ZIP code, full billing address, or contact fields in one option.
@@ -39,6 +39,8 @@ import '@keeratita/card/vanilla/styles.css';
 ```
 
 Every class is plain CSS — override any of them in your own stylesheet to match your design system. The components remain functional and accessible without it: screen-reader-only text (the result-count live regions in all three bindings) is hidden with inline styles, not only the class.
+
+Or theme it properly: the whole sheet is driven by a `--kg-*` token set — override tokens on a scope class (`.kg-theme-light` / `.kg-theme-dark`, or your own) instead of chasing individual rules. See [docs/theming.md](docs/theming.md).
 
 ## Quick start
 

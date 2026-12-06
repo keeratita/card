@@ -79,6 +79,19 @@ Example of integrating custom validation logic and error handling.
 
 Individual feature demos: card preview, flip card, directives, and country dropdown.
 
+### 6. Themes (`src/themes/`)
+
+Five ways to theme the form:
+
+- **Refined Glass (`refined-glass.tsx`)** — the library's own `CardForm`,
+  restyled through the token set: a `.kg-theme-light` wrapper overrides the
+  `--kg-*` custom properties for its subtree (no custom component CSS).
+  This is the faithful answer to "make it match my design system" — see
+  `docs/theming.md` at the repo root for the full token reference.
+- **Dark / Corporate / Gradient / Minimal** — hand-built looks over
+  `useCardForm` with inline-styled inputs. They bypass the library
+  stylesheet by design, showing how far you can go without it.
+
 ## Library Reference
 
 Every example imports from the built package entry points — unless you rewire them, do
