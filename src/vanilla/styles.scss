@@ -1,14 +1,54 @@
 /* iOS 17 Translucent Credit Card Styling with Liquid Glass aesthetics */
 
-$ios-blue: #0a84ff;
-$ios-red: #ff453a;
-$ios-red-light: rgba(255, 69, 58, 0.08);
-$ios-green: #30d158;
-$card-bg: rgba(255, 255, 255, 0.03);
-$input-bg: rgba(255, 255, 255, 0.05);
-$text-primary: #ffffff;
-$text-secondary: rgba(255, 255, 255, 0.55);
-$border-color: rgba(255, 255, 255, 0.08);
+/* Runtime token layer (v4, see GLOSSARY "Token set"): every token below has
+   its current literal as the var() fallback in the consuming rules, so
+   nothing shifts visually until a theme block overrides a token on a scope
+   class. Phase 2 ships the light/dark theme blocks on top of these. */
+:root {
+  --kg-accent: #0a84ff;
+  --kg-danger: #ff453a;
+  --kg-danger-soft: rgba(255, 69, 58, 0.08);
+  --kg-success: #30d158;
+  --kg-text: #ffffff;
+  --kg-text-muted: rgba(255, 255, 255, 0.55);
+  --kg-text-faint: rgba(255, 255, 255, 0.2);
+  --kg-border: rgba(255, 255, 255, 0.08);
+  --kg-border-strong: rgba(255, 255, 255, 0.12);
+  --kg-surface: rgba(255, 255, 255, 0.03);
+  --kg-surface-raised: rgba(255, 255, 255, 0.05);
+  --kg-panel: rgba(10, 11, 14, 0.95);
+  --kg-modal-bg: rgba(10, 11, 14, 0.7);
+  --kg-hover: rgba(255, 255, 255, 0.08);
+  --kg-highlight: rgba(10, 132, 255, 0.2);
+  --kg-blur-card: 30px;
+  --kg-blur-list: 20px;
+  --kg-blur-overlay: 25px;
+  --kg-blur-panel: 40px;
+  --kg-shadow-card: 0 20px 40px rgba(0, 0, 0, 0.5);
+  --kg-shadow-panel: 0 20px 40px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(255, 255, 255, 0.05);
+  --kg-radius-card: 20px;
+  --kg-radius-panel: 14px;
+  --kg-radius-modal: 24px;
+  --kg-radius-pill: 9999px;
+  --kg-font: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --kg-font-mono: "Courier New", Courier, monospace;
+  --kg-duration-fast: 0.2s;
+  --kg-duration-modal: 0.3s;
+  --kg-duration-flip: 0.6s;
+  --kg-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --kg-ease-spring: cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  --kg-z-modal: 1000;
+}
+
+$ios-blue: var(--kg-accent, #0a84ff);
+$ios-red: var(--kg-danger, #ff453a);
+$ios-red-light: var(--kg-danger-soft, rgba(255, 69, 58, 0.08));
+$ios-green: var(--kg-success, #30d158);
+$card-bg: var(--kg-surface, rgba(255, 255, 255, 0.03));
+$input-bg: var(--kg-surface-raised, rgba(255, 255, 255, 0.05));
+$text-primary: var(--kg-text, #ffffff);
+$text-secondary: var(--kg-text-muted, rgba(255, 255, 255, 0.55));
+$border-color: var(--kg-border, rgba(255, 255, 255, 0.08));
 
 .kg-card-container {
   width: 100%;
@@ -19,7 +59,7 @@ $border-color: rgba(255, 255, 255, 0.08);
 
   * {
     box-sizing: border-box;
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    font-family: var(--kg-font, 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif);
   }
 }
 
@@ -36,7 +76,7 @@ $border-color: rgba(255, 255, 255, 0.08);
   width: 100%;
   height: 100%;
   text-align: left;
-  transition: transform 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  transition: transform var(--kg-duration-flip, 0.6s) var(--kg-ease-spring, cubic-bezier(0.175, 0.885, 0.32, 1.275));
   transform-style: preserve-3d;
 
   &.flipped {
@@ -45,8 +85,8 @@ $border-color: rgba(255, 255, 255, 0.08);
 }
 
 @mixin glass-effect {
-  backdrop-filter: blur(30px) saturate(180%);
-  -webkit-backdrop-filter: blur(30px) saturate(180%);
+  backdrop-filter: blur(var(--kg-blur-card, 30px)) saturate(180%);
+  -webkit-backdrop-filter: blur(var(--kg-blur-card, 30px)) saturate(180%);
 }
 
 .card-front, .card-back {
@@ -55,16 +95,16 @@ $border-color: rgba(255, 255, 255, 0.08);
   height: 100%;
   -webkit-backface-visibility: hidden;
   backface-visibility: hidden;
-  border-radius: 20px;
+  border-radius: var(--kg-radius-card, 20px);
   padding: 24px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
+  box-shadow: var(--kg-shadow-card, 0 20px 40px rgba(0, 0, 0, 0.5));
   
-  background: rgba(255, 255, 255, 0.03);
+  background: var(--kg-surface, rgba(255, 255, 255, 0.03));
   @include glass-effect;
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  border: 1px solid var(--kg-border-strong, rgba(255, 255, 255, 0.12));
   
   background-image: 
     linear-gradient(135deg, rgba(255, 255, 255, 0.05) 0%, rgba(255, 255, 255, 0) 100%),
@@ -114,7 +154,7 @@ $border-color: rgba(255, 255, 255, 0.08);
 
 .card-number-display {
   font-size: 21px;
-  font-family: "Courier New", Courier, monospace;
+  font-family: var(--kg-font-mono, "Courier New", Courier, monospace);
   font-weight: 700;
   letter-spacing: 2.5px;
   color: $text-primary;
@@ -198,7 +238,7 @@ $border-color: rgba(255, 255, 255, 0.08);
 }
 
 .card-cvc-display {
-  font-family: "Courier New", Courier, monospace;
+  font-family: var(--kg-font-mono, "Courier New", Courier, monospace);
   font-weight: 700;
   font-size: 14px;
   color: #111;
@@ -212,9 +252,9 @@ $border-color: rgba(255, 255, 255, 0.08);
 
 .ios-grouped-list {
   background-color: $card-bg;
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  border-radius: 14px;
+  backdrop-filter: blur(var(--kg-blur-list, 20px));
+  -webkit-backdrop-filter: blur(var(--kg-blur-list, 20px));
+  border-radius: var(--kg-radius-panel, 14px);
   border: 1px solid $border-color;
   box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
 }
@@ -270,7 +310,7 @@ $border-color: rgba(255, 255, 255, 0.08);
   font-family: inherit;
 
   &::placeholder {
-    color: rgba(255, 255, 255, 0.2);
+    color: var(--kg-text-faint, rgba(255, 255, 255, 0.2));
   }
 
   &:autofill,
@@ -326,7 +366,7 @@ $border-color: rgba(255, 255, 255, 0.08);
   transition: border-bottom-color 0.2s;
 
   &::placeholder {
-    color: rgba(255, 255, 255, 0.2);
+    color: var(--kg-text-faint, rgba(255, 255, 255, 0.2));
   }
 
   &:focus-visible {
@@ -371,7 +411,7 @@ $border-color: rgba(255, 255, 255, 0.08);
   padding-right: 24px;
 
   option {
-    background-color: rgba(10, 11, 14, 0.95);
+    background-color: var(--kg-panel, rgba(10, 11, 14, 0.95));
     color: $text-primary;
     font-size: 15px;
     padding: 8px 12px;
@@ -384,7 +424,7 @@ $border-color: rgba(255, 255, 255, 0.08);
 
   // Focus state
   &:focus {
-    background-color: rgba(255, 255, 255, 0.08);
+    background-color: var(--kg-hover, rgba(255, 255, 255, 0.08));
   }
 
   // Disabled state
@@ -476,11 +516,11 @@ $border-color: rgba(255, 255, 255, 0.08);
   color: $text-primary;
   border: none;
   padding: 16px 20px;
-  border-radius: 9999px;
+  border-radius: var(--kg-radius-pill, 9999px);
   font-size: 16px;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: all var(--kg-duration-fast, 0.2s) ease;
   display: flex;
   justify-content: center;
   align-items: center;
@@ -597,9 +637,9 @@ $border-color: rgba(255, 255, 255, 0.08);
   position: fixed;
   top: 0; left: 0; right: 0; bottom: 0;
   background: rgba(0, 0, 0, 0.65);
-  backdrop-filter: blur(25px);
-  -webkit-backdrop-filter: blur(25px);
-  z-index: 1000;
+  backdrop-filter: blur(var(--kg-blur-overlay, 25px));
+  -webkit-backdrop-filter: blur(var(--kg-blur-overlay, 25px));
+  z-index: var(--kg-z-modal, 1000);
   display: flex;
   align-items: flex-start;
   overflow-y: auto;
@@ -617,11 +657,11 @@ $border-color: rgba(255, 255, 255, 0.08);
 }
 
 .modal-content {
-  background-color: rgba(10, 11, 14, 0.7);
-  backdrop-filter: blur(40px) saturate(190%);
-  -webkit-backdrop-filter: blur(40px) saturate(190%);
+  background-color: var(--kg-modal-bg, rgba(10, 11, 14, 0.7));
+  backdrop-filter: blur(var(--kg-blur-panel, 40px)) saturate(190%);
+  -webkit-backdrop-filter: blur(var(--kg-blur-panel, 40px)) saturate(190%);
   border: 1px solid $border-color;
-  border-radius: 24px;
+  border-radius: var(--kg-radius-modal, 24px);
   padding: 48px 36px 36px;
   width: 100%;
   max-width: 440px;
@@ -630,7 +670,7 @@ $border-color: rgba(255, 255, 255, 0.08);
   flex-shrink: 0;
   margin: auto;
   transform: scale(0.9) translateY(20px);
-  transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: transform var(--kg-duration-modal, 0.3s) var(--kg-ease-out, cubic-bezier(0.16, 1, 0.3, 1));
   box-sizing: border-box;
 
   .modal-overlay.active & {
@@ -692,16 +732,16 @@ $border-color: rgba(255, 255, 255, 0.08);
   left: 0;
   right: 0;
   margin-top: 8px;
-  background: rgba(10, 11, 14, 0.95);
-  backdrop-filter: blur(40px) saturate(190%);
-  -webkit-backdrop-filter: blur(40px) saturate(190%);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 14px;
-  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(255, 255, 255, 0.05);
+  background: var(--kg-panel, rgba(10, 11, 14, 0.95));
+  backdrop-filter: blur(var(--kg-blur-panel, 40px)) saturate(190%);
+  -webkit-backdrop-filter: blur(var(--kg-blur-panel, 40px)) saturate(190%);
+  border: 1px solid var(--kg-border-strong, rgba(255, 255, 255, 0.12));
+  border-radius: var(--kg-radius-panel, 14px);
+  box-shadow: var(--kg-shadow-panel, 0 20px 40px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(255, 255, 255, 0.05));
   overflow: hidden;
   // z-index is applied inline by the bindings (DROPDOWN_Z_INDEX); the CSS
   // twin said 1000 and had drifted — deleted rather than "fixed".
-  animation: autocompleteSlideIn 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  animation: autocompleteSlideIn var(--kg-duration-fast, 0.2s) var(--kg-ease-out, cubic-bezier(0.16, 1, 0.3, 1));
 }
 
 @keyframes autocompleteSlideIn {
@@ -718,7 +758,7 @@ $border-color: rgba(255, 255, 255, 0.08);
 .autocomplete-search-input {
   width: 100%;
   padding: 12px 16px;
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--kg-surface-raised, rgba(255, 255, 255, 0.05));
   border: none;
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
   color: $text-primary;
@@ -764,11 +804,11 @@ $border-color: rgba(255, 255, 255, 0.08);
   transition: background-color 0.15s ease;
 
   &:hover {
-    background-color: rgba(255, 255, 255, 0.08);
+    background-color: var(--kg-hover, rgba(255, 255, 255, 0.08));
   }
 
   &.highlighted {
-    background-color: rgba(10, 132, 255, 0.2);
+    background-color: var(--kg-highlight, rgba(10, 132, 255, 0.2));
   }
 }
 
@@ -848,19 +888,19 @@ $border-color: rgba(255, 255, 255, 0.08);
 }
 
 .country-autocomplete-dropdown {
-  background: rgba(10, 11, 14, 0.95);
-  backdrop-filter: blur(40px) saturate(190%);
-  -webkit-backdrop-filter: blur(40px) saturate(190%);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 14px;
-  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(255, 255, 255, 0.05);
+  background: var(--kg-panel, rgba(10, 11, 14, 0.95));
+  backdrop-filter: blur(var(--kg-blur-panel, 40px)) saturate(190%);
+  -webkit-backdrop-filter: blur(var(--kg-blur-panel, 40px)) saturate(190%);
+  border: 1px solid var(--kg-border-strong, rgba(255, 255, 255, 0.12));
+  border-radius: var(--kg-radius-panel, 14px);
+  box-shadow: var(--kg-shadow-panel, 0 20px 40px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(255, 255, 255, 0.05));
   overflow: hidden;
 }
 
 .country-autocomplete-search {
   width: 100%;
   padding: 12px 16px;
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--kg-surface-raised, rgba(255, 255, 255, 0.05));
   border: none;
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
   color: $text-primary;
@@ -910,11 +950,11 @@ $border-color: rgba(255, 255, 255, 0.08);
   list-style: none;
 
   &:hover {
-    background-color: rgba(255, 255, 255, 0.08);
+    background-color: var(--kg-hover, rgba(255, 255, 255, 0.08));
   }
 
   &.highlighted {
-    background-color: rgba(10, 132, 255, 0.2);
+    background-color: var(--kg-highlight, rgba(10, 132, 255, 0.2));
   }
 
   &.selected {
