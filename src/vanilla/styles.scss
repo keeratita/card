@@ -20,6 +20,7 @@
   --kg-modal-bg: rgba(10, 11, 14, 0.7);
   --kg-hover: rgba(255, 255, 255, 0.08);
   --kg-highlight: rgba(10, 132, 255, 0.2);
+  --kg-focus-ring: rgba(10, 132, 255, 0.12);
   --kg-blur-card: 30px;
   --kg-blur-list: 20px;
   --kg-blur-overlay: 25px;
@@ -41,6 +42,38 @@
 }
 
 $ios-blue: var(--kg-accent, #0a84ff);
+
+// Shared combobox chrome — one source for the pieces the vanilla and React
+// families duplicated verbatim (the glass panel, the thin scrollbar, the
+// disclosure chevron). Family-specific structure (positioning, list element,
+// selected/loading states) stays with the family.
+$chevron-svg: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='rgba(255, 255, 255, 0.5)' d='M2.5 4.5L6 8l3.5-3.5' stroke='rgba(255, 255, 255, 0.5)' stroke-width='1.5' fill='none'/%3E%3C/svg%3E");
+
+@mixin kg-glass-panel {
+  background: var(--kg-panel, rgba(10, 11, 14, 0.95));
+  backdrop-filter: blur(var(--kg-blur-panel, 40px)) saturate(190%);
+  -webkit-backdrop-filter: blur(var(--kg-blur-panel, 40px)) saturate(190%);
+  border: 1px solid var(--kg-border-strong, rgba(255, 255, 255, 0.12));
+  border-radius: var(--kg-radius-panel, 14px);
+  box-shadow: var(--kg-shadow-panel, 0 20px 40px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(255, 255, 255, 0.05));
+  overflow: hidden;
+}
+
+@mixin kg-scrollbar {
+  &::-webkit-scrollbar {
+    width: 6px;
+  }
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  &::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.2);
+    border-radius: 3px;
+    &:hover {
+      background: rgba(255, 255, 255, 0.3);
+    }
+  }
+}
 $ios-red: var(--kg-danger, #ff453a);
 $ios-red-light: var(--kg-danger-soft, rgba(255, 69, 58, 0.08));
 $ios-green: var(--kg-success, #30d158);
@@ -404,7 +437,7 @@ $border-color: var(--kg-border, rgba(255, 255, 255, 0.08));
   appearance: none;
 
   // Custom dropdown arrow
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='rgba(255, 255, 255, 0.5)' d='M2.5 4.5L6 8l3.5-3.5' stroke='rgba(255, 255, 255, 0.5)' stroke-width='1.5' fill='none'/%3E%3C/svg%3E");
+  background-image: $chevron-svg;
   background-repeat: no-repeat;
   background-position: right 8px center;
   background-size: 12px;
@@ -715,7 +748,7 @@ $border-color: var(--kg-border, rgba(255, 255, 255, 0.08));
 
   // Disclosure affordance (chevron), so the combobox is visually distinct
   // from the free-text rows around it.
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='rgba(255, 255, 255, 0.5)' d='M2.5 4.5L6 8l3.5-3.5' stroke='rgba(255, 255, 255, 0.5)' stroke-width='1.5' fill='none'/%3E%3C/svg%3E");
+  background-image: $chevron-svg;
   background-repeat: no-repeat;
   background-position: right 8px center;
   background-size: 12px;
@@ -732,15 +765,9 @@ $border-color: var(--kg-border, rgba(255, 255, 255, 0.08));
   left: 0;
   right: 0;
   margin-top: 8px;
-  background: var(--kg-panel, rgba(10, 11, 14, 0.95));
-  backdrop-filter: blur(var(--kg-blur-panel, 40px)) saturate(190%);
-  -webkit-backdrop-filter: blur(var(--kg-blur-panel, 40px)) saturate(190%);
-  border: 1px solid var(--kg-border-strong, rgba(255, 255, 255, 0.12));
-  border-radius: var(--kg-radius-panel, 14px);
-  box-shadow: var(--kg-shadow-panel, 0 20px 40px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(255, 255, 255, 0.05));
-  overflow: hidden;
-  // z-index is applied inline by the bindings (DROPDOWN_Z_INDEX); the CSS
-  // twin said 1000 and had drifted — deleted rather than "fixed".
+  // Glass chrome comes from the shared mixin; z-index is applied inline by
+  // the bindings (DROPDOWN_Z_INDEX).
+  @include kg-glass-panel;
   animation: autocompleteSlideIn var(--kg-duration-fast, 0.2s) var(--kg-ease-out, cubic-bezier(0.16, 1, 0.3, 1));
 }
 
@@ -772,27 +799,10 @@ $border-color: var(--kg-border, rgba(255, 255, 255, 0.08));
 }
 
 .autocomplete-results {
-  // Height is applied inline by the bindings (DROPDOWN_DEFAULT_MAX_HEIGHT);
-  // the CSS twin was dead and had drifted.
+  // Height is applied inline by the bindings (DROPDOWN_DEFAULT_MAX_HEIGHT).
   overflow-y: auto;
   overflow-x: hidden;
-}
-
-.autocomplete-results::-webkit-scrollbar {
-  width: 6px;
-}
-
-.autocomplete-results::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-.autocomplete-results::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.2);
-  border-radius: 3px;
-}
-
-.autocomplete-results::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.3);
+  @include kg-scrollbar;
 }
 
 .autocomplete-result {
@@ -876,7 +886,7 @@ $border-color: var(--kg-border, rgba(255, 255, 255, 0.08));
   text-align: left;
 
   // Disclosure affordance (chevron), matching the vanilla combobox.
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='rgba(255, 255, 255, 0.5)' d='M2.5 4.5L6 8l3.5-3.5' stroke='rgba(255, 255, 255, 0.5)' stroke-width='1.5' fill='none'/%3E%3C/svg%3E");
+  background-image: $chevron-svg;
   background-repeat: no-repeat;
   background-position: right 8px center;
   background-size: 12px;
@@ -888,13 +898,7 @@ $border-color: var(--kg-border, rgba(255, 255, 255, 0.08));
 }
 
 .country-autocomplete-dropdown {
-  background: var(--kg-panel, rgba(10, 11, 14, 0.95));
-  backdrop-filter: blur(var(--kg-blur-panel, 40px)) saturate(190%);
-  -webkit-backdrop-filter: blur(var(--kg-blur-panel, 40px)) saturate(190%);
-  border: 1px solid var(--kg-border-strong, rgba(255, 255, 255, 0.12));
-  border-radius: var(--kg-radius-panel, 14px);
-  box-shadow: var(--kg-shadow-panel, 0 20px 40px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(255, 255, 255, 0.05));
-  overflow: hidden;
+  @include kg-glass-panel;
 }
 
 .country-autocomplete-search {
@@ -920,23 +924,7 @@ $border-color: var(--kg-border, rgba(255, 255, 255, 0.08));
   margin: 0;
   padding: 0;
   list-style: none;
-}
-
-.country-autocomplete-list::-webkit-scrollbar {
-  width: 6px;
-}
-
-.country-autocomplete-list::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-.country-autocomplete-list::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.2);
-  border-radius: 3px;
-}
-
-.country-autocomplete-list::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.3);
+  @include kg-scrollbar;
 }
 
 .country-autocomplete-item {

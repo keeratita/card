@@ -51,11 +51,12 @@ let nextInstanceId = 0;
     '(window:resize)': 'onWindowResize()',
   },
   styles: [`
-    /* Dark-first chrome mirroring the library house style — the React
-       binding's .country-autocomplete-* rules in src/vanilla/styles.scss
-       and the vanilla combobox — so all three bindings look identical:
-       translucent white controls on dark glass, iOS-blue focus, rgba text
-       scale ($text-primary #fff / $text-secondary rgba(255,255,255,0.55)). */
+    /* Dark-first chrome mirroring the library house style. Every palette,
+       effect, and motion value consumes the same --kg-* token layer the
+       stylesheet defines — custom properties pierce Angular's view
+       encapsulation, so a theme block retimes all three bindings at once.
+       Structure stays inline so the component is self-contained without
+       the shared stylesheet. */
     .country-select-wrapper {
       position: relative;
     }
@@ -66,10 +67,10 @@ let nextInstanceId = 0;
       justify-content: space-between;
       gap: 10px;
       padding: 12px 14px;
-      border: 1.5px solid rgba(255, 255, 255, 0.1);
+      border: 1.5px solid var(--kg-border, rgba(255, 255, 255, 0.08));
       border-radius: 8px;
-      background-color: rgba(255, 255, 255, 0.05);
-      color: #ffffff;
+      background-color: var(--kg-surface-raised, rgba(255, 255, 255, 0.05));
+      color: var(--kg-text, #ffffff);
       cursor: pointer;
       transition: all 0.15s ease;
       font-size: 15px;
@@ -77,23 +78,23 @@ let nextInstanceId = 0;
 
     .country-select-trigger:hover {
       border-color: rgba(255, 255, 255, 0.25);
-      background-color: rgba(255, 255, 255, 0.07);
+      background-color: var(--kg-hover, rgba(255, 255, 255, 0.08));
     }
 
     .country-select-trigger.open {
-      border-color: #0a84ff;
-      box-shadow: 0 0 0 3px rgba(10, 132, 255, 0.12);
+      border-color: var(--kg-accent, #0a84ff);
+      box-shadow: 0 0 0 3px var(--kg-focus-ring, rgba(10, 132, 255, 0.12));
     }
 
     .country-select-trigger:focus-visible {
       outline: none;
-      border-color: #0a84ff;
-      box-shadow: 0 0 0 3px rgba(10, 132, 255, 0.12);
+      border-color: var(--kg-accent, #0a84ff);
+      box-shadow: 0 0 0 3px var(--kg-focus-ring, rgba(10, 132, 255, 0.12));
     }
 
     .country-select-trigger.invalid {
-      border-color: #ff453a;
-      background-color: rgba(255, 69, 58, 0.08);
+      border-color: var(--kg-danger, #ff453a);
+      background-color: var(--kg-danger-soft, rgba(255, 69, 58, 0.08));
     }
 
     .country-select-display {
@@ -108,14 +109,14 @@ let nextInstanceId = 0;
     }
 
     .country-select-name {
-      color: #ffffff;
+      color: var(--kg-text, #ffffff);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
 
     .country-select-placeholder {
-      color: rgba(255, 255, 255, 0.55);
+      color: var(--kg-text-muted, rgba(255, 255, 255, 0.55));
     }
 
     .country-select-arrow {
@@ -133,27 +134,27 @@ let nextInstanceId = 0;
       top: calc(100% + 4px);
       left: 0;
       right: 0;
-      background: rgba(10, 11, 14, 0.95);
-      backdrop-filter: blur(40px) saturate(190%);
-      -webkit-backdrop-filter: blur(40px) saturate(190%);
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      border-radius: 14px;
-      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(255, 255, 255, 0.05);
+      background: var(--kg-panel, rgba(10, 11, 14, 0.95));
+      backdrop-filter: blur(var(--kg-blur-panel, 40px)) saturate(190%);
+      -webkit-backdrop-filter: blur(var(--kg-blur-panel, 40px)) saturate(190%);
+      border: 1px solid var(--kg-border-strong, rgba(255, 255, 255, 0.12));
+      border-radius: var(--kg-radius-panel, 14px);
+      box-shadow: var(--kg-shadow-panel, 0 20px 40px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(255, 255, 255, 0.05));
       overflow: hidden;
     }
 
     .country-select-search {
       padding: 12px;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      border-bottom: 1px solid var(--kg-border, rgba(255, 255, 255, 0.08));
     }
 
     .country-select-search-input {
       width: 100%;
       padding: 10px 12px;
-      border: 1px solid rgba(255, 255, 255, 0.1);
+      border: 1px solid var(--kg-border, rgba(255, 255, 255, 0.08));
       border-radius: 8px;
-      background-color: rgba(255, 255, 255, 0.05);
-      color: #ffffff;
+      background-color: var(--kg-surface-raised, rgba(255, 255, 255, 0.05));
+      color: var(--kg-text, #ffffff);
       font-size: 14px;
       transition: all 0.15s ease;
       box-sizing: border-box;
@@ -165,13 +166,12 @@ let nextInstanceId = 0;
 
     .country-select-search-input:focus {
       outline: none;
-      border-color: #0a84ff;
-      box-shadow: 0 0 0 3px rgba(10, 132, 255, 0.12);
+      border-color: var(--kg-accent, #0a84ff);
+      box-shadow: 0 0 0 3px var(--kg-focus-ring, rgba(10, 132, 255, 0.12));
     }
 
     .country-select-list {
-      // Height is bound inline ([style.max-height] ← DROPDOWN_DEFAULT_MAX_HEIGHT);
-      // the CSS twin was dead and had drifted to 240px.
+      /* Height is bound inline from DROPDOWN_DEFAULT_MAX_HEIGHT. */
       overflow-y: auto;
     }
 
@@ -202,7 +202,7 @@ let nextInstanceId = 0;
     }
 
     .country-select-item:hover {
-      background-color: rgba(255, 255, 255, 0.08);
+      background-color: var(--kg-hover, rgba(255, 255, 255, 0.08));
     }
 
     .country-select-item.selected {
@@ -213,12 +213,12 @@ let nextInstanceId = 0;
        and the selected row (0.15 blue): the stronger translucent brand
        blue matches the React binding's .country-autocomplete-item. */
     .country-select-item.highlighted {
-      background-color: rgba(10, 132, 255, 0.2);
+      background-color: var(--kg-highlight, rgba(10, 132, 255, 0.2));
     }
 
     .country-select-item.highlighted .country-select-item-name,
     .country-select-item.highlighted .country-select-item-code {
-      color: #fff;
+      color: var(--kg-text, #fff);
     }
 
     .country-select-item-flag {
@@ -227,19 +227,19 @@ let nextInstanceId = 0;
 
     .country-select-item-name {
       flex: 1;
-      color: #ffffff;
+      color: var(--kg-text, #ffffff);
       font-size: 14px;
     }
 
     .country-select-item-code {
-      color: rgba(255, 255, 255, 0.55);
+      color: var(--kg-text-muted, rgba(255, 255, 255, 0.55));
       font-size: 12px;
     }
 
     .country-select-no-results {
       padding: 20px;
       text-align: center;
-      color: rgba(255, 255, 255, 0.55);
+      color: var(--kg-text-muted, rgba(255, 255, 255, 0.55));
       font-size: 14px;
     }
 
@@ -251,12 +251,12 @@ let nextInstanceId = 0;
       display: block;
       margin-bottom: 8px;
       font-weight: 500;
-      color: rgba(255, 255, 255, 0.55);
+      color: var(--kg-text-muted, rgba(255, 255, 255, 0.55));
       font-size: 14px;
     }
 
     .ios-label .required-star {
-      color: #ff453a;
+      color: var(--kg-danger, #ff453a);
     }
 
     .visually-hidden {

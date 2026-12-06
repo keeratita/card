@@ -539,7 +539,10 @@ describe('Angular Components - CountrySelectComponent dark theme', () => {
     expect(css).toContain('#0a84ff'); // focus/selection accent
     expect(css).toContain('#ff453a'); // invalid accent
     expect(css).toContain('rgba(255, 255, 255, 0.05)'); // input fill
-    expect(css).toContain('rgba(255, 255, 255, 0.1)'); // border hairline
+    // The hairline unified with the stylesheet's --kg-border (0.08) when
+    // the component joined the token layer; the old 0.1 was trigger-only
+    // drift.
+    expect(css).toContain('rgba(255, 255, 255, 0.08)'); // border hairline
   });
 
   it('keeps the GitHub-light tokens out of the stylesheet', () => {
