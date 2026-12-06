@@ -14,7 +14,15 @@ export default defineConfig({
       provider: 'v8',
       reporter: ['text', 'json', 'html'],
       include: ['src/**/*.ts'],
-      exclude: ['src/**/*.test.ts', 'node_modules/**', 'dist/**']
+      exclude: ['src/**/*.test.ts', 'node_modules/**', 'dist/**'],
+      // Ratchet pinned at the suite's level: dropping coverage fails CI
+      // instead of silently eroding the 100% claim.
+      thresholds: {
+        statements: 100,
+        branches: 100,
+        functions: 100,
+        lines: 100,
+      },
     },
     globals: true,
     deps: {
