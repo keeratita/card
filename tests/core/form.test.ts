@@ -260,6 +260,22 @@ describe('country helpers', () => {
     expect(findCountryByCode('TH')?.name).toBe('Thailand');
     expect(findCountryByCode('XX')).toBeUndefined();
   });
+
+  it('honors a custom country list (the extension point)', () => {
+    // Consumers can pass their own list (regional builds, internal
+    // catalogs); both helpers must search the given list, never the
+    // built-in one.
+    const custom = [
+      { code: 'XX', name: 'Testland', emoji: '🧪', dialCode: '+999' },
+      { code: 'YY', name: 'Yugoslavia', emoji: '🏳️' },
+    ];
+
+    expect(filterCountries('test', custom).map((c) => c.code)).toEqual(['XX']);
+    expect(findCountryByCode('YY', custom)?.name).toBe('Yugoslavia');
+    // The built-in list is not consulted when a custom one is passed.
+    expect(findCountryByCode('TH', custom)).toBeUndefined();
+    expect(filterCountries('thailand', custom)).toHaveLength(0);
+  });
 });
 
 describe('buildSuccessSummary', () => {
