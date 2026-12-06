@@ -56,6 +56,9 @@ export interface UseCardFormParams {
    *  merged over the defaults for the hook's own copy and (via CardForm)
    *  every component in the subtree. */
   text?: CardFormTextOverrides;
+  /** How long the host `onSubmit` may run before the hook treats it as
+   *  failed and re-enables (default 60s). */
+  submitTimeoutMs?: number;
   onSubmit?: (data: { token: Token }) => Promise<void> | void;
   onError?: (error: Error) => void;
 }
@@ -247,6 +250,9 @@ export function useCardForm(params: UseCardFormParams) {
           // The pipeline's own copy (validation summary, payment-failed
           // fallback) honors the same overrides the hook renders with.
           text: params.text,
+          // The host await is bounded — a hung onSubmit surfaces as a
+          // failed phase instead of stranding the form.
+          submitTimeoutMs: params.submitTimeoutMs,
           onPhase: (phase) => {
             if (phase.name === 'tokenizing') {
               setIsTokenizing(true);

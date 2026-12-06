@@ -46,7 +46,16 @@ export interface SubmitRunnerOptions {
    *  validation summary, the payment-failed fallback) — merged over the
    *  shipped defaults. */
   text?: CardFormTextOverrides;
+  /** How long the host callback may run before the pipeline gives up on
+   *  it (default {@link DEFAULT_SUBMIT_TIMEOUT_MS}). A hung host must not
+   *  park the form in `processing` forever — the timeout surfaces as a
+   *  failed phase with the reason on `onError`. */
+  submitTimeoutMs?: number;
 }
+
+/** The default bound on the host callback: generous enough for slow
+ *  backends, short enough that a hung one cannot strand the form. */
+export const DEFAULT_SUBMIT_TIMEOUT_MS = 60_000;
 
 export interface SubmitRunnerInput {
   values: CardFormValuesLike;
@@ -96,12 +105,21 @@ export async function runSubmit(
   }
 
   // 4. Hand off to the host, awaiting thenables (incl. cross-realm
-  // promises) so the double-loading lifecycle waits for the backend.
+  // promises) so the double-loading lifecycle waits for the backend. The
+  // await is bounded: a hung host callback must not park the form in
+  // `processing` forever — the timeout surfaces as a failed phase (the UI
+  // re-enables) with the reason on onError. The token already exists at
+  // this point; the scrub is deliberately skipped on failure so a retry
+  // still has the card data.
   options.onPhase?.({ name: 'processing' });
   try {
     const result = options.onSubmit?.({ token });
     if (isThenable(result)) {
-      await result;
+      await awaitHostResult(
+        result,
+        options.submitTimeoutMs ?? DEFAULT_SUBMIT_TIMEOUT_MS,
+        text.processingTimeout,
+      );
     }
   } catch (err) {
     const error = toPaymentError(err, text.paymentFailed);
@@ -129,6 +147,28 @@ function toPaymentError(err: unknown, fallbackMessage: string): Error {
   return err instanceof Error
     ? err
     : new Error(fallbackMessage, { cause: err });
+}
+
+/**
+ * Awaits the host callback under a time bound. The timeout rejects with
+ * the caller's copy; the timer is always cleared once the race settles, so
+ * a fast host leaves no dangling timer behind.
+ */
+function awaitHostResult(
+  result: PromiseLike<unknown>,
+  timeoutMs: number,
+  timeoutMessage: string,
+): Promise<unknown> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_resolve, reject) => {
+    timer = setTimeout(
+      () => reject(new Error(timeoutMessage)),
+      timeoutMs,
+    );
+  });
+  return Promise.race([result, timeout]).finally(() => {
+    clearTimeout(timer);
+  });
 }
 
 /**

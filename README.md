@@ -171,10 +171,13 @@ Individual validators (`creditCardValidator`, `expiryValidator`, `cvcValidator('
 | `cardLabel`        | `string`              | No       | Overrides the gateway text in the preview's top-right              |
 | `submitButtonText` | `string`              | No       | Submit label (default `'Pay Now'`)                                 |
 | `text`             | `CardFormTextOverrides` | No      | Additive copy overrides — any subset of the shipped text, merged over the defaults for every string the form renders |
+| `submitTimeoutMs`  | `number`                | No       | How long the host `onSubmit` may run before the form treats it as failed and re-enables (default 60000). A hung backend cannot park the form forever |
 | `onSubmit`         | `Function`            | No       | Runs after tokenization; async results are awaited (double-loading) |
 | `onError`          | `Function`            | No       | Fires on validation errors or gateway failures                     |
 
 The same `text` option exists on the React hook (`UseCardFormParams`), the React `CardForm` component, and the Angular `CardSubmitConfig`; the shipped copy is exported as `CARD_FORM_TEXT_EN` from the package root so overrides can be built against it. In React, the resolved copy rides down through `CardFormTextContext`, so library components inside a `CardForm` (or any custom provider) render the overridden strings.
+
+`submitTimeoutMs` is available on all three surfaces too. The host `onSubmit` await is bounded: when your callback outlives the bound, the submit fails with a timeout error on `onError` and the UI re-enables — the token already exists at that point, so make your backend idempotent (or treat the timeout as "verify before retrying").
 
 ### Presets
 

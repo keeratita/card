@@ -44,6 +44,9 @@ export interface CardSubmitConfig {
   /** Additive copy overrides for the pipeline's own strings (the
    *  validation summary, the payment-failed fallback). */
   text?: CardFormTextOverrides;
+  /** How long the host `onSubmit` may run before the service treats it as
+   *  failed and re-enables (default 60s). */
+  submitTimeoutMs?: number;
   onSubmit?: (data: { token: Token }) => Promise<void> | void;
   onError?: (error: Error) => void;
 }
@@ -150,6 +153,9 @@ export class CardSubmit {
         onError: config.onError,
         // The pipeline's own copy honors the config's text overrides.
         text: config.text,
+        // The host await is bounded — a hung onSubmit surfaces as a
+        // failed phase instead of stranding the service.
+        submitTimeoutMs: config.submitTimeoutMs,
         onPhase: (phase: SubmitPhase) => {
           if (phase.name === 'tokenizing') {
             this.stateSignal.set('tokenizing');

@@ -40,6 +40,10 @@ export interface CardFormOptions {
   /** Additive copy overrides — any subset of the shipped text surface,
    *  merged over the defaults for everything the form renders. */
   text?: CardFormTextOverrides;
+  /** How long the host `onSubmit` may run before the form treats it as
+   *  failed and re-enables (default 60s). A hung backend must not park
+   *  the form in its processing state forever. */
+  submitTimeoutMs?: number;
   onSubmit?: (data: { token: Token }) => Promise<void> | void;
   onError?: (error: Error) => void;
 }

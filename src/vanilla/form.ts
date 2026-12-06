@@ -639,6 +639,9 @@ export class CardForm {
         // The pipeline's own copy (validation summary, payment-failed
         // fallback) honors the same overrides the form renders with.
         text: this.options.text,
+        // The host await is bounded — a hung onSubmit surfaces as a
+        // failed phase instead of stranding the form.
+        submitTimeoutMs: this.options.submitTimeoutMs,
         onPhase: (phase) => {
           if (phase.name === 'tokenizing') {
             if (errorMsg) {

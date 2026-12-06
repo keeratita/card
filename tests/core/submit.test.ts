@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import { runSubmit, maskedNumberDisplay } from '../../src/core/form/submit';
 import type { PaymentGateway, Token } from '../../src/core/domain/card';
 import { ApiValidationError } from '../../src/core/adapters/base';
@@ -219,6 +219,96 @@ describe('submit pipeline', () => {
     );
     expect(order.indexOf('host-settled')).toBeLessThan(
       order.indexOf('scrub'),
+    );
+  });
+});
+
+describe('host await bound', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('surfaces a hung host callback as a failed phase after the timeout', async () => {
+    vi.useFakeTimers();
+    const onError = vi.fn();
+    const scrub = vi.fn();
+    const promise = runSubmit(
+      {
+        adapter: gateway(async () => token),
+        // Never settles — the hung-host case.
+        onSubmit: () => new Promise<void>(() => {}),
+        onError,
+        submitTimeoutMs: 50,
+      },
+      { values, buildFields: [], validate: () => true, scrub },
+    );
+
+    await vi.advanceTimersByTimeAsync(60);
+    const outcome = await promise;
+
+    expect(outcome.name).toBe('failed');
+    const error = (outcome as { error: Error }).error;
+    expect(error.message).toBe(CARD_FORM_TEXT_EN.processingTimeout);
+    expect(onError).toHaveBeenCalledWith(error);
+    // The scrub is skipped on failure — a retry still has the card data.
+    expect(scrub).not.toHaveBeenCalled();
+  });
+
+  it('uses the 60s default when no timeout is configured', async () => {
+    vi.useFakeTimers();
+    const onError = vi.fn();
+    const promise = runSubmit(
+      {
+        adapter: gateway(async () => token),
+        onSubmit: () => new Promise<void>(() => {}),
+        onError,
+      },
+      { values, buildFields: [], validate: () => true, scrub: () => {} },
+    );
+
+    await vi.advanceTimersByTimeAsync(59_000);
+    expect(onError).not.toHaveBeenCalled();
+
+    await vi.advanceTimersByTimeAsync(2_000);
+    await promise;
+    expect(onError).toHaveBeenCalledTimes(1);
+    expect((onError.mock.calls[0][0] as Error).message).toBe(
+      CARD_FORM_TEXT_EN.processingTimeout,
+    );
+  });
+
+  it('leaves no dangling timer when the host settles first', async () => {
+    vi.useFakeTimers();
+    const promise = runSubmit(
+      {
+        adapter: gateway(async () => token),
+        onSubmit: async () => {},
+      },
+      { values, buildFields: [], validate: () => true, scrub: () => {} },
+    );
+
+    await vi.advanceTimersByTimeAsync(0);
+    await promise;
+    // The race's finally cleared the armed timeout.
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('honors the text override for the timeout copy', async () => {
+    vi.useFakeTimers();
+    const promise = runSubmit(
+      {
+        adapter: gateway(async () => token),
+        onSubmit: () => new Promise<void>(() => {}),
+        text: { processingTimeout: 'Zeitüberschreitung.' },
+        submitTimeoutMs: 10,
+      },
+      { values, buildFields: [], validate: () => true, scrub: () => {} },
+    );
+
+    await vi.advanceTimersByTimeAsync(20);
+    const outcome = await promise;
+    expect((outcome as { error: Error }).error.message).toBe(
+      'Zeitüberschreitung.',
     );
   });
 });

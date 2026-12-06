@@ -59,6 +59,9 @@ export const CARD_FORM_TEXT_EN = {
   paymentSuccess: 'Payment Success!',
   tokenizedSuccessfully: 'Tokenized Successfully',
   paymentFailed: 'Payment processing failed. Please try again.',
+  // The host callback outlived the submit pipeline's bounded wait — the
+  // token already exists; the failure surfaces so the UI re-enables.
+  processingTimeout: 'Payment processing timed out. Please try again.',
   zipCode: 'ZIP Code',
   zipCodePlaceholder: '12345',
   gateway: 'Gateway',
