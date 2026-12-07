@@ -238,7 +238,7 @@ html {
    card width and center it. Scoped to the shell's content card so the modal
    checkout (portaled outside the shell) keeps its full-width layout. */
 .shell-content-card .kg-card-container {
-  max-width: 380px;
+  max-width: 480px;
   margin-left: auto;
   margin-right: auto;
 }

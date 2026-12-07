@@ -21,7 +21,6 @@ import { CardFormWithOmiseAdapter } from './src/adapters/with-omise-adapter';
 import { DirectivesDemo } from './src/features/with-directives';
 import { DarkThemeCardForm } from './src/themes/dark-theme';
 import { CorporateCardForm } from './src/themes/corporate';
-import { GradientCardForm } from './src/themes/gradient-theme';
 import { MinimalCardForm } from './src/themes/minimal-theme';
 import { RefinedGlassTheme } from './src/themes/refined-glass';
 import { FlipCardDemo } from './src/features/flip-card-demo';
@@ -39,7 +38,6 @@ const examples = {
   directives: DirectivesDemo,
   'dark-theme': DarkThemeCardForm,
   corporate: CorporateCardForm,
-  gradient: GradientCardForm,
   minimal: MinimalCardForm,
   'refined-glass': RefinedGlassTheme,
   'flip-card': FlipCardDemo,
@@ -87,7 +85,6 @@ const exampleGroups = [
     items: [
       { id: 'dark-theme', title: 'Dark Theme', description: 'Dark mode support for modern applications.' },
       { id: 'corporate', title: 'Corporate Theme', description: 'Enterprise-style payment form with security indicators.' },
-      { id: 'gradient', title: 'Gradient Theme', description: 'Modern gradient background with clean styling.' },
       { id: 'minimal', title: 'Minimal Theme', description: 'Clean design with focus on simplicity.' },
       { id: 'refined-glass', title: 'Refined Glass (token-themed)', description: "The library's own CardForm restyled by one class — .kg-theme-light overrides the --kg-* token set." },
     ],

@@ -18,7 +18,6 @@ import { CardFormWithLivePreviewComponent } from '../components/with-card-previe
 import {
   DarkThemeCardFormComponent,
   CorporateCardFormComponent,
-  GradientCardFormComponent,
   MinimalCardFormComponent,
 } from '../components/with-custom-styling.component';
 import { FlipCardDemoComponent } from '../components/flip-card-demo.component';
@@ -38,7 +37,6 @@ type ExampleView =
   | 'card-submit'
   | 'dark-theme'
   | 'corporate'
-  | 'gradient'
   | 'minimal'
   | 'flip-card'
   | 'country-dropdown';
@@ -62,7 +60,6 @@ interface ExampleEntry {
     CardFormWithLivePreviewComponent,
     DarkThemeCardFormComponent,
     CorporateCardFormComponent,
-    GradientCardFormComponent,
     MinimalCardFormComponent,
     FlipCardDemoComponent,
     CountryDropdownDemoComponent,
@@ -157,9 +154,6 @@ interface ExampleEntry {
                 @case ('corporate') {
                   <app-corporate-card-form />
                 }
-                @case ('gradient') {
-                  <app-gradient-card-form />
-                }
                 @case ('minimal') {
                   <app-minimal-card-form />
                 }
@@ -196,7 +190,6 @@ export class AppComponent {
     { id: 'omise' as const, label: 'Omise Adapter' },
     { id: 'dark-theme' as const, label: 'Dark Theme' },
     { id: 'corporate' as const, label: 'Corporate' },
-    { id: 'gradient' as const, label: 'Gradient' },
     { id: 'minimal' as const, label: 'Minimal' },
     { id: 'flip-card' as const, label: 'Flip Card' },
     { id: 'country-dropdown' as const, label: 'Country Dropdown' },
@@ -298,11 +291,6 @@ export class AppComponent {
           title: 'Corporate Theme',
           description:
             'Enterprise-style payment form with security indicators.',
-        },
-        {
-          id: 'gradient',
-          title: 'Gradient Theme',
-          description: 'Modern gradient background with clean styling.',
         },
         {
           id: 'minimal',

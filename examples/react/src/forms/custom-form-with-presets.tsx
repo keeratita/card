@@ -38,7 +38,7 @@ export function CustomFormWithPresets() {
   };
 
   return (
-    <div style={{ maxWidth: '700px', margin: '0 auto' }}>
+    <div style={{ maxWidth: '960px', margin: '0 auto' }}>
       <h2 style={{ fontSize: '28px', fontWeight: '600', color: '#ffffff', margin: '0 0 8px 0' }}>
         Form with Presets
       </h2>
@@ -173,7 +173,7 @@ export function CustomFormWithPresets() {
       {/* Card Form with Live Preview */}
       <div style={{ display: 'flex', gap: '24px', flexWrap: 'wrap' }}>
         {/* Card Preview */}
-        <div style={{ flex: '1', minWidth: '300px' }}>
+        <div style={{ flex: '1 1 400px', minWidth: '300px', maxWidth: '480px', margin: '0 auto' }}>
           <h3 style={{ fontSize: '16px', fontWeight: '600', color: '#ffffff', margin: '0 0 12px 0' }}>
             Card Preview
           </h3>
@@ -189,7 +189,7 @@ export function CustomFormWithPresets() {
         </div>
 
         {/* Card Form */}
-        <div style={{ flex: '1', minWidth: '300px' }}>
+        <div style={{ flex: '0 1 480px', minWidth: '320px', margin: '0 auto' }}>
           <h3 style={{ fontSize: '16px', fontWeight: '600', color: '#ffffff', margin: '0 0 12px 0' }}>
             Payment Form
           </h3>

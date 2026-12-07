@@ -81,14 +81,14 @@ Individual feature demos: card preview, flip card, directives, and country dropd
 
 ### 6. Themes (`src/themes/`)
 
-Five ways to theme the form:
+Four ways to theme the form:
 
 - **Refined Glass (`refined-glass.tsx`)** — the library's own `CardForm`,
   restyled through the token set: a `.kg-theme-light` wrapper overrides the
   `--kg-*` custom properties for its subtree (no custom component CSS).
   This is the faithful answer to "make it match my design system" — see
   `docs/theming.md` at the repo root for the full token reference.
-- **Dark / Corporate / Gradient / Minimal** — hand-built looks over
+- **Dark / Corporate / Minimal** — hand-built looks over
   `useCardForm` with inline-styled inputs. They bypass the library
   stylesheet by design, showing how far you can go without it.
 
