@@ -1,6 +1,6 @@
 {
   "name": "@keeratita/card",
-  "version": "3.0.2",
+  "version": "4.0.0",
   "description": "Framework-agnostic TypeScript library for secure credit card input forms — Refined Glass UI with automatic light/dark modes, and direct browser-to-vault tokenization for Stripe and Omise.",
   "main": "./dist/index.js",
   "module": "./dist/index.mjs",
