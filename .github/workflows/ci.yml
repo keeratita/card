@@ -23,11 +23,14 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run lint
+      # Build before the test suite: the examples suites import the package
+      # the way a consumer does (@keeratita/card/angular resolves through
+      # the exports map to dist/), so they fail to load without it.
+      - run: npm run build
       # Runs the whole suite with the coverage ratchet pinned at 100%
       # (vitest.config.ts coverage.thresholds) — a change that drops
       # coverage fails here instead of silently eroding the claim.
       - run: npx vitest run --coverage
-      - run: npm run build
       # The dist-consumer suite validates the built artifacts (exports map,
       # both stylesheets, the shipped Angular component); it skips itself
       # when dist/ is missing, so it must run after the build.
