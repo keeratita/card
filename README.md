@@ -8,7 +8,7 @@ No SDK scripts or CDN tags. The library posts straight to the vault REST APIs, s
 
 ## Features
 
-- **Refined glass UI** — a clean, professional take on iOS Liquid Glass: automatic light/dark modes, AA contrast, a bounded blur budget, and a `--kg-*` token set for theming ([docs/theming.md](docs/theming.md)).
+- **Refined glass UI** — a clean, professional take on iOS Liquid Glass: automatic light/dark modes, AA contrast, a bounded blur budget, and a `--kg-*` token set for theming.
 - **3D card preview** — mirrors the fields live and flips 180° to the signature strip when CVC is focused.
 - **Direct REST vaulting** — Stripe (`api.stripe.com/v1/tokens`) and Omise (`vault.omise.co/tokens`), no external SDK.
 - **Field presets** — add ZIP code, full billing address, or contact fields in one option.
@@ -40,7 +40,7 @@ import '@keeratita/card/vanilla/styles.css';
 
 Every class is plain CSS — override any of them in your own stylesheet to match your design system. The components remain functional and accessible without it: screen-reader-only text (the result-count live regions in all three bindings) is hidden with inline styles, not only the class.
 
-Or theme it properly: the whole sheet is driven by a `--kg-*` token set — override tokens on a scope class (`.kg-theme-light` / `.kg-theme-dark`, or your own) instead of chasing individual rules. See [docs/theming.md](docs/theming.md).
+Or theme it properly: the whole sheet is driven by a `--kg-*` token set — override tokens on a scope class (`.kg-theme-light` / `.kg-theme-dark`, or your own) instead of chasing individual rules.
 
 ## Quick start
 
@@ -128,7 +128,7 @@ export default function CheckoutForm() {
 }
 ```
 
-Pre-built React components (`CardForm`, `CreditCardPreview`, `FormField`, `CardNumberInput`, `ExpiryInput`, `CvcInput`, `FormFieldsGroup`, `SubmitButton`, `CountryAutocomplete`) are exported from `@keeratita/card/react` — see [docs/react-usage.md](docs/react-usage.md).
+Pre-built React components (`CardForm`, `CreditCardPreview`, `FormField`, `CardNumberInput`, `ExpiryInput`, `CvcInput`, `FormFieldsGroup`, `SubmitButton`, `CountryAutocomplete`) are exported from `@keeratita/card/react`.
 
 ### Angular — reactive forms
 
@@ -157,7 +157,7 @@ export class CheckoutComponent {
 }
 ```
 
-Individual validators (`creditCardValidator`, `expiryValidator`, `cvcValidator('number')`, `countryValidator`, …) are exported for hand-built form groups. Full guide: [docs/angular-usage.md](docs/angular-usage.md).
+Individual validators (`creditCardValidator`, `expiryValidator`, `cvcValidator('number')`, `countryValidator`, …) are exported for hand-built form groups.
 
 ## API reference
 
@@ -284,10 +284,8 @@ Options may supply `customRender(option)` returning HTML for rich rows (use `san
 - **Stripe.** Creating card tokens directly from the browser requires enabling the **raw card data APIs** for your account (an account-level toggle: live mode needs PCI documentation such as SAQ D/AoC, test mode via Stripe support — verify against a test account whether browser publishable-key requests are gated). The Tokens API is officially the fallback for client-side tokenization, and Stripe has announced (undated) end-of-support for creating Card objects; the Payment Methods API is the documented successor, but its pk-authorized direct-REST path is not documented yet. Requests without a `Stripe-Version` header use your account's default API version. See [docs.stripe.com/payments/payment-methods/transitioning](https://docs.stripe.com/payments/payment-methods/transitioning).
 - **Omise.** The vault Tokens API accepts public-key auth only and is stable (API version `2019-05-29`). Tokens are **single-use and expire within minutes** — consume them immediately. The vault endpoint has a lower rate limit than the main API, and `security_code_check` is always on (since 2020), so a successful token implies the CVC passed. Non-card Omise payment methods (PromptPay, FPX, PayPay, Alipay, …) are payment *initiation* via Sources — not vaultable credentials.
 
-## Guides and examples
+## Examples
 
-- [React usage](docs/react-usage.md) — component API, `useCardForm`, styling.
-- [Angular usage](docs/angular-usage.md) — form groups, validators, directives, `CountrySelectComponent`.
 - [Examples](examples/README.md) — runnable Vanilla, React and Angular demos.
 
 ## Data source and citation
