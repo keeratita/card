@@ -893,6 +893,42 @@ describe('AutocompleteDropdown — positioning & pointer guards (coverage)', () 
     expect(rafCalls.length).toBe(before);
   });
 
+  it('aligns the panel with the field row when the input is wrapped in one', () => {
+    const dropdown = new AutocompleteDropdown({
+      container,
+      options,
+      onSelect: vi.fn(),
+    });
+    // Production forms wrap the trigger in `.ios-input-row`; the panel's
+    // horizontal geometry belongs to the row (label + trigger), not the
+    // input. jsdom hands un-layouted elements a zero rect, so the row's
+    // geometry is stubbed here — without it the trigger fallback is the
+    // only path the suite ever exercises.
+    const input = container.querySelector<HTMLInputElement>('.autocomplete-input')!;
+    const row = document.createElement('div');
+    row.className = 'ios-input-row';
+    input.replaceWith(row);
+    row.appendChild(input);
+    row.getBoundingClientRect = (() => ({
+      top: 96,
+      bottom: 148,
+      left: 20,
+      right: 360,
+      width: 340,
+      height: 52,
+      x: 20,
+      y: 96,
+      toJSON: () => ({}),
+    })) as () => DOMRect;
+
+    open(dropdown);
+
+    const panel = document.querySelector<HTMLElement>('.autocomplete-dropdown')!;
+    // Horizontal edges follow the row, not the input's own box.
+    expect(panel.style.left).toBe('20px');
+    expect(panel.style.width).toBe('340px');
+  });
+
   it('highlights on row mousemove and restores selection on mouseleave', () => {
     const dropdown = new AutocompleteDropdown({
       container,

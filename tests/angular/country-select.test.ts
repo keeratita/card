@@ -576,6 +576,35 @@ describe('Angular Components - CountrySelectComponent', () => {
       vi.unstubAllGlobals();
     });
 
+    it('should fall back to the trigger geometry when the row is degenerate', () => {
+      createComponent();
+      stubTriggerRect({ top: 100, bottom: 140, left: 24, width: 320 });
+      // A zero-width row (jsdom's un-layouted default, or a hostile host)
+      // must not collapse the panel horizontally: the trigger's own rect
+      // takes over as the anchor.
+      const row = fixture.nativeElement.querySelector('.ios-input-row');
+      row.getBoundingClientRect = (() => ({
+        top: 0,
+        bottom: 0,
+        left: 0,
+        right: 0,
+        width: 0,
+        height: 0,
+        x: 0,
+        y: 0,
+        toJSON: () => ({}),
+      })) as () => DOMRect;
+      vi.stubGlobal('innerHeight', 800);
+      openDropdown();
+
+      // Vertical still comes from the trigger (+ the 8px anchor gap);
+      // horizontal now mirrors the trigger's box instead of the row's.
+      expect(dropdownStyle('top')).toBe('148px');
+      expect(dropdownStyle('left')).toBe('24px');
+      expect(dropdownStyle('width')).toBe('320px');
+      vi.unstubAllGlobals();
+    });
+
     it('should reposition on scroll while open', () => {
       createComponent();
       const rafs: Array<() => void> = [];
