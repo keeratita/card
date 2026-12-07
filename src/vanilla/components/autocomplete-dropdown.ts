@@ -30,6 +30,7 @@ import {
 import type {
   ComboboxAction,
   ComboboxState,
+  DropdownAnchor,
   DropdownPlacement,
 } from '../../core/form';
 import {
@@ -424,18 +425,18 @@ export class AutocompleteDropdown {
     // overflow constraints. Use the configured maxHeight + search input
     // height as the initial height estimate.
     const inputRect = this.inputEl.getBoundingClientRect();
+    const anchor = this.placementAnchor(inputRect);
     const dropdownHeight = this.maxHeight + SEARCH_INPUT_HEIGHT;
 
     this.dropdownEl.style.position = 'fixed';
-    this.dropdownEl.style.left = `${inputRect.left}px`;
-    this.dropdownEl.style.width = `${inputRect.width}px`;
     this.dropdownEl.style.zIndex = String(DROPDOWN_Z_INDEX);
     this.dropdownEl.style.display = 'block';
 
     const placement = computeDropdownPlacement(
-      inputRect,
+      anchor,
       dropdownHeight,
       window.innerHeight,
+      { viewportWidth: window.innerWidth },
     );
     this.applyPlacement(placement);
     this.setTriggerExpanded(true);
@@ -458,8 +459,30 @@ export class AutocompleteDropdown {
     }, 10);
   }
 
+  /** Placement anchor: vertical from the trigger box, horizontal from the
+   *  field row (panel edges align with the field). Falls back to the
+   *  trigger's own rect when there is no row, or the row is degenerate
+   *  (zero width — jsdom, hostile hosts), so standalone comboboxes keep
+   *  their current geometry. */
+  private placementAnchor(inputRect: DOMRect): DropdownAnchor {
+    const rowRect = this.inputEl
+      .closest('.ios-input-row')
+      ?.getBoundingClientRect();
+    if (rowRect && rowRect.width > 0) {
+      return {
+        top: inputRect.top,
+        bottom: inputRect.bottom,
+        left: rowRect.left,
+        width: rowRect.width,
+      };
+    }
+    return inputRect;
+  }
+
   private applyPlacement(placement: DropdownPlacement): void {
     this.dropdownEl.style.top = `${placement.top}px`;
+    this.dropdownEl.style.left = `${placement.left}px`;
+    this.dropdownEl.style.width = `${placement.width}px`;
     this.dropdownEl.style.maxHeight = `${placement.maxHeight}px`;
   }
 
@@ -473,9 +496,10 @@ export class AutocompleteDropdown {
       actualHeight > 0 ? actualHeight : this.maxHeight + SEARCH_INPUT_HEIGHT;
 
     const placement = computeDropdownPlacement(
-      inputRect,
+      this.placementAnchor(inputRect),
       dropdownHeight,
       window.innerHeight,
+      { viewportWidth: window.innerWidth },
     );
     this.applyPlacement(placement);
   }

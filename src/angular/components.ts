@@ -78,6 +78,9 @@ let nextInstanceId = 0;
       cursor: pointer;
       transition: all 0.15s ease;
       font-size: 15px;
+      /* Tier 2 edge cue — the same lit-rim inset the sheet's glass surfaces
+         carry, so the trigger reads as cut glass inside the form. */
+      box-shadow: inset 0 1px 0 var(--kg-rim-lit, rgba(255, 255, 255, 0.34));
     }
 
     .country-select-trigger:hover {
@@ -87,7 +90,9 @@ let nextInstanceId = 0;
 
     .country-select-trigger.open {
       border-color: var(--kg-accent, #0a84ff);
-      box-shadow: 0 0 0 3px var(--kg-focus-ring, rgba(10, 132, 255, 0.12));
+      box-shadow:
+        inset 0 1px 0 var(--kg-rim-lit, rgba(255, 255, 255, 0.34)),
+        0 0 0 3px var(--kg-focus-ring, rgba(10, 132, 255, 0.12));
     }
 
     .country-select-trigger:focus-visible {
@@ -140,12 +145,25 @@ let nextInstanceId = 0;
          (see updateDropdownPosition); before the first computation the
          static-flow position is the graceful fallback. */
       position: fixed;
-      background: var(--kg-panel, rgba(10, 11, 14, 0.95));
-      backdrop-filter: blur(var(--kg-blur-panel, 40px)) saturate(190%);
-      -webkit-backdrop-filter: blur(var(--kg-blur-panel, 40px)) saturate(190%);
-      border: 1px solid var(--kg-border-strong, rgba(255, 255, 255, 0.12));
+      /* Tier 1 recipe in lockstep with the kg-glass-panel mixin: fallbacks
+         aligned with the token defaults (the old 40px/0.95 literals predated
+         Refined Glass), the uniform border replaced by the directional edge
+         stack, and the saturate routed through --kg-saturate-panel. */
+      background: var(--kg-panel, rgba(16, 18, 24, 0.92));
+      backdrop-filter: blur(var(--kg-blur-panel, 20px)) saturate(var(--kg-saturate-panel, 190%));
+      -webkit-backdrop-filter: blur(var(--kg-blur-panel, 20px)) saturate(var(--kg-saturate-panel, 190%));
+      border: none;
       border-radius: var(--kg-radius-panel, 14px);
-      box-shadow: var(--kg-shadow-panel, 0 20px 40px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(255, 255, 255, 0.05));
+      /* Lockstep with the kg-glass-panel mixin: no min-width — the panel
+         is sized inline from the field row (trigger fallback), so its
+         edges align with the field. */
+      background-image: linear-gradient(115deg, transparent 42%, var(--kg-sheen-cool, rgba(255, 255, 255, 0.04)) 50%, transparent 58%);
+      box-shadow:
+        inset 0 1px 0 var(--kg-rim-lit, rgba(255, 255, 255, 0.34)),
+        inset 0 -1px 0 var(--kg-rim-faint, rgba(255, 255, 255, 0.08)),
+        inset 0 0 0 1px var(--kg-edge-hairline, rgba(255, 255, 255, 0.16)),
+        inset 0 0 18px var(--kg-edge-refract, rgba(0, 0, 0, 0.34)),
+        var(--kg-shadow-panel, 0 20px 40px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(255, 255, 255, 0.05));
       overflow: hidden;
     }
 
@@ -342,6 +360,7 @@ let nextInstanceId = 0;
                 type="text"
                 class="country-select-search-input"
                 [id]="searchId"
+                autocomplete="off"
                 role="combobox"
                 [placeholder]="searchPlaceholder()"
                 [attr.aria-label]="searchAriaLabel()"
@@ -637,20 +656,34 @@ export class CountrySelectComponent {
     const trigger = this.triggerElement();
     if (!trigger) return;
     const rect = trigger.getBoundingClientRect();
+    const rowRect =
+      trigger.closest('.ios-input-row')?.getBoundingClientRect();
+    // Panel edges align with the field row (label + trigger); the trigger's
+    // own rect is the fallback when there is no row, or a degenerate zero-
+    // width row (jsdom, hostile hosts).
+    const anchor =
+      rowRect && rowRect.width > 0
+        ? {
+            top: rect.top,
+            bottom: rect.bottom,
+            left: rowRect.left,
+            width: rowRect.width,
+          }
+        : rect;
     // Ask the shared placement math for the height of the *whole* dropdown
     // (search row + list), then hand the remainder to the list. Clamping the
     // list alone would let the search row push it past the viewport bottom.
     const placement = computeDropdownPlacement(
-      rect,
+      anchor,
       CountrySelectComponent.LIST_MAX_HEIGHT +
         CountrySelectComponent.SEARCH_ROW_OFFSET,
       window.innerHeight,
-      { forceBelow: true },
+      { viewportWidth: window.innerWidth },
     );
     this.dropdownPosition.set({
       top: placement.top,
-      left: rect.left,
-      width: rect.width,
+      left: placement.left,
+      width: placement.width,
     });
     // Keep the list bottom inside the viewport (subtract the trigger→list
     // gap + search row height), but never collapse to an unusable height:

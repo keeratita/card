@@ -208,16 +208,31 @@ export function CountryAutocomplete({
     if (!inputRef.current) return;
 
     const rect = inputRef.current.getBoundingClientRect();
+    const rowRect =
+      inputRef.current.closest('.ios-input-row')?.getBoundingClientRect();
+    // Panel edges align with the field row (label + trigger); the trigger's
+    // own rect is the fallback when there is no row, or a degenerate zero-
+    // width row (jsdom, hostile hosts).
+    const anchor =
+      rowRect && rowRect.width > 0
+        ? {
+            top: rect.top,
+            bottom: rect.bottom,
+            left: rowRect.left,
+            width: rowRect.width,
+          }
+        : rect;
     const placement = computeDropdownPlacement(
-      rect,
+      anchor,
       DROPDOWN_DEFAULT_MAX_HEIGHT,
       window.innerHeight,
+      { viewportWidth: window.innerWidth },
     );
 
     setDropdownPosition({
       top: placement.top,
-      left: rect.left,
-      width: rect.width,
+      left: placement.left,
+      width: placement.width,
       maxHeight: placement.maxHeight,
     });
   }, []);
@@ -403,6 +418,7 @@ export function CountryAutocomplete({
         className='country-autocomplete-input'
         value={displayText}
         readOnly
+        autoComplete='off'
         onClick={() => {
           openDropdown();
         }}

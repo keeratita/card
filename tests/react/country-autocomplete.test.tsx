@@ -693,31 +693,32 @@ describe('CountryAutocomplete Component', () => {
 
     it('renders below the trigger when there is room', () => {
       const dropdown = openWith({ top: 100, bottom: 140 }, 800);
-      expect(dropdown.style.top).toBe('140px');
+      expect(dropdown.style.top).toBe('148px');
       expect(dropdown.style.maxHeight).toBe('300px');
       vi.unstubAllGlobals();
     });
 
     it('flips above the trigger when the bottom of the viewport is tight', () => {
       // Space below (60px) is smaller than the list while space above (250px)
-      // is larger, so the list renders above the trigger, clamped to the top.
+      // is larger, so the list renders above the trigger: gap-aware clamp
+      // (242px) with the top derived from it (250 - 8 - 242 = 0).
       const dropdown = openWith({ top: 250, bottom: 290 }, 350);
       expect(dropdown.style.top).toBe('0px');
-      expect(dropdown.style.maxHeight).toBe('240px');
+      expect(dropdown.style.maxHeight).toBe('242px');
       const list = document.querySelector('.country-autocomplete-list') as HTMLElement;
-      expect(list.style.maxHeight).toBe('240px');
+      expect(list.style.maxHeight).toBe('242px');
       vi.unstubAllGlobals();
     });
 
     it('stays below and clamps the list when neither side fits the full height', () => {
       // spaceBelow (190px) is smaller than the list but larger than
       // spaceAbove (100px), so the dropdown stays below and clamps instead
-      // of flipping or collapsing.
+      // of flipping or collapsing — minus the 8px anchor gap.
       const dropdown = openWith({ top: 100, bottom: 110 }, 300);
-      expect(dropdown.style.top).toBe('110px');
-      expect(dropdown.style.maxHeight).toBe('190px');
+      expect(dropdown.style.top).toBe('118px');
+      expect(dropdown.style.maxHeight).toBe('182px');
       const list = document.querySelector('.country-autocomplete-list') as HTMLElement;
-      expect(list.style.maxHeight).toBe('190px');
+      expect(list.style.maxHeight).toBe('182px');
       vi.unstubAllGlobals();
     });
   });

@@ -515,25 +515,29 @@ describe('Angular Components - CountrySelectComponent', () => {
       ) as HTMLElement).style.getPropertyValue(prop);
     }
 
-    it('should clamp the dropdown to the bottom of the viewport', () => {
+    it('should flip above when the space below is tight and above has room', () => {
       createComponent();
       stubTriggerRect({ top: 460, bottom: 500 });
       vi.stubGlobal('innerHeight', 800);
       openDropdown();
+      // Flip: the space below (300px) can't hold the dropdown (368px + gap)
+      // while the space above (460px) can — the panel renders above at full
+      // height, 8px clear of the trigger.
       const list = fixture.nativeElement.querySelector(
         '.country-select-list',
       ) as HTMLElement;
-      // available = 800 - 500 = 300; minus the 68px search-row offset = 232.
-      expect(list.style.maxHeight).toBe('232px');
+      expect(list.style.maxHeight).toBe('300px');
+      expect(dropdownStyle('top')).toBe('84px');
       vi.unstubAllGlobals();
     });
 
     it('should keep a usable minimum height instead of collapsing to 0', () => {
       createComponent();
-      // Trigger sits at the very bottom of the viewport: the clamp would
-      // otherwise produce a negative height and an invisible list.
-      stubTriggerRect({ top: 795, bottom: 800 });
-      vi.stubGlobal('innerHeight', 800);
+      // Neither side fits and below wins (space above is smaller): the clamp
+      // would produce an unusable height, so the list floors at
+      // LIST_MIN_HEIGHT instead of collapsing.
+      stubTriggerRect({ top: 60, bottom: 100 });
+      vi.stubGlobal('innerHeight', 180);
       openDropdown();
       const list = fixture.nativeElement.querySelector(
         '.country-select-list',
@@ -544,15 +548,31 @@ describe('Angular Components - CountrySelectComponent', () => {
 
     it('should position the dropdown fixed under the trigger', () => {
       createComponent();
-      stubTriggerRect({ top: 460, bottom: 500, left: 24, width: 320 });
+      stubTriggerRect({ top: 100, bottom: 140, left: 24, width: 320 });
+      // The row (label + trigger) owns the panel's horizontal geometry, so
+      // the test controls both rects: without a stub the suite's rect
+      // polyfill hands the un-layouted row a 200px mock.
+      const row = fixture.nativeElement.querySelector('.ios-input-row');
+      row.getBoundingClientRect = (() => ({
+        top: 96,
+        bottom: 148,
+        left: 20,
+        right: 360,
+        width: 340,
+        height: 52,
+        x: 20,
+        y: 96,
+        toJSON: () => ({}),
+      })) as () => DOMRect;
       vi.stubGlobal('innerHeight', 800);
       openDropdown();
 
       // Fixed positioning escapes overflow-clipping ancestors (parity with
-      // the React/vanilla bindings); the coordinates come from the trigger.
-      expect(dropdownStyle('top')).toBe('500px');
-      expect(dropdownStyle('left')).toBe('24px');
-      expect(dropdownStyle('width')).toBe('320px');
+      // the React/vanilla bindings); vertical from the trigger + the 8px
+      // anchor gap, horizontal from the row.
+      expect(dropdownStyle('top')).toBe('148px');
+      expect(dropdownStyle('left')).toBe('20px');
+      expect(dropdownStyle('width')).toBe('340px');
       vi.unstubAllGlobals();
     });
 
@@ -563,10 +583,10 @@ describe('Angular Components - CountrySelectComponent', () => {
         rafs.push(cb);
         return 1;
       });
-      stubTriggerRect({ top: 460, bottom: 500 });
+      stubTriggerRect({ top: 100, bottom: 140 });
       vi.stubGlobal('innerHeight', 800);
       openDropdown();
-      expect(dropdownStyle('top')).toBe('500px');
+      expect(dropdownStyle('top')).toBe('148px');
 
       // The page scrolled: the trigger moved up by 200px.
       stubTriggerRect({ top: 260, bottom: 300 });
@@ -574,7 +594,7 @@ describe('Angular Components - CountrySelectComponent', () => {
       rafs.forEach((cb) => cb());
       fixture.detectChanges();
 
-      expect(dropdownStyle('top')).toBe('300px');
+      expect(dropdownStyle('top')).toBe('308px');
       vi.unstubAllGlobals();
     });
 
@@ -586,20 +606,21 @@ describe('Angular Components - CountrySelectComponent', () => {
         return 1;
       });
       vi.stubGlobal('cancelAnimationFrame', () => undefined);
-      stubTriggerRect({ top: 460, bottom: 500 });
+      stubTriggerRect({ top: 100, bottom: 140 });
       vi.stubGlobal('innerHeight', 800);
       openDropdown();
       expect(
         fixture.nativeElement.querySelector('.country-select-list').style
           .maxHeight,
-      ).toBe('232px');
+      ).toBe('300px');
 
-      vi.stubGlobal('innerHeight', 620);
+      vi.stubGlobal('innerHeight', 300);
       window.dispatchEvent(new Event('resize'));
       rafs.forEach((cb) => cb());
       fixture.detectChanges();
 
-      // available = 620 - 500 = 120; minus 68 = 52 -> floored at 96.
+      // available = 300 - 140 = 160; minus the 8px gap and the 68px
+      // search row = 84 -> floored at 96.
       expect(
         fixture.nativeElement.querySelector('.country-select-list').style
           .maxHeight,

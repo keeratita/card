@@ -254,28 +254,56 @@ export function comboboxFilter<T extends ComboboxItem>(
  * touch the top of the viewport. Load-bearing for all three bindings —
  * change deliberately, not accidentally.
  */
-const ABOVE_VIEWPORT_GAP = 10;
+/** Gap (px) between the panel and its anchor on either side. Single source
+ *  of truth: the sheet no longer adds a margin of its own, so every binding
+ *  gets the same distance. The floor is 5px (input-to-panel separation);
+ *  this sits above it so both placements clear it by construction. */
+const DROPDOWN_GAP = 8;
+/** Distance kept from the viewport edges when clamping horizontally. */
+const VIEWPORT_PADDING = 12;
+/** Fallback panel width for anchors that supply none (legacy/test callers).
+ *  Real anchors always carry a width — the field row, or the trigger when
+ *  there is no row — so this never overrides a real anchor. */
+const MIN_PANEL_WIDTH = 280;
 
 export interface DropdownAnchor {
   top: number;
   bottom: number;
+  /** Horizontal extent of the anchor (DOMRect carries both). Optional so
+   *  height-only callers keep working; width then falls back to the min
+   *  panel width. */
+  left?: number;
+  width?: number;
 }
 
 export interface DropdownPlacement {
   placement: 'above' | 'below';
   top: number;
   maxHeight: number;
+  /** Viewport-clamped horizontal position and rendered width — bindings
+   *  position with these, so clamp and width always agree. */
+  left: number;
+  width: number;
 }
 
 export interface DropdownPlacementOptions {
   /** Never flip above; clamp maxHeight to the space below the anchor. */
   forceBelow?: boolean;
+  /** Viewport width for the horizontal clamp (bindings pass
+   *  window.innerWidth; omitted = no horizontal clamp). */
+  viewportWidth?: number;
+  /** Fallback panel width for anchors that supply none. */
+  minPanelWidth?: number;
+  /** Distance kept from the viewport edges when clamping. */
+  viewportPadding?: number;
 }
 
 /**
- * Computes where a dropdown should be positioned relative to its anchor,
- * preferring to render below it and flipping above only when the dropdown
- * would overflow the bottom of the viewport.
+ * Computes where a dropdown should be positioned relative to its anchor:
+ * below by default, flipped above when the space below can't hold it,
+ * offset from the anchor by a fixed gap on either side, and clamped inside
+ * the viewport horizontally at the anchor's width — the field row in every
+ * binding; the 280 fallback applies only to anchors that carry no width.
  */
 export function computeDropdownPlacement(
   anchor: DropdownAnchor,
@@ -283,27 +311,58 @@ export function computeDropdownPlacement(
   viewportHeight: number,
   options: DropdownPlacementOptions = {},
 ): DropdownPlacement {
+  const padding = options.viewportPadding ?? VIEWPORT_PADDING;
+  const viewportWidth = options.viewportWidth ?? Number.POSITIVE_INFINITY;
+  const minPanelWidth = options.minPanelWidth ?? MIN_PANEL_WIDTH;
+
+  // Horizontal: the anchor's width wins (the field row in every binding,
+  // clamped to the viewport as a safety net). There is no floor — the row
+  // is the width. The 280 fallback applies only to anchors that carry no
+  // width at all.
+  const usable = Math.max(0, viewportWidth - 2 * padding);
+  const width = Math.min(
+    usable,
+    anchor.width !== undefined && anchor.width > 0
+      ? anchor.width
+      : minPanelWidth,
+  );
+  const left = Math.min(
+    Math.max(anchor.left ?? padding, padding),
+    Math.max(padding, viewportWidth - width - padding),
+  );
+
   const spaceBelow = viewportHeight - anchor.bottom;
   const spaceAbove = anchor.top;
 
   if (
     !options.forceBelow &&
-    spaceBelow < dropdownHeight &&
+    spaceBelow - DROPDOWN_GAP < dropdownHeight &&
     spaceAbove > spaceBelow
   ) {
+    const maxHeight = Math.max(
+      0,
+      Math.min(dropdownHeight, spaceAbove - DROPDOWN_GAP),
+    );
     return {
       placement: 'above',
-      top: Math.max(anchor.top - dropdownHeight, 0),
-      maxHeight: Math.max(anchor.top - ABOVE_VIEWPORT_GAP, 0),
+      // Derived from the gap-bounded maxHeight, so top lands at 0-or-more
+      // on its own and the panel bottom always sits DROPDOWN_GAP clear of
+      // the anchor — no viewport-padding clamp that could crowd it.
+      top: anchor.top - DROPDOWN_GAP - maxHeight,
+      maxHeight,
+      left,
+      width,
     };
   }
 
   return {
     placement: 'below',
-    top: anchor.bottom,
+    top: anchor.bottom + DROPDOWN_GAP,
     // Never taller than the space that actually exists below the anchor:
     // an unclamped list would run past the bottom of the viewport (the
     // dropdown is position:fixed, so nothing clips it back).
-    maxHeight: Math.max(0, Math.min(dropdownHeight, spaceBelow)),
+    maxHeight: Math.max(0, Math.min(dropdownHeight, spaceBelow - DROPDOWN_GAP)),
+    left,
+    width,
   };
 }
