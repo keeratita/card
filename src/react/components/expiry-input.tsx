@@ -1,7 +1,7 @@
 import type { ChangeEvent, FocusEvent } from 'react';
 import { useCardFormText } from '../text-context';
 import { MAX_EXPIRY_DISPLAY_LENGTH } from '../../core/constants';
-import { FieldErrorText } from './field-error';
+import { FieldErrorIcon, FieldErrorText } from './field-error';
 
 export interface ExpiryInputProps {
   value: string;
@@ -50,6 +50,7 @@ export function ExpiryInput({
         aria-invalid={hasError}
         aria-describedby={error ? `${id}-error` : undefined}
       />
+      <FieldErrorIcon />
       <FieldErrorText id={`${id}-error`} message={error} />
     </div>
   );

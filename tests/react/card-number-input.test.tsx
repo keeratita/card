@@ -22,6 +22,20 @@ describe('CardNumberInput', () => {
     expect(container.querySelector('.ios-input-row')).toBeDefined();
   });
 
+  it('emits the validation icon before the error span (icon + tooltip pattern)', () => {
+    const { container } = render(<CardNumberInput {...defaultProps} error="Invalid" />);
+
+    const row = container.querySelector('.ios-input-row')!;
+    const icon = row.querySelector('.field-error-icon')!;
+    const span = row.querySelector('.field-error')!;
+    expect(icon.getAttribute('aria-hidden')).toBe('true');
+    // The icon precedes the span: the CSS hover trigger is a general
+    // sibling selector.
+    expect(
+      icon.compareDocumentPosition(span) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
   it('should read the label and placeholder from an overridden text context', () => {
     render(
       <CardFormTextContext.Provider

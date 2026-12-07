@@ -43,6 +43,30 @@ describe('FormField', () => {
       ).toBe('Invalid postal code');
     });
 
+    it('emits the validation icon before the tooltip span', () => {
+      const props = createMockProps({
+        values: {
+          number: '',
+          expiry: '',
+          cvc: '',
+          name: '',
+          postalCode: '12',
+        } as CardFormValues,
+        errors: { postalCode: 'Invalid postal code' },
+      });
+      const { container } = render(<FormField name="postalCode" {...props} />);
+
+      const icon = container.querySelector('.form-field .field-error-icon');
+      const span = container.querySelector('.form-field__error');
+      expect(icon).not.toBeNull();
+      expect(icon!.getAttribute('aria-hidden')).toBe('true');
+      // The icon precedes the span: the CSS hover trigger is a general
+      // sibling selector.
+      expect(
+        icon!.compareDocumentPosition(span!) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    });
+
     it('leaves the input unmarked when there is no error', () => {
       const props = createMockProps();
       render(<FormField name="number" {...props} />);

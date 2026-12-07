@@ -1,5 +1,6 @@
 import React from 'react';
 import { MAX_CVC_LENGTH } from '../core/constants';
+import { FieldErrorIcon } from './components/field-error';
 import { CardFormValues } from './useCardForm';
 
 /** Keypad hint shared by the internal config and the public props. */
@@ -132,6 +133,7 @@ export function FormField({
           showErrorMessage && hasError ? `card-${name}-error` : undefined
         }
       />
+      <FieldErrorIcon />
       {showErrorMessage && hasError && (
         <span
           id={`card-${name}-error`}

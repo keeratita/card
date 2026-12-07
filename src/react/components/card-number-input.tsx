@@ -1,7 +1,7 @@
 import type { ChangeEvent, FocusEvent } from 'react';
 import { useCardFormText } from '../text-context';
 import { getCardNumberMaxLength } from '../../core/form';
-import { FieldErrorText } from './field-error';
+import { FieldErrorIcon, FieldErrorText } from './field-error';
 
 export interface CardNumberInputProps {
   value: string;
@@ -50,6 +50,7 @@ export function CardNumberInput({
         aria-invalid={hasError}
         aria-describedby={error ? `${id}-error` : undefined}
       />
+      <FieldErrorIcon />
       <FieldErrorText id={`${id}-error`} message={error} />
     </div>
   );

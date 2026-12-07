@@ -1,7 +1,7 @@
 import type { ChangeEvent, FocusEvent } from 'react';
 import { useCardFormText } from '../text-context';
 import { CVC_LENGTH_DEFAULT } from '../../core/constants';
-import { FieldErrorText } from './field-error';
+import { FieldErrorIcon, FieldErrorText } from './field-error';
 
 export interface CvcInputProps {
   value: string;
@@ -62,6 +62,7 @@ export function CvcInput({
         aria-invalid={hasError}
         aria-describedby={error ? `${id}-error` : undefined}
       />
+      <FieldErrorIcon />
       <FieldErrorText id={`${id}-error`} message={error} />
     </div>
   );

@@ -35,6 +35,21 @@ import { CountryAutocomplete } from './components/country-autocomplete';
  *  `.card-<field>-input`. Single source for every special-case branch. */
 const COUNTRY_FIELD = 'country';
 
+/* Warning icon for a row's error state — the visual half of the icon +
+   tooltip validation pattern (styles.scss: .field-error-icon). Purely
+   decorative (aria-hidden): the input carries aria-invalid +
+   aria-describedby to the error span, and the span doubles as the glass
+   tooltip. Emitted BEFORE the span so the CSS general-sibling hover
+   trigger works; row-country reorders it visually after the trigger. */
+const FIELD_ERROR_ICON =
+  '<span class="field-error-icon" aria-hidden="true">' +
+    '<svg viewBox="0 0 20 20" fill="none" focusable="false">' +
+    '<circle cx="10" cy="10" r="8.4" stroke="currentColor" stroke-width="1.7"/>' +
+    '<rect x="9.15" y="5.1" width="1.7" height="5.6" rx="0.85" fill="currentColor"/>' +
+    '<circle cx="10" cy="13.9" r="1.15" fill="currentColor"/>' +
+    '</svg>' +
+    '</span>';
+
 export class CardForm {
   private readonly element: HTMLElement;
   private readonly options: CardFormOptions;
@@ -176,6 +191,7 @@ export class CardForm {
                 aria-invalid="false"
                 aria-describedby="card-number-error"
               >
+              ${FIELD_ERROR_ICON}
               <span class="field-error" id="card-number-error"></span>
             </div>
 
@@ -195,6 +211,7 @@ export class CardForm {
                   aria-invalid="false"
                   aria-describedby="card-expiry-error"
                 >
+                ${FIELD_ERROR_ICON}
                 <span class="field-error" id="card-expiry-error"></span>
               </div>
 
@@ -213,6 +230,7 @@ export class CardForm {
                   aria-invalid="false"
                   aria-describedby="card-cvc-error"
                 >
+                ${FIELD_ERROR_ICON}
                 <span class="field-error" id="card-cvc-error"></span>
               </div>
             </div>
@@ -231,6 +249,7 @@ export class CardForm {
                 aria-invalid="false"
                 aria-describedby="card-name-error"
               >
+              ${FIELD_ERROR_ICON}
               <span class="field-error" id="card-name-error"></span>
             </div>
           </div>
@@ -304,6 +323,7 @@ export class CardForm {
       // assignment wipes out any previously appended nodes.
       row.innerHTML = `
         <label class="ios-label" for="card-${fieldKey}">${safeLabelText}</label>
+        ${FIELD_ERROR_ICON}
         <span class="field-error" id="card-${fieldKey}-error"></span>
       `;
       row.appendChild(hiddenInput);
@@ -374,6 +394,7 @@ export class CardForm {
         aria-invalid="false"
         aria-describedby="card-${fieldKey}-error"
       >
+      ${FIELD_ERROR_ICON}
       <span class="field-error" id="card-${fieldKey}-error"></span>
     `;
     return row;

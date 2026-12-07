@@ -10,7 +10,7 @@ import {
 } from '../../core/domain/optional-fields';
 import { useCardFormText } from '../text-context';
 import { CountryAutocomplete } from '../country-autocomplete';
-import { FieldErrorText } from './field-error';
+import { FieldErrorIcon, FieldErrorText } from './field-error';
 import { CardFormValues } from '../useCardForm';
 import { CardNumberInput } from './card-number-input';
 import { ExpiryInput } from './expiry-input';
@@ -111,6 +111,7 @@ export function FormFieldsGroup({
                     describedBy={`card-${field}-error`}
                   />
                 </div>
+                <FieldErrorIcon />
                 <FieldErrorText id={`card-${field}-error`} message={errors[field]} />
               </div>
             );
@@ -138,6 +139,7 @@ export function FormFieldsGroup({
                 aria-invalid={!!errors[field]}
                 aria-describedby={errors[field] ? `card-${field}-error` : undefined}
               />
+              <FieldErrorIcon />
               <FieldErrorText id={`card-${field}-error`} message={errors[field]} />
             </div>
           );
@@ -162,6 +164,7 @@ export function FormFieldsGroup({
             aria-invalid={!!errors.name}
             aria-describedby={errors.name ? 'card-name-error' : undefined}
           />
+          <FieldErrorIcon />
           <FieldErrorText id="card-name-error" message={errors.name} />
         </div>
       </div>

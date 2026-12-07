@@ -600,6 +600,27 @@ describe('Vanilla CardForm', () => {
       const errorEl = document.getElementById('card-email-error');
       expect(errorEl?.textContent).toBe('');
     });
+
+    it('emits the validation icon before the error span in every row', () => {
+      new CardForm('#card-form-container', {
+        adapter: mockAdapter,
+        fields: ['email', 'country'],
+      });
+
+      const rows = document.querySelectorAll('.ios-input-row');
+      expect(rows.length).toBeGreaterThan(0);
+      rows.forEach((row) => {
+        const icon = row.querySelector('.field-error-icon');
+        const span = row.querySelector('.field-error');
+        expect(icon).not.toBeNull();
+        expect(span).not.toBeNull();
+        // The icon must come before the span in DOM order: the CSS hover
+        // trigger is a general-sibling selector.
+        expect(
+          icon!.compareDocumentPosition(span!) & Node.DOCUMENT_POSITION_FOLLOWING,
+        ).toBeTruthy();
+      });
+    });
   });
 });
 describe('Vanilla CardForm — input handlers (coverage)', () => {
