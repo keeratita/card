@@ -1,13 +1,13 @@
-import React from 'react';
-import { CARD_FORM_TEXT_EN } from '../../lang/en';
+import type { ChangeEvent, FocusEvent } from 'react';
+import { useCardFormText } from '../text-context';
 import { CVC_LENGTH_DEFAULT } from '../../core/constants';
-import { FieldErrorText } from './field-error';
+import { FieldErrorIcon, FieldErrorText } from './field-error';
 
 export interface CvcInputProps {
   value: string;
   error: string | null;
-  onChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
-  onBlur: (e: React.FocusEvent<HTMLInputElement>) => void;
+  onChange: (e: ChangeEvent<HTMLInputElement>) => void;
+  onBlur: (e: FocusEvent<HTMLInputElement>) => void;
   onFocus: () => void;
   handleCvcBlur?: () => void;
   maxLength?: number;
@@ -17,8 +17,6 @@ export interface CvcInputProps {
   showErrorBorder?: boolean;
 }
 
-const DEFAULT_LABEL = CARD_FORM_TEXT_EN.cvc;
-
 export function CvcInput({
   value,
   error,
@@ -27,14 +25,15 @@ export function CvcInput({
   onFocus,
   handleCvcBlur,
   maxLength = CVC_LENGTH_DEFAULT,
-  label = DEFAULT_LABEL,
+  label,
   id = 'card-cvc',
   className = '',
   showErrorBorder = true,
 }: Readonly<CvcInputProps>) {
+  const text = useCardFormText();
   const hasError = !!error && showErrorBorder;
 
-  const handleBlur = (e: React.FocusEvent<HTMLInputElement>) => {
+  const handleBlur = (e: FocusEvent<HTMLInputElement>) => {
     if (handleCvcBlur) {
       handleCvcBlur();
     }
@@ -42,16 +41,16 @@ export function CvcInput({
   };
 
   return (
-    <div className={`ios-input-row ${hasError ? 'invalid' : ''} ${className}`}>
+    <div className={`ios-input-row row-cvc ${hasError ? 'invalid' : ''} ${className}`}>
       <label htmlFor={id} className="ios-label">
-        {label}
+        {label ?? text.cvc}
       </label>
       <input
         id={id}
         name="cvc"
         type="password"
         className="ios-input"
-        placeholder={CARD_FORM_TEXT_EN.cvcPlaceholder}
+        placeholder={text.cvcPlaceholder}
         value={value}
         onChange={onChange}
         onBlur={handleBlur}
@@ -63,6 +62,7 @@ export function CvcInput({
         aria-invalid={hasError}
         aria-describedby={error ? `${id}-error` : undefined}
       />
+      <FieldErrorIcon />
       <FieldErrorText id={`${id}-error`} message={error} />
     </div>
   );

@@ -254,26 +254,44 @@ export const COUNTRIES: readonly Country[] = [
   { code: 'ZW', name: 'Zimbabwe', emoji: '🇿🇼', dialCode: '+263' },
 ] as const;
 
-/** O(1) lookup for countries by ISO code. */
-const COUNTRY_MAP = new Map<string, Country>();
-for (const country of COUNTRIES) {
-  COUNTRY_MAP.set(country.code, country);
+/**
+ * O(1) lookup for countries by ISO code, built on first use: importing
+ * the module (or the package root, which re-exports it) must not pay for
+ * an index no consumer needs. The data literal itself is the module's
+ * payload; the index is lazy.
+ */
+let countryMap: Map<string, Country> | null = null;
+
+function getCountryMap(): Map<string, Country> {
+  if (!countryMap) {
+    countryMap = new Map<string, Country>();
+    for (const country of COUNTRIES) {
+      countryMap.set(country.code, country);
+    }
+  }
+  return countryMap;
 }
 
-/** Get country by ISO code (case-insensitive). */
+/** Get country by ISO code (case-insensitive). Nullish-safe: an unset
+ *  field value resolves to undefined, never a crash (bindings render with
+ *  possibly-unset values). */
 export function getCountryByCode(code: string): Country | undefined {
-  return COUNTRY_MAP.get(code.toUpperCase());
+  if (!code) return undefined;
+  return getCountryMap().get(code.toUpperCase());
 }
 
-/** Cached array of all country codes. */
-const ALL_COUNTRY_CODES: ReadonlyArray<string> = Object.freeze(
-  COUNTRIES.map(c => c.code)
-);
+/** All country codes, cached on first use (frozen — callers must not
+ *  mutate the shared array). */
+let allCountryCodes: ReadonlyArray<string> | null = null;
+
 export function getAllCountryCodes(): ReadonlyArray<string> {
-  return ALL_COUNTRY_CODES;
+  if (!allCountryCodes) {
+    allCountryCodes = Object.freeze(COUNTRIES.map((c) => c.code));
+  }
+  return allCountryCodes;
 }
 
 /** Check if a code is a valid ISO country code. */
 export function isValidCountryCode(code: string): boolean {
-  return COUNTRY_MAP.has(code.toUpperCase());
+  return getCountryMap().has(code.toUpperCase());
 }

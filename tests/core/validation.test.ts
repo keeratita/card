@@ -8,7 +8,6 @@ import {
   validatePhone,
   validatePostalCode,
   validateCountry,
-  validateGeneric,
   validateCardNumber,
 } from '../../src/core/domain/validation';
 
@@ -144,6 +143,15 @@ describe('Security Edge Cases', () => {
     it('should handle XSS payloads', () => {
       expect(luhnCheck('<script>alert(1)</script>')).toBe(false);
     });
+
+    it('should reject over-length PANs instead of silently truncating', () => {
+      // 19 digits, Luhn-valid — the longest number any network allows.
+      expect(luhnCheck('4111111111111111110')).toBe(true);
+      // Same prefix plus one digit: the length check runs before any slice,
+      // so the over-length input is rejected (the old slice-first order
+      // validated the truncated first 19 digits and returned true).
+      expect(luhnCheck('41111111111111111109')).toBe(false);
+    });
   });
 
   describe('Expiry Validation', () => {
@@ -157,8 +165,10 @@ describe('Security Edge Cases', () => {
 
     it('should handle SQL injection in month', () => {
       // SQL injection patterns in month get sanitized to digits, resulting in "11"
-      // which is a valid month, so validation passes
-      expect(validateExpiry("' OR '1'='1", '26')).toBe(true);
+      // which is a valid month, so validation passes. The year fixture stays
+      // far in the future (2099) so the assertion cannot rot with the calendar
+      // — a '26 fixture silently expired on 2026-12-01 when month 11 passed it.
+      expect(validateExpiry("' OR '1'='1", '99')).toBe(true);
     });
   });
 

@@ -14,7 +14,10 @@ import {
 import { sanitizeInput } from '../security';
 
 export function luhnCheck(cardNumber: string): boolean {
-  const clean = cardNumber.replace(/\D/g, '').slice(0, MAX_CARD_NUMBER_LENGTH);
+  const clean = cardNumber.replace(/\D/g, '');
+  // Length-check BEFORE any slice: an over-length PAN must be rejected, not
+  // silently truncated to its first 19 digits. Slicing first made the
+  // > MAX branch dead code and let 20+ digit inputs validate.
   if (clean.length < MIN_CARD_NUMBER_LENGTH || clean.length > MAX_CARD_NUMBER_LENGTH)
     return false;
 

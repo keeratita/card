@@ -1,13 +1,13 @@
-import React from 'react';
-import { CARD_FORM_TEXT_EN } from '../../lang/en';
+import type { ChangeEvent, FocusEvent } from 'react';
+import { useCardFormText } from '../text-context';
 import { getCardNumberMaxLength } from '../../core/form';
-import { FieldErrorText } from './field-error';
+import { FieldErrorIcon, FieldErrorText } from './field-error';
 
 export interface CardNumberInputProps {
   value: string;
   error: string | null;
-  onChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
-  onBlur: (e: React.FocusEvent<HTMLInputElement>) => void;
+  onChange: (e: ChangeEvent<HTMLInputElement>) => void;
+  onBlur: (e: FocusEvent<HTMLInputElement>) => void;
   placeholder?: string;
   label?: string;
   id?: string;
@@ -15,33 +15,31 @@ export interface CardNumberInputProps {
   showErrorBorder?: boolean;
 }
 
-const DEFAULT_PLACEHOLDER = CARD_FORM_TEXT_EN.cardNumberPlaceholder;
-const DEFAULT_LABEL = CARD_FORM_TEXT_EN.cardNumber;
-
 export function CardNumberInput({
   value,
   error,
   onChange,
   onBlur,
-  placeholder = DEFAULT_PLACEHOLDER,
-  label = DEFAULT_LABEL,
+  placeholder,
+  label,
   id = 'card-number',
   className = '',
   showErrorBorder = true,
 }: Readonly<CardNumberInputProps>) {
+  const text = useCardFormText();
   const hasError = !!error && showErrorBorder;
 
   return (
     <div className={`ios-input-row row-number ${hasError ? 'invalid' : ''} ${className}`}>
       <label htmlFor={id} className="ios-label">
-        {label}
+        {label ?? text.cardNumber}
       </label>
       <input
         id={id}
         name="number"
         type="text"
         className="ios-input card-number-input"
-        placeholder={placeholder}
+        placeholder={placeholder ?? text.cardNumberPlaceholder}
         value={value}
         onChange={onChange}
         onBlur={onBlur}
@@ -52,6 +50,7 @@ export function CardNumberInput({
         aria-invalid={hasError}
         aria-describedby={error ? `${id}-error` : undefined}
       />
+      <FieldErrorIcon />
       <FieldErrorText id={`${id}-error`} message={error} />
     </div>
   );

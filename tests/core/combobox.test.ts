@@ -187,7 +187,7 @@ describe('Core Form - combobox', () => {
     it('renders below when there is enough space', () => {
       const placement = computeDropdownPlacement(anchor, 300, 800);
       expect(placement.placement).toBe('below');
-      expect(placement.top).toBe(140);
+      expect(placement.top).toBe(148);
       expect(placement.maxHeight).toBe(300);
     });
 
@@ -198,8 +198,10 @@ describe('Core Form - combobox', () => {
         350,
       );
       expect(placement.placement).toBe('above');
+      // Gap-aware: maxHeight 300 clamped to spaceAbove - 8 = 242, top
+      // derived from it (250 - 8 - 242 = 0) so the gap holds exactly.
       expect(placement.top).toBe(0);
-      expect(placement.maxHeight).toBe(240);
+      expect(placement.maxHeight).toBe(242);
     });
 
     it('stays below when space above is also insufficient', () => {
@@ -216,7 +218,65 @@ describe('Core Form - combobox', () => {
         { forceBelow: true },
       );
       expect(placement.placement).toBe('below');
-      expect(placement.maxHeight).toBe(60);
+      expect(placement.maxHeight).toBe(52);
+    });
+
+    it('clamps left and width inside a narrow viewport', () => {
+      const placement = computeDropdownPlacement(
+        { top: 100, bottom: 140, left: 400, width: 200 },
+        300,
+        800,
+        { viewportWidth: 360 },
+      );
+      // usable = 360 - 24 = 336; the anchor width wins — there is no floor.
+      expect(placement.width).toBe(200);
+      // left clamped to viewportWidth - width - padding = 360-200-12 = 148.
+      expect(placement.left).toBe(148);
+    });
+
+    it('falls back to the fallback width when the anchor carries none', () => {
+      const placement = computeDropdownPlacement(
+        { top: 100, bottom: 140 },
+        300,
+        800,
+        { viewportWidth: 960 },
+      );
+      expect(placement.width).toBe(280);
+      expect(placement.left).toBe(12);
+    });
+
+    it('keeps at least a 5px gap between anchor and panel on both sides', () => {
+      // The separation is structural: below top = bottom + gap; above top is
+      // derived from the gap-bounded maxHeight. Sweep tight viewports and
+      // anchor positions to prove nothing clamps the gap away.
+      const cases = [
+        { top: 250, bottom: 290 },
+        { top: 30, bottom: 40 },
+        { top: 20, bottom: 30 },
+        { top: 795, bottom: 800 },
+        { top: 0, bottom: 40 },
+      ];
+      for (const anchor of cases) {
+        for (const viewportHeight of [120, 300, 800]) {
+          const p = computeDropdownPlacement(anchor, 300, viewportHeight);
+          const separation =
+            p.placement === 'below'
+              ? p.top - anchor.bottom
+              : anchor.top - (p.top + p.maxHeight);
+          expect(separation).toBeGreaterThanOrEqual(5);
+        }
+      }
+    });
+
+    it('keeps the anchor width when it exceeds the min panel width', () => {
+      const placement = computeDropdownPlacement(
+        { top: 100, bottom: 140, left: 20, width: 420 },
+        300,
+        800,
+        { viewportWidth: 960 },
+      );
+      expect(placement.width).toBe(420);
+      expect(placement.left).toBe(20);
     });
 
     it('never returns a negative top or maxHeight', () => {

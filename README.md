@@ -1,6 +1,6 @@
 # @keeratita/card
 
-A lightweight, framework-agnostic TypeScript library for secure, iOS-style credit card forms: real-time formatting and validation, a 3D card preview with CVC flip, and direct browser-to-vault tokenization for Stripe and Omise.
+A lightweight, framework-agnostic TypeScript library for secure credit card forms with a **Refined Glass** UI: real-time formatting and validation, a 3D card preview with CVC flip, and direct browser-to-vault tokenization for Stripe and Omise.
 
 No SDK scripts or CDN tags. The library posts straight to the vault REST APIs, so you keep control of performance, accessibility, and styling.
 
@@ -8,7 +8,7 @@ No SDK scripts or CDN tags. The library posts straight to the vault REST APIs, s
 
 ## Features
 
-- **Liquid glass UI** — grouped input rows, squircle corners, glassmorphic card preview.
+- **Refined glass UI** — a clean, professional take on iOS Liquid Glass: automatic light/dark modes, AA contrast, a bounded blur budget, and a `--kg-*` token set for theming.
 - **3D card preview** — mirrors the fields live and flips 180° to the signature strip when CVC is focused.
 - **Direct REST vaulting** — Stripe (`api.stripe.com/v1/tokens`) and Omise (`vault.omise.co/tokens`), no external SDK.
 - **Field presets** — add ZIP code, full billing address, or contact fields in one option.
@@ -22,7 +22,7 @@ No SDK scripts or CDN tags. The library posts straight to the vault REST APIs, s
 npm install @keeratita/card
 ```
 
-Install `react`/`react-dom` separately if you use the React entry — **React 18 or 19 is required** (the entry uses `useId`; the last line supporting React 16.8/17 is `v3.0.x`). Install `@angular/core`/`@angular/forms` for the Angular entry — all four are optional peer dependencies.
+Install `react`/`react-dom` separately if you use the React entry — **React 18 or 19 is required** (the entry uses `useId`; the last release supporting React 16.8/17 is `v3.0.1` — `v3.0.2` raised the minimum). Install `@angular/core`/`@angular/forms` for the Angular entry — all four are optional peer dependencies.
 
 ## Stylesheet
 
@@ -32,13 +32,15 @@ The package ships a compiled stylesheet, in full and minified form:
 <link rel="stylesheet" href="node_modules/@keeratita/card/dist/vanilla/styles.min.css" />
 ```
 
-Or import it from a bundler (Vite, Next, Angular CLI via `angular.json` `styles`):
+The deep `node_modules/…` path above works when you serve the package directory directly (the demos do that); it is not an exports subpath. Bundled apps (Vite, Next) should use the supported subpath import; the Angular CLI's `angular.json` `styles` takes the file path:
 
 ```ts
 import '@keeratita/card/vanilla/styles.css';
 ```
 
-Every class is plain CSS — override any of them in your own stylesheet to match your design system. The components remain functional and accessible without it (screen-reader-only text is hidden with inline styles).
+Every class is plain CSS — override any of them in your own stylesheet to match your design system. The components remain functional and accessible without it: screen-reader-only text (the result-count live regions in all three bindings) is hidden with inline styles, not only the class.
+
+Or theme it properly: the whole sheet is driven by a `--kg-*` token set — override tokens on a scope class (`.kg-theme-light` / `.kg-theme-dark`, or your own) instead of chasing individual rules.
 
 ## Quick start
 
@@ -100,8 +102,8 @@ export default function CheckoutForm() {
   return (
     <form onSubmit={handleSubmit}>
       <div className={`card-inner ${isFlipped ? 'flipped' : ''}`}>
-        <div className='card-num-preview'>{values.number || '•••• •••• •••• ••••'}</div>
-        <div className='card-brand'>{brand.toUpperCase()}</div>
+        <div className='card-number-display'>{values.number || '•••• •••• •••• ••••'}</div>
+        <div className='card-type-label'>{brand.toUpperCase()}</div>
       </div>
 
       <input name='number' value={values.number} onChange={handleChange} onBlur={handleBlur} placeholder='Card Number' />
@@ -126,7 +128,7 @@ export default function CheckoutForm() {
 }
 ```
 
-Pre-built React components (`CardForm`, `CreditCardPreview`, `FormField`, `CardNumberInput`, `ExpiryInput`, `CvcInput`, `FormFieldsGroup`, `SubmitButton`, `CountryAutocomplete`) are exported from `@keeratita/card/react` — see [docs/react-usage.md](docs/react-usage.md).
+Pre-built React components (`CardForm`, `CreditCardPreview`, `FormField`, `CardNumberInput`, `ExpiryInput`, `CvcInput`, `FormFieldsGroup`, `SubmitButton`, `CountryAutocomplete`) are exported from `@keeratita/card/react`.
 
 ### Angular — reactive forms
 
@@ -155,7 +157,7 @@ export class CheckoutComponent {
 }
 ```
 
-Individual validators (`creditCardValidator`, `expiryValidator`, `cvcValidator('number')`, `countryValidator`, …) are exported for hand-built form groups. Full guide: [docs/angular-usage.md](docs/angular-usage.md).
+Individual validators (`creditCardValidator`, `expiryValidator`, `cvcValidator('number')`, `countryValidator`, …) are exported for hand-built form groups.
 
 ## API reference
 
@@ -168,8 +170,14 @@ Individual validators (`creditCardValidator`, `expiryValidator`, `cvcValidator('
 | `fields`           | `OptionalCardField[]` | No       | Explicit list of optional fields to render                         |
 | `cardLabel`        | `string`              | No       | Overrides the gateway text in the preview's top-right              |
 | `submitButtonText` | `string`              | No       | Submit label (default `'Pay Now'`)                                 |
+| `text`             | `CardFormTextOverrides` | No      | Additive copy overrides — any subset of the shipped text, merged over the defaults for every string the form renders |
+| `submitTimeoutMs`  | `number`                | No       | How long the host `onSubmit` may run before the form treats it as failed and re-enables (default 60000). A hung backend cannot park the form forever |
 | `onSubmit`         | `Function`            | No       | Runs after tokenization; async results are awaited (double-loading) |
 | `onError`          | `Function`            | No       | Fires on validation errors or gateway failures                     |
+
+The same `text` option exists on the React hook (`UseCardFormParams`), the React `CardForm` component, and the Angular `CardSubmitConfig`; the shipped copy is exported as `CARD_FORM_TEXT_EN` from the package root so overrides can be built against it. In React, the resolved copy rides down through `CardFormTextContext`, so library components inside a `CardForm` (or any custom provider) render the overridden strings.
+
+`submitTimeoutMs` is available on all three surfaces too. The host `onSubmit` await is bounded: when your callback outlives the bound, the submit fails with a timeout error on `onError` and the UI re-enables — the token already exists at that point, so make your backend idempotent (or treat the timeout as "verify before retrying").
 
 ### Presets
 
@@ -268,13 +276,16 @@ Options may supply `customRender(option)` returning HTML for rich rows (use `san
 - **No retention.** Sensitive values are cleared or masked as soon as tokenization completes, and are never echoed into error objects.
 - **No logging.** The library contains no loggers that touch card data.
 - **HTTPS enforced.** Tokenization throws on insecure origins, with `localhost`/`127.0.0.1` exempt.
-- **Publishable keys only.** Everything shipped to the browser is public — keep secret keys (`sk_…`, `skey_…`) out of `.env` and frontend config.
+- **Publishable keys only — enforced.** Everything shipped to the browser is public. The adapter constructors accept only `pk_test_…`/`pk_live_…` (Stripe) and `pkey_test_…`/`pkey_live_…` (Omise) and throw for anything else — secret (`sk_…`, `skey_…`), restricted (`rk_…`), or mistyped keys included.
 - **Sanitized input.** All user input passes through `sanitizeInput`/`escapeHtml` before reaching the DOM.
 
-## Guides and examples
+### Gateway requirements & caveats
 
-- [React usage](docs/react-usage.md) — component API, `useCardForm`, styling.
-- [Angular usage](docs/angular-usage.md) — form groups, validators, directives, `CountrySelectComponent`.
+- **Stripe.** Creating card tokens directly from the browser requires enabling the **raw card data APIs** for your account (an account-level toggle: live mode needs PCI documentation such as SAQ D/AoC, test mode via Stripe support — verify against a test account whether browser publishable-key requests are gated). The Tokens API is officially the fallback for client-side tokenization, and Stripe has announced (undated) end-of-support for creating Card objects; the Payment Methods API is the documented successor, but its pk-authorized direct-REST path is not documented yet. Requests without a `Stripe-Version` header use your account's default API version. See [docs.stripe.com/payments/payment-methods/transitioning](https://docs.stripe.com/payments/payment-methods/transitioning).
+- **Omise.** The vault Tokens API accepts public-key auth only and is stable (API version `2019-05-29`). Tokens are **single-use and expire within minutes** — consume them immediately. The vault endpoint has a lower rate limit than the main API, and `security_code_check` is always on (since 2020), so a successful token implies the CVC passed. Non-card Omise payment methods (PromptPay, FPX, PayPay, Alipay, …) are payment *initiation* via Sources — not vaultable credentials.
+
+## Examples
+
 - [Examples](examples/README.md) — runnable Vanilla, React and Angular demos.
 
 ## Data source and citation
@@ -291,4 +302,4 @@ The included country data is shared under CC BY 4.0, which is compatible with th
 
 ## License
 
-MIT. Inter typography stack under the SIL Open Font License; brand icons are custom MIT-licensed SVGs.
+MIT. The stylesheet references **Inter** as its first font choice but does not bundle it — load Inter yourself (Google Fonts or self-hosted; the font itself is under the SIL Open Font License) or override the font stack in your own CSS. Brand icons are custom MIT-licensed SVGs.

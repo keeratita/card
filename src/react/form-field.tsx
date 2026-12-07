@@ -1,5 +1,6 @@
 import React from 'react';
 import { MAX_CVC_LENGTH } from '../core/constants';
+import { FieldErrorIcon } from './components/field-error';
 import { CardFormValues } from './useCardForm';
 
 /** Keypad hint shared by the internal config and the public props. */
@@ -127,9 +128,18 @@ export function FormField({
         autoComplete={fieldAutoComplete}
         required={required}
         maxLength={fieldMaxLength}
+        aria-invalid={!!error}
+        aria-describedby={
+          showErrorMessage && hasError ? `card-${name}-error` : undefined
+        }
       />
+      <FieldErrorIcon />
       {showErrorMessage && hasError && (
-        <span className="form-field__error" role="alert">
+        <span
+          id={`card-${name}-error`}
+          className="form-field__error"
+          role="alert"
+        >
           {errorMessage || error}
         </span>
       )}

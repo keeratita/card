@@ -269,6 +269,51 @@ describe('AutocompleteDropdown Public API', () => {
     });
   });
 
+  describe('Global listener lifecycle', () => {
+    let addSpy: ReturnType<typeof vi.spyOn>;
+
+    beforeEach(() => {
+      // The spy must be in place before construction: the dropdown must
+      // attach no document-level listener until it opens.
+      addSpy = vi.spyOn(document, 'addEventListener');
+      new AutocompleteDropdown({
+        container,
+        options: testOptions,
+        onSelect: onSelectMock,
+      });
+    });
+
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    it('attaches the outside-click listener only while open', () => {
+      const input = container.querySelector<HTMLInputElement>('.autocomplete-input')!;
+
+      const attachedOutsideClick = () =>
+        addSpy.mock.calls.filter(
+          ([type, , capture]) => type === 'click' && capture === true,
+        ).length;
+
+      // Constructed and closed: no document-level click listener.
+      expect(attachedOutsideClick()).toBe(0);
+
+      input.click();
+      expect(attachedOutsideClick()).toBe(1);
+    });
+
+    it('detaches the global listeners on close', () => {
+      const input = container.querySelector<HTMLInputElement>('.autocomplete-input')!;
+      input.click();
+
+      const removeSpy = vi.spyOn(document, 'removeEventListener');
+      const searchInput = document.querySelector<HTMLInputElement>('.autocomplete-search-input')!;
+      searchInput.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+
+      expect(removeSpy).toHaveBeenCalledWith('click', expect.any(Function), true);
+    });
+  });
+
   describe('Dropdown Reopen State Reset', () => {
     let dropdown: AutocompleteDropdown;
 
@@ -341,6 +386,64 @@ describe('AutocompleteDropdown Public API', () => {
       const highlighted = document.querySelectorAll('.autocomplete-result.highlighted');
       expect(highlighted.length).toBe(1);
       expect(highlighted[0].textContent).toContain('Cherry');
+    });
+
+    it('should move the selection mark when the value changes while open', () => {
+      // Incremental selection state: the old row loses its mark only when
+      // the selection actually moves — no full-list re-scan per move.
+      dropdown.setValue('apple');
+      const input = container.querySelector<HTMLInputElement>('.autocomplete-input')!;
+      input.click();
+
+      const results = () => document.querySelectorAll('.autocomplete-result');
+      expect(results()[0].getAttribute('aria-selected')).toBe('true');
+
+      // Change the value programmatically while open, then navigate.
+      dropdown.setValue('banana');
+      const searchInput = document.querySelector<HTMLInputElement>('.autocomplete-search-input')!;
+      searchInput.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+
+      expect(results()[0].getAttribute('aria-selected')).toBe('false');
+      expect(results()[1].getAttribute('aria-selected')).toBe('true');
+    });
+
+    it('should clear the selection mark when the value is cleared while open', () => {
+      // A consumer clears the field while the dropdown is open; navigating
+      // next must drop the stale selection mark — the selection moved to
+      // "none", and the incremental update clears the old row.
+      dropdown.setValue('apple');
+      const input = container.querySelector<HTMLInputElement>('.autocomplete-input')!;
+      input.click();
+
+      const results = () => document.querySelectorAll('.autocomplete-result');
+      expect(results()[0].getAttribute('aria-selected')).toBe('true');
+
+      input.value = '';
+      const searchInput = document.querySelector<HTMLInputElement>('.autocomplete-search-input')!;
+      searchInput.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+
+      expect(results()[0].getAttribute('aria-selected')).toBe('false');
+    });
+
+    it('should highlight exactly one row as the highlight moves', () => {
+      dropdown.setValue('apple');
+      const input = container.querySelector<HTMLInputElement>('.autocomplete-input')!;
+      input.click();
+      const searchInput = document.querySelector<HTMLInputElement>('.autocomplete-search-input')!;
+
+      const highlightedCount = () =>
+        [...document.querySelectorAll('.autocomplete-result')].filter((el) =>
+          el.classList.contains('highlighted'),
+        ).length;
+
+      // Open starts with the selection highlighted.
+      expect(highlightedCount()).toBe(1);
+
+      searchInput.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+      expect(highlightedCount()).toBe(1);
+
+      searchInput.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+      expect(highlightedCount()).toBe(1);
     });
 
     it('should prioritize starts-with matches when filtering', () => {

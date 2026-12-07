@@ -55,7 +55,7 @@ export {
   parseExpiry,
   buildCard,
   getCardNumberMaxLength,
-  restoreCaret,
+  computeCaretIndex,
   maskSensitiveValue,
   filterCountries,
   moveHighlight,
@@ -112,3 +112,17 @@ export {
   isValidCountryCode,
 } from './data/countries';
 export type { Country } from './data/countries';
+
+// Default text — the shipped English copy. Exported so consumers can
+// build additive overrides (CardFormTextOverrides) against the defaults
+// instead of restating the table.
+export { CARD_FORM_TEXT_EN } from './lang/en';
+export type {
+  CardFormText,
+  CardFormTextOverrides,
+} from './lang/text';
+
+// DOM input-mutation helpers (bindings-support): the caret application
+// the framework bindings share. The pure caret-index math
+// (`computeCaretIndex`) lives in core/form above.
+export { restoreCaret } from './shared/input-mutation';

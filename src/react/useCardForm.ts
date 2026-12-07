@@ -1,20 +1,29 @@
 import { useState, useCallback, useMemo, useRef } from 'react';
-import { Card, PaymentGateway, Token } from '../core/domain/card';
+import type { ChangeEvent, FocusEvent, FormEvent } from 'react';
+import {
+  CardFormPreset,
+  OptionalCardField,
+  PaymentGateway,
+  Token,
+} from '../core/domain/card';
 import { detectCardBrand } from '../core/domain/brand';
 import {
   formatCardNumber,
-  formatExpiry,
+  reformatExpiryDate,
   formatCvc,
 } from '../core/formatters/card-formatter';
 import {
   validateField as validateFieldCore,
   getFieldErrorMessage,
-  buildCard,
+  buildSuccessSummary,
 } from '../core/form';
-import { isThenable } from '../core/form/is-thenable';
-import type { CardFormValuesLike } from '../core/form';
-import { OPTIONAL_FIELD_KEYS } from '../core/domain/optional-fields';
-import { CARD_FORM_TEXT_EN } from '../lang/en';
+import type { CardFormValuesLike, SuccessSummaryItem } from '../core/form';
+import { runSubmit, maskedNumberDisplay } from '../core/form/submit';
+import {
+  OPTIONAL_FIELD_KEYS,
+  resolveActiveFields,
+} from '../core/domain/optional-fields';
+import { resolveCardFormText, type CardFormTextOverrides } from '../lang/text';
 
 export interface CardFormValues {
   number: string;
@@ -33,9 +42,33 @@ export interface CardFormValues {
 
 export interface UseCardFormParams {
   adapter: PaymentGateway;
+  /**
+   * Activates the preset's optional fields — parity with the vanilla
+   * `CardFormOptions.preset`. The hook validates and builds exactly the
+   * fields `FormFieldsGroup` renders, so an untouched required preset field
+   * (ZIP, country) blocks submit like it does in vanilla/Angular.
+   */
+  preset?: CardFormPreset;
+  /** Extra optional fields to activate — parity with `CardFormOptions.fields`. */
+  fields?: OptionalCardField[];
   initialValues?: Partial<CardFormValues>;
+  /** Additive copy overrides — any subset of the shipped text surface,
+   *  merged over the defaults for the hook's own copy and (via CardForm)
+   *  every component in the subtree. */
+  text?: CardFormTextOverrides;
+  /** How long the host `onSubmit` may run before the hook treats it as
+   *  failed and re-enables (default 60s). */
+  submitTimeoutMs?: number;
   onSubmit?: (data: { token: Token }) => Promise<void> | void;
   onError?: (error: Error) => void;
+}
+
+/** The success payload the hook exposes for bindings to render — token id,
+ *  detected brand, and the masked summary of the active optional fields. */
+export interface CardFormSuccessSummary {
+  tokenId: string;
+  brand: string;
+  items: SuccessSummaryItem[];
 }
 
 export function useCardForm(params: UseCardFormParams) {
@@ -51,6 +84,8 @@ export function useCardForm(params: UseCardFormParams) {
   const [isTokenizing, setIsTokenizing] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
+  const [successSummary, setSuccessSummary] =
+    useState<CardFormSuccessSummary | null>(null);
   const [paymentError, setPaymentError] = useState<string | null>(null);
   const [isFlipped, setIsFlipped] = useState(false);
 
@@ -65,6 +100,23 @@ export function useCardForm(params: UseCardFormParams) {
   // Memoize brand detection to avoid recomputing on every render
   const brand = useMemo(() => detectCardBrand(values.number), [values.number]);
 
+  // The resolved text surface: shipped copy + additive overrides. The
+  // hook renders its own copy from here and exposes it so custom forms
+  // built directly on the hook can render the same resolved strings.
+  const text = useMemo(
+    () => resolveCardFormText(params.text),
+    [params.text],
+  );
+
+  // The resolved active-field set — the same function vanilla and the
+  // Angular form group resolve from the same preset/fields options, and the
+  // same one FormFieldsGroup renders. The hook must validate and build
+  // exactly the fields the UI renders.
+  const activeFields = useMemo(
+    () => resolveActiveFields(params.preset ?? 'none', params.fields ?? []),
+    [params.preset, params.fields],
+  );
+
   const setFieldValue = useCallback(
     (name: keyof CardFormValues, value: string) => {
       let formattedValue = value;
@@ -75,7 +127,9 @@ export function useCardForm(params: UseCardFormParams) {
           value,
         );
       } else if (name === 'expiry') {
-        formattedValue = formatExpiry(value);
+        // Normalizes four-digit-year shapes (autofill/paste) before display
+        // formatting — plain formatExpiry would truncate "12/2026" to "12 / 20".
+        formattedValue = reformatExpiryDate(value);
       } else if (name === 'cvc') {
         // Use the ref to get the latest card number, avoiding stale closures
         formattedValue = formatCvc(value, valuesRef.current.number);
@@ -98,7 +152,7 @@ export function useCardForm(params: UseCardFormParams) {
   );
 
   const handleChange = useCallback(
-    (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
+    (e: ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
       const { name, value } = e.target;
       setFieldValue(name as keyof CardFormValues, value);
     },
@@ -136,7 +190,7 @@ export function useCardForm(params: UseCardFormParams) {
   );
 
   const handleBlur = useCallback(
-    (e: React.FocusEvent<HTMLInputElement | HTMLSelectElement>) => {
+    (e: FocusEvent<HTMLInputElement | HTMLSelectElement>) => {
       const { name, value } = e.target;
       // After a successful payment the card-number input holds the masked
       // display value ("•••• •••• •••• 4242"); blurring it must not surface a
@@ -150,7 +204,7 @@ export function useCardForm(params: UseCardFormParams) {
   );
 
   const handleSubmit = useCallback(
-    async (e?: React.FormEvent) => {
+    async (e?: FormEvent) => {
       if (e) {
         e.preventDefault();
       }
@@ -158,97 +212,121 @@ export function useCardForm(params: UseCardFormParams) {
       // Use ref to access latest values, preventing unstable closure over `values` state
       const current = valuesRef.current;
 
-      const validationErrors: Record<string, string | null> = {};
-      let isFormValid = true;
-
       // Skip re-entrant submits while a tokenize request is in flight
       if (isSubmittingRef.current) return;
 
-      // Validate standard fields
-      const fieldsToValidate = ['number', 'expiry', 'cvc', 'name'];
-
-      // Validate active optional fields
-      for (const key of OPTIONAL_FIELD_KEYS) {
-        const val = current[key as keyof CardFormValues];
-        if (val !== undefined) {
-          fieldsToValidate.push(key);
-        }
-      }
-
-      fieldsToValidate.forEach((field) => {
-        const val = current[field as keyof CardFormValues] || '';
-        const error = getFieldError(field, val);
-        validationErrors[field] = error;
-        if (error) {
-          isFormValid = false;
-        }
-      });
-
-      if (!isFormValid) {
-        setErrors((prev) => ({ ...prev, ...validationErrors }));
-        // Per the documented contract, onError fires for client-side
-        // validation failures as well as gateway/network failures. The copy
-        // comes from the shared lang table so all three bindings announce
-        // the same failure the same way.
-        const validationError = new Error(CARD_FORM_TEXT_EN.validationError);
-        setPaymentError(validationError.message);
-        if (params.onError) {
-          params.onError(validationError);
-        }
-        return;
-      }
-
-      setIsTokenizing(true);
-      setPaymentError(null);
-      isSubmittingRef.current = true;
-
-      const cardData: Card = buildCard(
-        current as CardFormValuesLike,
-        OPTIONAL_FIELD_KEYS,
+      // Standard fields, then the resolved active set, then any optional
+      // field the consumer set a value for. The active set is validated even
+      // when untouched (its value stays undefined): a preset field rendered
+      // as required must block submit, exactly like the vanilla and Angular
+      // bindings — otherwise an untouched ZIP/country slips through to
+      // tokenization. Defined-but-inactive optional fields keep
+      // participating: React's long-standing value-driven contract (the
+      // with-directives example renders a postalCode FormField without
+      // activating it).
+      const definedOptionalKeys = OPTIONAL_FIELD_KEYS.filter(
+        (key) => current[key as keyof CardFormValues] !== undefined,
+      );
+      const fieldsToValidate = Array.from(
+        new Set([
+          'number',
+          'expiry',
+          'cvc',
+          'name',
+          ...activeFields,
+          ...definedOptionalKeys,
+        ]),
       );
 
-      try {
-        const token = await params.adapter.tokenize(cardData);
+      // Brand digits are captured BEFORE the scrub masks the number.
+      const fullNumber = current.number.replace(/\D/g, '');
 
-        setIsTokenizing(false);
-        setIsProcessing(true);
-
-        if (params.onSubmit) {
-          const result = params.onSubmit({ token });
-          // Await thenables (incl. cross-realm promises) so the double-loading
-          // lifecycle waits for the host backend
-          if (isThenable(result)) {
-            await result;
-          }
-        }
-
-        // Security: clear cvc and mask number in state on success
-        const lastFour = current.number.replace(/\D/g, '').slice(-4);
-        setValues((prev) => ({
-          ...prev,
-          number: `•••• •••• •••• ${lastFour}`,
-          cvc: '',
-        }));
-
-        setIsProcessing(false);
-        setIsSuccess(true);
-        isSubmittingRef.current = false;
-      } catch (err) {
-        isSubmittingRef.current = false;
-        setIsTokenizing(false);
-        setIsProcessing(false);
-        const errorMessage =
-          err instanceof Error
-            ? err.message
-            : CARD_FORM_TEXT_EN.paymentFailed;
-        setPaymentError(errorMessage);
-
-        if (params.onError) {
-          params.onError(err instanceof Error ? err : new Error(errorMessage));
-        }
-      }
+      isSubmittingRef.current = true;
+      await runSubmit(
+        {
+          adapter: params.adapter,
+          onSubmit: params.onSubmit,
+          onError: params.onError,
+          // The pipeline's own copy (validation summary, payment-failed
+          // fallback) honors the same overrides the hook renders with.
+          text: params.text,
+          // The host await is bounded — a hung onSubmit surfaces as a
+          // failed phase instead of stranding the form.
+          submitTimeoutMs: params.submitTimeoutMs,
+          onPhase: (phase) => {
+            if (phase.name === 'tokenizing') {
+              setIsTokenizing(true);
+              setPaymentError(null);
+            } else if (phase.name === 'processing') {
+              setIsTokenizing(false);
+              setIsProcessing(true);
+            } else if (phase.name === 'invalid') {
+              setIsTokenizing(false);
+              setIsProcessing(false);
+              setPaymentError(phase.error.message);
+            } else if (phase.name === 'failed') {
+              setIsTokenizing(false);
+              setIsProcessing(false);
+              setPaymentError(
+                phase.error.message || text.paymentFailed,
+              );
+            } else {
+              // success — SubmitPhase is exhaustive, so everything that is
+              // not tokenizing/processing/invalid/failed lands here.
+              setIsProcessing(false);
+              setIsSuccess(true);
+              setSuccessSummary({
+                tokenId: phase.token.id,
+                brand: detectCardBrand(fullNumber).toUpperCase(),
+                items: buildSuccessSummary(
+                  activeFields,
+                  (field) => current[field as keyof CardFormValues] || '',
+                  params.preset ?? 'none',
+                ),
+              });
+            }
+          },
+        },
+        {
+          values: current as CardFormValuesLike,
+          buildFields: OPTIONAL_FIELD_KEYS,
+          validate: () => {
+            const validationErrors: Record<string, string | null> = {};
+            let isFormValid = true;
+            fieldsToValidate.forEach((field) => {
+              const val = current[field as keyof CardFormValues] || '';
+              const error = getFieldError(field, val);
+              validationErrors[field] = error;
+              if (error) {
+                isFormValid = false;
+              }
+            });
+            setErrors((prev) => ({ ...prev, ...validationErrors }));
+            return isFormValid;
+          },
+          scrub: () => {
+            // Security: clear the CVC and mask the number in state — the
+            // dereference the pipeline guarantees runs exactly once, after
+            // the host callback settles.
+            setValues((prev) => ({
+              ...prev,
+              number: maskedNumberDisplay(current.number),
+              cvc: '',
+            }));
+          },
+        },
+      );
+      isSubmittingRef.current = false;
     },
-    [getFieldError, params.adapter, params.onSubmit, params.onError],
+    [
+      getFieldError,
+      activeFields,
+      params.adapter,
+      params.onSubmit,
+      params.onError,
+      params.preset,
+      text,
+    ],
   );
 
   return {
@@ -258,7 +336,9 @@ export function useCardForm(params: UseCardFormParams) {
     isTokenizing,
     isProcessing,
     isSuccess,
+    successSummary,
     paymentError,
+    text,
     isFlipped,
     handleChange,
     setFieldValue,

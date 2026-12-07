@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { escapeHtml, sanitizeOptionalFields } from '../../src/vanilla/internal/security';
+import { escapeHtml } from '../../src/core/security';
+import { sanitizeOptionalFields } from '../../src/core/domain/optional-fields';
 import { getCardLogoSvg } from '../../src/core/domain/card-brand-logos';
 import { detectCardBrand } from '../../src/core/domain/brand';
 import { luhnCheck, validateExpiry, validateCvc, validateName, validateEmail, validatePhone, validatePostalCode, validateCountry } from '../../src/core/domain/validation';

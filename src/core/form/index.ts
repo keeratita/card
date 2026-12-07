@@ -12,7 +12,7 @@ export { parseExpiry } from './expiry';
 export type { ParsedExpiry } from './expiry';
 export { buildCard } from './card';
 export type { CardFormValuesLike } from './card';
-export { getCardNumberMaxLength, restoreCaret } from './input';
+export { getCardNumberMaxLength, computeCaretIndex } from './input';
 export { maskSensitiveValue } from './mask';
 export {
   comboboxReduce,

@@ -79,11 +79,13 @@ const FIELD_ENTRIES: Record<CardFieldName, FieldEntry> = {
   },
   expiry: {
     validator: (value) => {
-      const clean = cleanDigits(value);
-      // Only MMYY is accepted: every framework input formats expiry via
-      // `formatExpiry`, which truncates to 4 digits.
-      if (clean.length !== 4) return false;
-      const { month, year } = parseExpiry(clean);
+      // One parsing rule for every binding: parseExpiry owns the accepted
+      // shapes (MMYY, MM/YYYY, MM-YYYY, separators, raw digits) and returns
+      // both parts or neither; validateExpiry rejects the empty case itself.
+      // The old 4-digit gate here contradicted parseExpiry — and the
+      // Angular validator accepted MMYYYY while this table rejected it: the
+      // same value got different verdicts per binding.
+      const { month, year } = parseExpiry(value);
       return validateExpiry(month, year);
     },
     errorCode: 'invalidExpiry',

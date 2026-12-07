@@ -1,7 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { CreditCardPreview, CardForm } from '../../src/react/components';
+import { FieldErrorText } from '../../src/react/components/field-error';
 import { useCardForm, CardFormValues, UseCardFormParams } from '../../src/react/useCardForm';
+import { CARD_FORM_TEXT_EN } from '../../src/lang/en';
 import type { PaymentGateway, Token } from '../../src/core/domain/card';
 
 // Mock useCardForm hook
@@ -258,6 +260,9 @@ describe('React Components', () => {
       isTokenizing: false,
       isProcessing: false,
       isSuccess: false,
+      // The hook resolves the text surface; the mock stands in for the
+      // shipped copy so CardForm's rendering paths stay exercised.
+      text: CARD_FORM_TEXT_EN,
       paymentError: null,
       isFlipped: false,
       handleChange: vi.fn((e: any) => { void e; }),
@@ -558,6 +563,37 @@ describe('React Components', () => {
       expect(screen.getByText('Payment Success!')).toBeDefined();
     });
 
+    it('should render the success summary panel with token, brand, and masked fields', () => {
+      (useCardForm as vi.Mock).mockReturnValue({
+        ...mockUseCardFormReturn,
+        isSuccess: true,
+        brand: 'visa',
+        successSummary: {
+          tokenId: 'tok_panel',
+          brand: 'VISA',
+          items: [{ label: 'Email', value: 'j***@***.com', masked: true }],
+        },
+      });
+
+      render(
+        <CardForm
+          adapter={{ name: 'Stripe', tokenize: async () => ({ id: 'tok_1', gateway: 'stripe', raw: {} } as Token) }}
+          onSubmit={() => {}}
+        />
+      );
+
+      const panel = document.querySelector('.token-status');
+      expect(panel).toBeDefined();
+      expect(panel!.textContent).toContain('Tokenized Successfully');
+      expect(panel!.textContent).toContain('Stripe');
+      expect(panel!.textContent).toContain('VISA');
+      expect(panel!.textContent).toContain('tok_panel');
+      expect(panel!.textContent).toContain('Email');
+      expect(panel!.textContent).toContain('j***@***.com');
+      // The panel takes focus so the completion is announced.
+      expect(document.activeElement).toBe(panel);
+    });
+
     it('should show tokenizing state', () => {
       (useCardForm as vi.Mock).mockReturnValue({
         ...mockUseCardFormReturn,
@@ -615,16 +651,40 @@ describe('React Components', () => {
         brand: 'visa',
       });
 
-      render(
+      const { container } = render(
         <CardForm
           adapter={{ name: 'Stripe', tokenize: async () => ({ id: 'tok_1', gateway: 'stripe', raw: {} } as Token) }}
-          preset="full"
+          preset="billing"
           onSubmit={() => {}}
         />
       );
 
-      const countryAutocomplete = document.querySelector('.country-autocomplete-wrapper');
-      expect(countryAutocomplete).toBeDefined();
+      // Was `preset="full"` (not a preset — resolves to zero fields) with
+      // toBeDefined on a querySelector result, which passes for null: a
+      // vacuous pair. A real preset must render the widget, scoped to this
+      // render's container.
+      expect(
+        container.querySelector('.country-autocomplete-wrapper'),
+      ).not.toBeNull();
+    });
+
+    it('moves focus to the first invalid field when the submit gate fails', () => {
+      (useCardForm as vi.Mock).mockReturnValue({
+        ...mockUseCardFormReturn,
+        paymentError: 'Please correct the invalid fields above.',
+        errors: { number: 'Invalid card number' },
+      });
+
+      render(
+        <CardForm
+          adapter={{ name: 'Stripe', tokenize: async () => ({ id: 'tok_1', gateway: 'stripe', raw: {} } as Token) }}
+          onSubmit={() => {}}
+        />
+      );
+
+      expect(document.activeElement).toBe(
+        document.querySelector('[name="number"]'),
+      );
     });
 
     it('should render with custom initialValues', () => {
@@ -757,6 +817,7 @@ describe('React Components', () => {
       isTokenizing: false,
       isProcessing: false,
       isSuccess: false,
+      text: CARD_FORM_TEXT_EN,
       paymentError: null,
       isFlipped: false,
       handleChange: vi.fn((e: any) => { void e; }),
@@ -821,5 +882,21 @@ describe('React Components', () => {
       const errorEl = document.getElementById(describedBy!);
       expect(errorEl?.textContent).toContain('Invalid card number');
     });
+  });
+});
+
+describe('React FieldErrorText', () => {
+  it('renders the message without an alert role', () => {
+    // Library rows pair these spans with an assertive summary region; a
+    // per-field role="alert" would fire every message at once and get
+    // dropped by screen readers. The association lives on the input
+    // (aria-invalid + aria-describedby); the summary announces.
+    render(
+      <FieldErrorText id="card-number-error" message="Invalid card number" />,
+    );
+    const span = document.getElementById('card-number-error');
+    expect(span).not.toBeNull();
+    expect(span!.getAttribute('role')).toBeNull();
+    expect(span!.textContent).toBe('Invalid card number');
   });
 });

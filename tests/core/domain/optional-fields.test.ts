@@ -141,6 +141,13 @@ describe('Optional Fields Module', () => {
       expect(result).toEqual(['phone']);
     });
 
+    it('should fall back to no preset fields for an unknown preset value', () => {
+      // JS callers can pass anything; the PRESET_FIELDS[preset] || [] guard
+      // keeps the spread safe and resolves to the extra fields only.
+      const result = resolveActiveFields('full' as CardFormPreset, ['phone']);
+      expect(result).toEqual(['phone']);
+    });
+
     it('should handle undefined preset (defaults to none)', () => {
       const result = resolveActiveFields(undefined as CardFormPreset | undefined, ['phone']);
       expect(result).toEqual(['phone']);

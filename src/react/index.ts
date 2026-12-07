@@ -1,5 +1,9 @@
 export { useCardForm } from './useCardForm';
-export type { CardFormValues, UseCardFormParams } from './useCardForm';
+export type {
+  CardFormValues,
+  UseCardFormParams,
+  CardFormSuccessSummary,
+} from './useCardForm';
 
 // Main components (backward compatible)
 export { CardForm, CreditCardPreview } from './components';
@@ -26,3 +30,9 @@ export type { CountryAutocompleteProps } from './country-autocomplete';
 
 export { FormField } from './form-field';
 export type { FormFieldProps } from './form-field';
+
+// Text surface: the resolved copy rides down through this context. Custom
+// compositions that mix library components can provide their own resolved
+// text (resolveCardFormText from the root entry) at any level; components
+// outside any provider read the shipped defaults.
+export { CardFormTextContext, useCardFormText } from './text-context';

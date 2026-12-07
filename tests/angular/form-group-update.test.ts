@@ -81,6 +81,26 @@ describe('Angular FormGroup helpers — real controls', () => {
       expect(group.controls.cvc.invalid).toBe(true); // 4 now too many
     });
 
+    it('propagates the CVC flip to the group status', () => {
+      const group = createCardFormGroup({ preset: 'none' });
+      group.controls.number.setValue(VALID_VISA);
+      group.controls.expiry.setValue('1230');
+      group.controls.cvc.setValue('123');
+      group.controls.name.setValue('Jane Doe');
+      expect(group.valid).toBe(true);
+
+      group.controls.number.setValue(VALID_AMEX); // '123' is now the wrong length
+
+      expect(group.controls.cvc.invalid).toBe(true);
+      // Pins the contract: the group status follows the CVC flip. The
+      // subscription propagates explicitly (emitEvent:false, not onlySelf)
+      // so the group never depends on setValue's emit/propagate ordering —
+      // robust across the Angular >=21 peer range. (On 22.2 the group stays
+      // correct even with onlySelf, because number's own propagation
+      // re-aggregates after the flip — this test guards the older range.)
+      expect(group.valid).toBe(false);
+    });
+
     it('disposeCardFormGroup stops the subscription', () => {
       const group = createCardFormGroup({ preset: 'none' });
       group.controls.number.setValue(VALID_VISA);

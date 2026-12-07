@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { CardForm } from '../../src/vanilla/form';
 import type { CardFormOptions, PaymentGateway, Token } from '../../src/core/domain/card';
+import { ApiValidationError } from '../../src/core/adapters/base';
 
 describe('Vanilla CardForm', () => {
   let mockAdapter: PaymentGateway;
@@ -51,6 +52,48 @@ describe('Vanilla CardForm', () => {
       };
       const form = new CardForm('#card-form-container', options);
       expect(form).toBeDefined();
+    });
+
+    it('renders the additive text overrides across the form', () => {
+      new CardForm('#card-form-container', {
+        adapter: mockAdapter,
+        text: {
+          submitDefault: 'Jetzt zahlen',
+          cardNumber: 'Kartennummer',
+          paymentMethod: 'Zahlungsart',
+        },
+      });
+
+      expect(
+        document.querySelector('.submit-btn .btn-text')?.textContent?.trim(),
+      ).toBe('Jetzt zahlen');
+      expect(
+        document.querySelector('label[for="card-number"]')?.textContent,
+      ).toBe('Kartennummer');
+      expect(
+        document.querySelector('.form-section-header')?.textContent,
+      ).toBe('Zahlungsart');
+      // Entries without an override keep the shipped copy.
+      expect(
+        document.querySelector('label[for="card-expiry"]')?.textContent,
+      ).toBe('Expires');
+    });
+
+    it('the invalid-summary copy honors the text override', async () => {
+      new CardForm('#card-form-container', {
+        adapter: mockAdapter,
+        text: { validationError: 'Bitte Eingaben prüfen.' },
+      });
+
+      // An empty form fails the gate; the summary renders the override.
+      document
+        .querySelector('form')!
+        .dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+      await new Promise((r) => setTimeout(r, 0));
+
+      expect(
+        document.querySelector('.validation-error-msg')?.textContent,
+      ).toBe('Bitte Eingaben prüfen.');
     });
 
     it('should initialize with custom cardLabel', () => {
@@ -320,10 +363,19 @@ describe('Vanilla CardForm', () => {
       expect(input.getAttribute('aria-required')).toBe('false');
     });
 
-    it('should have maxlength 4 on CVC input', () => {
+    it('binds the CVC maxlength brand-aware (3 by default, 4 for Amex)', () => {
       new CardForm('#card-form-container', { adapter: mockAdapter });
-      
+
       const cvcInput = document.querySelector('.card-cvc-input') as HTMLInputElement;
+      // Unknown brand (empty number): the 3-digit default — React parity via
+      // getExpectedCvcLength('unknown'). The old static maxlength="4"
+      // advertised a 4th digit Visa validation rejects on blur.
+      expect(cvcInput.maxLength).toBe(3);
+
+      // Amex resolves the bound to 4 when the number is typed.
+      const numInput = document.querySelector('.card-number-input') as HTMLInputElement;
+      numInput.value = '378282246310005';
+      numInput.dispatchEvent(new Event('input', { bubbles: true }));
       expect(cvcInput.maxLength).toBe(4);
     });
   });
@@ -548,6 +600,27 @@ describe('Vanilla CardForm', () => {
       const errorEl = document.getElementById('card-email-error');
       expect(errorEl?.textContent).toBe('');
     });
+
+    it('emits the validation icon before the error span in every row', () => {
+      new CardForm('#card-form-container', {
+        adapter: mockAdapter,
+        fields: ['email', 'country'],
+      });
+
+      const rows = document.querySelectorAll('.ios-input-row');
+      expect(rows.length).toBeGreaterThan(0);
+      rows.forEach((row) => {
+        const icon = row.querySelector('.field-error-icon');
+        const span = row.querySelector('.field-error');
+        expect(icon).not.toBeNull();
+        expect(span).not.toBeNull();
+        // The icon must come before the span in DOM order: the CSS hover
+        // trigger is a general-sibling selector.
+        expect(
+          icon!.compareDocumentPosition(span!) & Node.DOCUMENT_POSITION_FOLLOWING,
+        ).toBeTruthy();
+      });
+    });
   });
 });
 describe('Vanilla CardForm — input handlers (coverage)', () => {
@@ -599,6 +672,26 @@ describe('Vanilla CardForm — input handlers (coverage)', () => {
     );
   });
 
+  it('skips the logo rewrite while the detected brand is unchanged', () => {
+    new CardForm('#card-form-container', { adapter });
+    setInput('.card-number-input', '4242');
+
+    const logo = document.querySelector('.card-brand-logo')!;
+    expect(logo.innerHTML).toContain('svg');
+
+    // Simulate external tampering with the logo content, then type another
+    // digit: the brand is still visa, so the handler must not rewrite —
+    // the tampered content survives (the perf guard is observable).
+    logo.innerHTML = 'tampered';
+    setInput('.card-number-input', '4242 4');
+    expect(logo.innerHTML).toBe('tampered');
+
+    // A brand change rewrites: amex digits swap the logo back.
+    setInput('.card-number-input', '34');
+    expect(logo.innerHTML).toContain('svg');
+    expect(logo.innerHTML).not.toBe('tampered');
+  });
+
   it('formats expiry and mirrors the dotted CVC preview', () => {
     new CardForm('#card-form-container', { adapter });
     expect(setInput('.card-expiry-input', '1228').value).toBe('12 / 28');
@@ -614,6 +707,130 @@ describe('Vanilla CardForm — input handlers (coverage)', () => {
       | (HTMLElement & { innerText?: string })
       | null;
     expect(cvcPreview?.innerText).toBe('•••');
+  });
+
+  it('normalizes a pasted four-digit-year expiry on input', () => {
+    new CardForm('#card-form-container', { adapter });
+    // The autofill/paste shape must survive as "12 / 25" — the old path
+    // truncated "122025" to "12 / 20", corrupting the year.
+    expect(setInput('.card-expiry-input', '12/2025').value).toBe('12 / 25');
+  });
+
+  it('focuses the first invalid field when submit fails validation', async () => {
+    new CardForm('#card-form-container', { adapter });
+    document.querySelector('form')!.dispatchEvent(
+      new Event('submit', { bubbles: true, cancelable: true }),
+    );
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    // The summary alone leaves keyboard/AT users tabbing back through the
+    // form to locate the failing field.
+    expect(document.activeElement).toBe(
+      document.querySelector('.card-number-input'),
+    );
+  });
+
+  it('marks the form aria-busy during tokenization and clears it after', async () => {
+    let resolveTokenize!: (token: Token) => void;
+    const slowAdapter: PaymentGateway = {
+      name: 'Stripe',
+      tokenize: () => new Promise((resolve) => { resolveTokenize = resolve; }),
+    };
+    new CardForm('#card-form-container', { adapter: slowAdapter });
+    setInput('.card-number-input', '4242 4242 4242 4242');
+    setInput('.card-expiry-input', '12 / 30');
+    setInput('.card-cvc-input', '123');
+    setInput('.card-name-input', 'Jane Doe');
+    const formEl = document.querySelector('form')!;
+    formEl.dispatchEvent(
+      new Event('submit', { bubbles: true, cancelable: true }),
+    );
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(formEl.getAttribute('aria-busy')).toBe('true');
+
+    resolveTokenize({ id: 'tok_1', gateway: 'stripe', raw: {} });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(formEl.getAttribute('aria-busy')).toBe('false');
+  });
+
+  it('announces and focuses the success panel after tokenization', async () => {
+    new CardForm('#card-form-container', { adapter });
+    setInput('.card-number-input', '4242 4242 4242 4242');
+    setInput('.card-expiry-input', '12 / 30');
+    setInput('.card-cvc-input', '123');
+    setInput('.card-name-input', 'Jane Doe');
+    document.querySelector('form')!.dispatchEvent(
+      new Event('submit', { bubbles: true, cancelable: true }),
+    );
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    // The submit button is disabled on success, so without focus + a live
+    // region the completion is unannounced (focus would fall to <body>).
+    const panel = document.querySelector('.token-status') as HTMLElement;
+    expect(panel.getAttribute('role')).toBe('status');
+    expect(document.activeElement).toBe(panel);
+  });
+
+  it('gates script-driven motion under prefers-reduced-motion', async () => {
+    // CSS cannot gate script-driven animation: the WAAPI failure shake and
+    // the smooth scrolls must check the media query themselves.
+    const originalAnimate = Element.prototype.animate;
+    const originalScroll = Element.prototype.scrollIntoView;
+    const animateSpy = vi.fn(() => ({}));
+    const scrollSpy = vi.fn();
+    Element.prototype.animate =
+      animateSpy as unknown as typeof Element.prototype.animate;
+    Element.prototype.scrollIntoView = scrollSpy;
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn((query: string) => ({
+        matches: query.includes('reduce'),
+        media: query,
+        addEventListener: () => {},
+        removeEventListener: () => {},
+      })),
+    );
+
+    try {
+      const fill = () => {
+        setInput('.card-number-input', '4242 4242 4242 4242');
+        setInput('.card-expiry-input', '12 / 30');
+        setInput('.card-cvc-input', '123');
+        setInput('.card-name-input', 'Jane Doe');
+        document
+          .querySelector('form')!
+          .dispatchEvent(
+            new Event('submit', { bubbles: true, cancelable: true }),
+          );
+      };
+
+      // Failure path: the shake must not run.
+      document.body.innerHTML = '<div id="card-form-container"></div>';
+      new CardForm('#card-form-container', {
+        adapter: {
+          name: 'Stripe',
+          tokenize: async () => {
+            throw new Error('gateway down');
+          },
+        },
+      });
+      fill();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      expect(animateSpy).not.toHaveBeenCalled();
+
+      // Success path: the smooth scroll degrades to instant.
+      document.body.innerHTML = '<div id="card-form-container"></div>';
+      new CardForm('#card-form-container', { adapter });
+      fill();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      expect(scrollSpy).toHaveBeenCalledWith({
+        behavior: 'auto',
+        block: 'nearest',
+      });
+    } finally {
+      Element.prototype.animate = originalAnimate;
+      Element.prototype.scrollIntoView = originalScroll;
+      vi.unstubAllGlobals();
+    }
   });
 
   it('uppercases the holder preview', () => {
@@ -706,15 +923,20 @@ describe('Vanilla CardForm — input handlers (coverage)', () => {
     expect(visible.getAttribute('aria-invalid')).toBe('false');
   });
 
-  it('fires onError for client-side validation failures on submit', async () => {
+  it('fires onError with a typed validation error for client-side validation failures on submit', async () => {
     const onError = vi.fn();
     new CardForm('#card-form-container', { adapter, onError });
     const formEl = document.querySelector('form')!;
     formEl.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
     await new Promise((resolve) => setTimeout(resolve, 0));
-    expect(onError).toHaveBeenCalledWith(
-      new Error('Please correct the invalid fields above.'),
-    );
+    // The documented onError contract covers client-side validation failures
+    // as well as gateway failures — delivered as a typed error (code
+    // validation_error) so consumers can branch programmatically.
+    expect(onError).toHaveBeenCalledTimes(1);
+    const error = onError.mock.calls[0][0] as ApiValidationError;
+    expect(error).toBeInstanceOf(ApiValidationError);
+    expect(error.message).toBe('Please correct the invalid fields above.');
+    expect(error.code).toBe('validation_error');
   });
 
   it('renders the masked success summary for optional fields after tokenizing', async () => {
@@ -908,7 +1130,30 @@ describe('Vanilla CardForm — branch chasers (coverage)', () => {
     const msg = document.querySelector('.validation-error-msg') as
       | (HTMLElement & { innerText?: string })
       | null;
-    // Non-Error rejection → empty errMessage → the paymentFailed copy.
+    // The pipeline wraps non-Error rejections with the paymentFailed copy
+    // (the raw rejection value stays reachable on err.cause).
+    expect(msg?.innerText).toBe('Payment processing failed. Please try again.');
+  });
+
+  it('falls back to the paymentFailed copy for an empty-message Error', async () => {
+    const onError = vi.fn();
+    makeForm({
+      onError,
+      adapter: {
+        name: 'Stripe',
+        tokenize: () => Promise.reject(new Error('')),
+      },
+    });
+    fillValidCard();
+    document
+      .querySelector('form')!
+      .dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    await new Promise((r) => setTimeout(r, 0));
+
+    expect(onError).toHaveBeenCalled();
+    const msg = document.querySelector('.validation-error-msg') as
+      | (HTMLElement & { innerText?: string })
+      | null;
     expect(msg?.innerText).toBe('Payment processing failed. Please try again.');
   });
 });
@@ -1031,15 +1276,17 @@ describe('Vanilla CardForm — tampered DOM & defensive paths (coverage)', () =>
     ).toBe(true);
   });
 
-  it('invalid submit without the form-level error node still reports via onError', async () => {
+  it('invalid submit without the form-level error node still reports a typed error via onError', async () => {
     const onError = vi.fn();
     makeForm({ onError });
     document.querySelector('.validation-error-msg')?.remove();
     submit();
     await settle();
-    expect(onError).toHaveBeenCalledWith(
-      new Error('Please correct the invalid fields above.'),
-    );
+    expect(onError).toHaveBeenCalledTimes(1);
+    const error = onError.mock.calls[0][0] as ApiValidationError;
+    expect(error).toBeInstanceOf(ApiValidationError);
+    expect(error.message).toBe('Please correct the invalid fields above.');
+    expect(error.code).toBe('validation_error');
   });
 
   it('valid submit runs without the form-level error node', async () => {

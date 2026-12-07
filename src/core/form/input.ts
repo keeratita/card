@@ -1,23 +1,39 @@
 import { detectCardBrand } from '../domain/brand';
+import {
+  AMEX_CARD_NUMBER_LENGTH,
+  MAX_CARD_NUMBER_LENGTH,
+} from '../constants';
 
 /**
  * Returns the maximum character length for a card-number input, accounting
  * for the spaces added by formatting:
- * - Amex: 15 digits + 2 spaces = 17
- * - Others: 19 digits + 4 spaces = 23
+ * - Amex: 15 digits + 2 spaces (4-6-5 layout) = 17
+ * - Others: up to MAX_CARD_NUMBER_LENGTH digits + 4 spaces (groups of
+ *   four) = 23
  *
- * This is a safe upper bound per brand; `formatCardNumber` enforces the
- * actual digit limit (19) so inputs can never hold more digits than the
- * validators accept.
+ * The bound is derived from the length constants and the formatter's
+ * grouping arithmetic, so it can never drift from what the formatter
+ * produces. This is a safe upper bound per brand; `formatCardNumber`
+ * enforces the actual digit limit so inputs can never hold more digits
+ * than the validators accept.
  */
 export function getCardNumberMaxLength(cardNumber: string): number {
   const brand = detectCardBrand(cardNumber);
-  return brand === 'amex' ? 17 : 23;
+  const maxDigits =
+    brand === 'amex' ? AMEX_CARD_NUMBER_LENGTH : MAX_CARD_NUMBER_LENGTH;
+  // Amex groups 4-6-5 (two separators); every other brand groups in fours
+  // (floor((digits - 1) / 4) separators).
+  const separators =
+    brand === 'amex' ? 2 : Math.floor((maxDigits - 1) / 4);
+  return maxDigits + separators;
 }
 
 /**
- * Restores the caret position after reformatting a card number, so editing
- * in the middle of the number doesn't jump the cursor to the end.
+ * Pure caret-index math: where the caret belongs in `formatted` after the
+ * input was reformatted, given the pre-format raw value and the caret's
+ * position in it. The DOM application lives in the bindings-support
+ * module (`restoreCaret` in src/shared/input-mutation.ts) — core keeps
+ * the computation framework- and DOM-free.
  *
  * `rawValue` must be the input value as it was when the input event fired
  * (before formatting). Positioning in raw coordinates matters because once
@@ -26,13 +42,12 @@ export function getCardNumberMaxLength(cardNumber: string): number {
  * typed value and the caret would land in front of the space instead of
  * at the end.
  */
-export function restoreCaret(
-  input: HTMLInputElement,
+export function computeCaretIndex(
   rawValue: string,
   formatted: string,
   selectionStart: number | null,
-): void {
-  if (selectionStart === null) return;
+): number | null {
+  if (selectionStart === null) return null;
 
   const preCursorDigits = rawValue
     .substring(0, selectionStart)
@@ -47,5 +62,5 @@ export function restoreCaret(
     index++;
   }
 
-  input.setSelectionRange(index, index);
+  return index;
 }

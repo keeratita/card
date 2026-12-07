@@ -32,7 +32,7 @@ src/
   data/               # countries.ts (+ COUNTRIES data, flag emojis)
   lang/               # Localization strings (en.ts)
 tests/                # Mirrors src/ layout (tests/core, tests/vanilla, tests/react, tests/angular)
-docs/                 # Framework guides (react-usage.md, angular-usage.md) + design/review notes
+docs/                 # (removed from the repo — guides live outside; the path is gitignored)
 examples/             # Runnable demos: vanilla/, react/, angular/ — npm workspaces,
                       # installed from the repo root (no per-example npm install, no per-example lockfile)
 scripts/              # generate-dist-package-json.js + ship-angular-partial.js (build helpers)

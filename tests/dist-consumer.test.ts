@@ -301,27 +301,315 @@ describeBuilt('published artifacts', () => {
     }
   });
 
-  it('shipped stylesheet contains the classes the bindings render', async () => {
+  // ── Stylesheet ↔ binding contract ─────────────────────────────────────
+  // This replaced a hand-picked list of 11 classes while the bindings emit
+  // ~120: a theme rewrite that dropped a selector shipped an unstyled
+  // library with every suite green. The contract is derived now — static
+  // scan of every emitter + the mounted forms for dynamic tokens — checked
+  // against the shipped CSS plus the Angular component's inline styles.
+  const HOOK_CLASSES = new Set([
+    // JS/test lookup hooks and composition partners — no visual rules by
+    // design (their styled partner class sits on the same element, e.g.
+    // `submit-btn` beside `pay-btn`, `token-status` beside `status-panel`).
+    'autocomplete-status',
+    'btn-spinner',
+    'btn-text',
+    'card-brand-logo',
+    'card-cvc-input',
+    'card-cvc-preview',
+    'card-expiry-input',
+    'card-expiry-preview',
+    'card-gateway-label',
+    'card-holder-preview',
+    'card-name-input',
+    'card-number-input',
+    'card-num-preview',
+    'country-autocomplete-dropdown-container',
+    'country-autocomplete-status',
+    'country-value-input',
+    'credit-card-element',
+    'payment-form-el',
+    'submit-btn',
+    'token-detail',
+    'token-status',
+    'validation-error-msg',
+    // Angular live-region hook; the visually-hidden class on the same
+    // element carries the styling.
+    'country-select-status',
+  ]);
+  // Dynamic per-field hooks: `row-${fieldKey}` in the vanilla template and
+  // `row-${field}` in FormFieldsGroup — the prefix is the contract.
+  const isRowHook = (t: string): boolean => /^row-[a-zA-Z]/.test(t);
+  // Dynamic per-field input hooks: `card-<field>-input` rendered by
+  // createDynamicRow for JS lookup (getInput).
+  const isFieldInputHook = (t: string): boolean =>
+    /^card-[a-zA-Z][\w]*-input$/.test(t);
+  const isAllowed = (t: string): boolean =>
+    HOOK_CLASSES.has(t) || isRowHook(t) || isFieldInputHook(t);
+
+  function classSelectorsFrom(text: string): Set<string> {
+    const styled = new Set<string>();
+    for (const m of text.matchAll(/\.([a-zA-Z_][\w-]*)/g)) styled.add(m[1]);
+    return styled;
+  }
+
+  /** The Angular component's inline `styles: [` … `]` block only. */
+  function angularInlineStyles(source: string): string {
+    const start = source.indexOf('styles: [`');
+    const end = source.indexOf('`],', start);
+    return source.slice(start, end);
+  }
+
+  function addTokens(text: string, into: Set<string>, src: string, where: Map<string, string[]>): void {
+    for (const tok of text.split(/\s+/)) {
+      if (!tok || tok.includes('$') || tok.includes('{')) continue;
+      // Template-literal fragments (`row-${field}` splits to a trailing
+      // "row-") are not emittable tokens.
+      if (tok.endsWith('-')) continue;
+      into.add(tok);
+      const list = where.get(tok) ?? [];
+      list.push(src);
+      where.set(tok, list);
+    }
+  }
+
+  /** Statically emitted classes: templates, classList ops, JSX className. */
+  async function scanEmittedClasses(): Promise<{
+    tokens: Set<string>;
+    sources: Map<string, string[]>;
+  }> {
+    const { readFile } = await import('node:fs/promises');
+    const tokens = new Set<string>();
+    const sources = new Map<string, string[]>();
+    const add = (tok: string, src: string) => addTokens(tok, tokens, src, sources);
+    const addAll = (text: string, src: string) =>
+      text.split(/\s+/).forEach((t) => add(t, src));
+
+    for (const rel of [
+      'src/vanilla/form.ts',
+      'src/vanilla/modal.ts',
+      'src/vanilla/components/autocomplete-dropdown.ts',
+      'src/vanilla/components/country-autocomplete.ts',
+    ]) {
+      const s = await readFile(rel, 'utf8');
+      for (const m of s.matchAll(/class="([^"]*)"/g)) addAll(m[1], rel);
+      for (const m of s.matchAll(/classList\.(?:add|remove|toggle|contains)\(([^)]*)\)/g))
+        for (const q of m[1].matchAll(/['"]([^'"]+)['"]/g)) addAll(q[1], rel);
+      for (const m of s.matchAll(/className\s*=\s*['`]([^'`]*)['`]/g)) addAll(m[1], rel);
+    }
+
+    const walk = (dir: string): string[] => {
+      const out: string[] = [];
+      for (const e of readdirSync(dir, { withFileTypes: true })) {
+        const p = `${dir}/${e.name}`;
+        if (e.isDirectory()) out.push(...walk(p));
+        else if (e.name.endsWith('.tsx')) out.push(p);
+      }
+      return out;
+    };
+    for (const abs of walk('src/react')) {
+      const rel = abs;
+      const s = await readFile(abs, 'utf8');
+      for (const m of s.matchAll(/className=(['"])([^'"]*)\1/g)) addAll(m[2], rel);
+      for (const m of s.matchAll(/className=\{`([\s\S]*?)`\}/g)) {
+        const body = m[1];
+        for (const part of body.split(/\$\{[^}]*\}/)) addAll(part, rel);
+        for (const inner of body.matchAll(/\$\{([^}]*)\}/g))
+          for (const q of inner[1].matchAll(/['"]([^'"]+)['"]/g)) addAll(q[1], rel);
+      }
+    }
+
+    const ang = await readFile('src/angular/components.ts', 'utf8');
+    for (const m of ang.matchAll(/class="([^"]*)"/g)) addAll(m[1], 'src/angular/components.ts');
+    for (const m of ang.matchAll(/\[class\.([\w-]+)\]/g)) add(m[1], 'src/angular/components.ts');
+
+    return { tokens, sources };
+  }
+
+  it('every statically emitted class is styled or a documented hook', async () => {
     const { readFile } = await import('node:fs/promises');
     const css = await readFile(`${DIST}/vanilla/styles.css`, 'utf8');
-    // Every class the React binding depends on must exist in the shipped CSS,
-    // otherwise the component renders unstyled for consumers.
-    for (const cls of [
-      '.country-autocomplete-item',
-      '.country-autocomplete-list',
-      '.country-autocomplete-empty',
-      '.visually-hidden',
-      '.autocomplete-result',
-      // FormField's own block: nothing else in the package styles it, so a
-      // consumer that imports the stylesheet gets an unstyled field without it.
-      '.form-field',
-      '.form-field__label',
-      '.form-field__input',
-      '.form-field__error',
-      '.form-field__required',
-    ]) {
-      expect(css, cls).toContain(cls);
+    const angSrc = await readFile('src/angular/components.ts', 'utf8');
+    const styled = classSelectorsFrom(css);
+    for (const m of angularInlineStyles(angSrc).matchAll(/\.([a-zA-Z_][\w-]*)/g))
+      styled.add(m[1]);
+
+    const { tokens } = await scanEmittedClasses();
+    const unstyled = [...tokens]
+      .filter((t) => !styled.has(t) && !isAllowed(t))
+      .sort();
+    expect(
+      unstyled,
+      'emitted by a binding but styled nowhere — add the rule or document the hook',
+    ).toEqual([]);
+  });
+
+  it('mounted forms emit only styled or hook classes (dynamic tokens)', async () => {
+    const { readFile } = await import('node:fs/promises');
+    const css = await readFile(`${DIST}/vanilla/styles.css`, 'utf8');
+    const angSrc = await readFile('src/angular/components.ts', 'utf8');
+    const styled = classSelectorsFrom(css);
+    for (const m of angularInlineStyles(angSrc).matchAll(/\.([a-zA-Z_][\w-]*)/g))
+      styled.add(m[1]);
+
+    const collected = new Set<string>();
+    const collect = (root: ParentNode) => {
+      root.querySelectorAll('*').forEach((el) => {
+        if (typeof el.className !== 'string') return; // SVGAnimatedString
+        el.className.split(/\s+/).forEach((t) => t && collected.add(t));
+      });
+    };
+
+    // Vanilla: every optional field active → dynamic row-<field> hooks.
+    const vanilla = await importArtifact('@keeratita/card/vanilla');
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    const form = new vanilla.CardForm(container, {
+      adapter: stubGateway(),
+      preset: 'billing',
+      fields: ['addressLine2', 'phone', 'email'],
+    });
+    collect(container);
+
+    // Invalid state: empty submit marks the rows.
+    container
+      .querySelector('form')!
+      .dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    collect(container);
+
+    // Success state: filled valid card → masked panel + .success button.
+    const fill = (sel: string, value: string) => {
+      const el = container.querySelector(sel) as HTMLInputElement;
+      el.value = value;
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+    };
+    fill('.card-number-input', '4242 4242 4242 4242');
+    fill('.card-expiry-input', '12 / 30');
+    fill('.card-cvc-input', '123');
+    fill('.card-name-input', 'Jane Doe');
+    container
+      .querySelector('form')!
+      .dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    collect(container);
+
+    // Modal: .active + dialog chrome.
+    const modal = new vanilla.CardModal({ adapter: stubGateway() });
+    modal.open();
+    collect(document.body);
+    modal.destroy();
+
+    form.destroy();
+    container.remove();
+
+    // React: CardForm with every optional field + the public FormField.
+    const react = await importArtifact('@keeratita/card/react');
+    const { container: reactContainer } = render(
+      createElement(react.CardForm, {
+        adapter: stubGateway(),
+        preset: 'billing',
+        fields: ['addressLine2', 'phone', 'email'],
+      }),
+    );
+    collect(reactContainer);
+    const { container: fieldContainer } = render(
+      createElement(react.FormField, {
+        name: 'postalCode',
+        values: { number: '', expiry: '', cvc: '', name: '', postalCode: '12' },
+        errors: { postalCode: 'Invalid postal code' },
+        handleChange: () => {},
+        handleBlur: () => {},
+      }),
+    );
+    collect(fieldContainer);
+
+    const unstyled = [...collected]
+      .filter((t) => !styled.has(t) && !isAllowed(t))
+      .sort();
+    expect(
+      unstyled,
+      'rendered by a mounted binding but styled nowhere — add the rule or document the hook',
+    ).toEqual([]);
+  });
+
+  it('every var(--kg-*) resolves to a :root token definition', async () => {
+    const { readFile } = await import('node:fs/promises');
+    const css = await readFile(`${DIST}/vanilla/styles.css`, 'utf8');
+    const angSrc = await readFile('src/angular/components.ts', 'utf8');
+
+    const rootStart = css.indexOf(':root {');
+    const rootBlock = css.slice(rootStart, css.indexOf('}', rootStart));
+    const defined = new Set(
+      [...rootBlock.matchAll(/--kg-[\w-]+/g)].map((m) => m[0]),
+    );
+    const referenced = new Set<string>([
+      ...[...css.matchAll(/var\((--kg-[\w-]+)/g)].map((m) => m[1]),
+      ...[...angularInlineStyles(angSrc).matchAll(/var\((--kg-[\w-]+)/g)].map((m) => m[1]),
+    ]);
+    expect(
+      [...referenced].filter((t) => !defined.has(t)).sort(),
+      'token referenced but never defined — themes cannot override it',
+    ).toEqual([]);
+  });
+
+  it('React sources carry no hardcoded palette values', async () => {
+    // The palette lives in the token layer + stylesheet; React components
+    // consume classes. A hardcoded hex in a component silently ignores
+    // every theme.
+    const { readFile } = await import('node:fs/promises');
+    const walk = (dir: string): string[] => {
+      const out: string[] = [];
+      for (const e of readdirSync(dir, { withFileTypes: true })) {
+        const p = `${dir}/${e.name}`;
+        if (e.isDirectory()) out.push(...walk(p));
+        else if (e.name.endsWith('.tsx')) out.push(p);
+      }
+      return out;
+    };
+    const offenders: string[] = [];
+    for (const abs of walk('src/react')) {
+      const s = await readFile(abs, 'utf8');
+      if (/#[0-9a-fA-F]{3,8}\b/.test(s)) offenders.push(abs);
     }
+    expect(offenders, 'hardcoded hex in a React component — use classes/tokens').toEqual([]);
+  });
+
+  it('vanilla and React previews render the same class set', async () => {
+    const { readFile } = await import('node:fs/promises');
+    const stateToggles = new Set([
+      'flipped', 'invalid', 'success', 'active', 'highlighted', 'selected', 'open',
+    ]);
+    const strip = (tokens: Set<string>) =>
+      new Set([...tokens].filter((t) => !stateToggles.has(t)));
+
+    // Vanilla: the preview region of the form template.
+    const vanillaSrc = await readFile('src/vanilla/form.ts', 'utf8');
+    const start = vanillaSrc.indexOf('<div class="card-perspective"');
+    const end = vanillaSrc.indexOf('<!-- Form Inputs Group -->');
+    const vanillaTokens = new Set<string>();
+    for (const m of vanillaSrc.slice(start, end).matchAll(/class="([^"]*)"/g))
+      addTokens(m[1], vanillaTokens, 'vanilla', new Map());
+
+    // React: the whole preview component.
+    const reactSrc = await readFile('src/react/components/card-preview.tsx', 'utf8');
+    const reactTokens = new Set<string>();
+    for (const m of reactSrc.matchAll(/className=(['"])([^'"]*)\1/g))
+      addTokens(m[2], reactTokens, 'react', new Map());
+    for (const m of reactSrc.matchAll(/className=\{`([\s\S]*?)`\}/g)) {
+      const body = m[1];
+      for (const part of body.split(/\$\{[^}]*\}/))
+        addTokens(part, reactTokens, 'react', new Map());
+      for (const inner of body.matchAll(/\$\{([^}]*)\}/g))
+        for (const q of inner[1].matchAll(/['"]([^'"]+)['"]/g))
+          addTokens(q[1], reactTokens, 'react', new Map());
+    }
+
+    expect(
+      [...strip(vanillaTokens)].sort(),
+      'preview classes only the vanilla template renders',
+    ).toEqual([...strip(reactTokens)].sort());
+    expect(strip(vanillaTokens)).toEqual(strip(reactTokens));
   });
 });
 

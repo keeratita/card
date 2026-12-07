@@ -1,4 +1,4 @@
-import { Card, CardFormOptions, OptionalCardField } from '../core/domain/card';
+import { CardFormOptions, OptionalCardField } from '../core/domain/card';
 import {
   FIELD_METADATA,
   getFieldDisplayText,
@@ -6,49 +6,84 @@ import {
   ALWAYS_OPTIONAL_FIELDS,
 } from '../core/domain/optional-fields';
 import { getCardLogoSvg } from '../core/domain/card-brand-logos';
-import { CARD_FORM_TEXT_EN } from '../lang/en';
-import { detectCardBrand } from '../core/domain/brand';
-import {
-  formatCardNumber,
-  formatExpiry,
-  formatCvc,
-} from '../core/formatters/card-formatter';
+import { resolveCardFormText, type CardFormText } from '../lang/text';
+import { detectCardBrand, getExpectedCvcLength, type CardBrand } from '../core/domain/brand';
 import {
   validateField,
   getFieldErrorMessage,
-  buildCard,
-  getCardNumberMaxLength,
-  restoreCaret,
   buildSuccessSummary,
 } from '../core/form';
-import type { CardFieldName, CardFormValuesLike } from '../core/form';
-import { isThenable } from '../core/form/is-thenable';
-import { escapeHtml } from './internal/security';
-import { MAX_EXPIRY_DISPLAY_LENGTH } from '../core/constants';
+import type { CardFormValuesLike } from '../core/form';
+import {
+  runSubmit,
+  maskedNumberDisplay,
+} from '../core/form/submit';
+import {
+  applyCardNumberFormatting,
+  applyExpiryFormatting,
+  applyCvcFormatting,
+} from '../shared/input-mutation';
+import {
+  prefersReducedMotion,
+  reducedMotionScrollOptions,
+} from './reduced-motion';
+import { escapeHtml } from '../core/security';
 import { CountryAutocomplete } from './components/country-autocomplete';
 
-/** Maps DOM field ids (`card-number`) to core `CardFieldName`s (`number`). */
-const CORE_FIELD_NAMES = new Map<string, CardFieldName>([
-  ['card-number', 'number'],
-  ['card-expiry', 'expiry'],
-  ['card-cvc', 'cvc'],
-  ['card-name', 'name'],
-]);
+/** The country field's token — the one optional field whose row renders an
+ *  autocomplete widget (with a hidden value input) instead of a plain
+ *  `.card-<field>-input`. Single source for every special-case branch. */
+const COUNTRY_FIELD = 'country';
 
-function toCoreFieldName(fieldId: string): string {
-  // The safety guarantee lives in the typed Map above (mistyped values are
-  // compile errors); the fallback is an arbitrary DOM id, so the return is
-  // plain string.
-  return CORE_FIELD_NAMES.get(fieldId) ?? fieldId;
-}
+/* Warning icon for a row's error state — the visual half of the icon +
+   tooltip validation pattern (styles.scss: .field-error-icon). Purely
+   decorative (aria-hidden): the input carries aria-invalid +
+   aria-describedby to the error span, and the span doubles as the glass
+   tooltip. Emitted BEFORE the span so the CSS general-sibling hover
+   trigger works; row-country reorders it visually after the trigger. */
+const FIELD_ERROR_ICON =
+  '<span class="field-error-icon" aria-hidden="true">' +
+    '<svg viewBox="0 0 20 20" fill="none" focusable="false">' +
+    '<circle cx="10" cy="10" r="8.4" stroke="currentColor" stroke-width="1.7"/>' +
+    '<rect x="9.15" y="5.1" width="1.7" height="5.6" rx="0.85" fill="currentColor"/>' +
+    '<circle cx="10" cy="13.9" r="1.15" fill="currentColor"/>' +
+    '</svg>' +
+    '</span>';
 
 export class CardForm {
   private readonly element: HTMLElement;
   private readonly options: CardFormOptions;
+  /** The resolved text surface (shipped copy + additive overrides) —
+   *  every string the form renders reads from here. */
+  private readonly text: CardFormText;
   private readonly activeFields: OptionalCardField[];
   private formEl!: HTMLFormElement;
   private countryAutocomplete: CountryAutocomplete | null = null;
-  private isSubmitting = false;
+  // Cached preview/logo element refs — queried once after render, because
+  // the per-keystroke handlers must not re-query the document. The form's
+  // own template emits every one of them, so bindEvents assigns them all;
+  // post-construction DOM surgery only detaches them (writes to a detached
+  // node are harmless). The logo write is additionally skipped while the
+  // detected brand is unchanged (typing the fifth digit re-detects the same
+  // brand on every keystroke).
+  private numPreviewEl!: HTMLElement;
+  private expiryPreviewEl!: HTMLElement;
+  private cvcPreviewEl!: HTMLElement;
+  private holderPreviewEl!: HTMLElement;
+  private logoContainerEl!: HTMLElement;
+  private lastLogoBrand: CardBrand | null = null;
+  // True while a tokenize request is in flight. The public getter below
+  // exposes it (the modal guards dismissals with it); the field is internal.
+  private submitInFlight = false;
+
+  /**
+   * True while a tokenize request is in flight. The modal uses this to
+   * ignore dismissals mid-payment — the request would keep running
+   * invisibly and the token may vault anyway (duplicate risk on retry).
+   */
+  public get isSubmitting(): boolean {
+    return this.submitInFlight;
+  }
   private listeners: Array<{ el: EventTarget | null; event: string; handler: EventListenerOrEventListenerObject | null }> = [];
 
   constructor(container: HTMLElement | string, options: CardFormOptions) {
@@ -64,14 +99,17 @@ export class CardForm {
       this.element = container;
     }
 
+    // Resolve the text surface before anything renders from it.
+    this.text = resolveCardFormText(options.text);
+
     this.options = {
       preset: 'none',
-      submitButtonText: CARD_FORM_TEXT_EN.submitDefault,
+      submitButtonText: this.text.submitDefault,
       ...options,
     };
 
     if (!this.options.submitButtonText) {
-      this.options.submitButtonText = CARD_FORM_TEXT_EN.submitDefault;
+      this.options.submitButtonText = this.text.submitDefault;
     }
 
     this.activeFields = resolveActiveFields(
@@ -93,26 +131,26 @@ export class CardForm {
     const safeCardLabelText = escapeHtml(cardLabelText);
     /* istanbul ignore next -- the constructor normalizes submitButtonText to a non-empty string */
     const safeSubmitButtonText = escapeHtml(
-      this.options.submitButtonText || CARD_FORM_TEXT_EN.submitDefault,
+      this.options.submitButtonText || this.text.submitDefault,
     );
 
     containerWrapper.innerHTML = `
-      <div class="card-perspective">
+      <div class="card-perspective" aria-hidden="true">
         <div class="card-inner credit-card-element">
           <div class="card-front">
             <div class="card-header">
               <div class="card-chip"></div>
                 <div class="card-type-label card-gateway-label">${safeCardLabelText}</div>
             </div>
-            <div class="card-number-display card-num-preview">${escapeHtml(CARD_FORM_TEXT_EN.cardNumberPlaceholder)}</div>
+            <div class="card-number-display card-num-preview">${escapeHtml(this.text.cardNumberPlaceholder)}</div>
             <div class="card-footer">
               <div class="card-meta-block">
-                <span class="card-meta-label">${escapeHtml(CARD_FORM_TEXT_EN.cardholder)}</span>
-                <span class="card-meta-value card-holder-preview">${escapeHtml(CARD_FORM_TEXT_EN.cardholderPreviewFallback)}</span>
+                <span class="card-meta-label">${escapeHtml(this.text.cardholder)}</span>
+                <span class="card-meta-value card-holder-preview">${escapeHtml(this.text.cardholderPreviewFallback)}</span>
               </div>
               <div class="card-meta-block">
-                <span class="card-meta-label">${escapeHtml(CARD_FORM_TEXT_EN.expires)}</span>
-                <span class="card-meta-value card-expiry-preview">${escapeHtml(CARD_FORM_TEXT_EN.expiryPlaceholder)}</span>
+                <span class="card-meta-label">${escapeHtml(this.text.expires)}</span>
+                <span class="card-meta-value card-expiry-preview">${escapeHtml(this.text.expiryPlaceholder)}</span>
               </div>
               <div class="brand-logo card-brand-logo">
                 ${getCardLogoSvg('')}
@@ -124,9 +162,9 @@ export class CardForm {
           <div class="card-back">
             <div class="card-magnetic-strip"></div>
             <div class="card-signature-area">
-              <span class="card-meta-label" style="margin-left: 4px;">${escapeHtml(CARD_FORM_TEXT_EN.securityCode)}</span>
+              <span class="card-meta-label">${escapeHtml(this.text.securityCode)}</span>
               <div class="card-signature-strip">
-                <div class="card-cvc-display card-cvc-preview">${escapeHtml(CARD_FORM_TEXT_EN.cvcPlaceholder)}</div>
+                <div class="card-cvc-display card-cvc-preview">${escapeHtml(this.text.cvcPlaceholder)}</div>
               </div>
             </div>
           </div>
@@ -135,17 +173,17 @@ export class CardForm {
 
       <!-- Form Inputs Group -->
       <div>
-        <h3 class="form-section-header">${escapeHtml(CARD_FORM_TEXT_EN.paymentMethod)}</h3>
+        <h3 class="form-section-header">${escapeHtml(this.text.paymentMethod)}</h3>
         <form class="payment-form-el" novalidate aria-label="Credit card payment form">
           <div class="ios-grouped-list">
             <!-- Card Number Row -->
             <div class="ios-input-row row-number">
-              <label class="ios-label" for="card-number">${escapeHtml(CARD_FORM_TEXT_EN.cardNumber)}</label>
+              <label class="ios-label" for="card-number">${escapeHtml(this.text.cardNumber)}</label>
               <input
                 type="text"
                 id="card-number"
                 class="ios-input card-number-input"
-                placeholder="${escapeHtml(CARD_FORM_TEXT_EN.cardNumberPlaceholder)}"
+                placeholder="${escapeHtml(this.text.cardNumberPlaceholder)}"
                 inputmode="numeric"
                 autocomplete="cc-number"
                 required
@@ -153,18 +191,19 @@ export class CardForm {
                 aria-invalid="false"
                 aria-describedby="card-number-error"
               >
-              <span class="field-error" id="card-number-error" role="alert"></span>
+              ${FIELD_ERROR_ICON}
+              <span class="field-error" id="card-number-error"></span>
             </div>
 
             <!-- Expiry & CVC row wrapper -->
             <div class="ios-input-row-half">
               <div class="ios-input-row row-expiry">
-                <label class="ios-label" for="card-expiry" style="width: 55px;">${escapeHtml(CARD_FORM_TEXT_EN.expires)}</label>
+                <label class="ios-label" for="card-expiry">${escapeHtml(this.text.expires)}</label>
                 <input
                   type="text"
                   id="card-expiry"
                   class="ios-input card-expiry-input"
-                  placeholder="${escapeHtml(CARD_FORM_TEXT_EN.expiryPlaceholder)}"
+                  placeholder="${escapeHtml(this.text.expiryPlaceholder)}"
                   inputmode="numeric"
                   autocomplete="cc-exp"
                   required
@@ -172,16 +211,17 @@ export class CardForm {
                   aria-invalid="false"
                   aria-describedby="card-expiry-error"
                 >
-                <span class="field-error" id="card-expiry-error" role="alert"></span>
+                ${FIELD_ERROR_ICON}
+                <span class="field-error" id="card-expiry-error"></span>
               </div>
 
               <div class="ios-input-row row-cvc">
-                <label class="ios-label" for="card-cvc" style="width: 50px;">${escapeHtml(CARD_FORM_TEXT_EN.cvc)}</label>
+                <label class="ios-label" for="card-cvc">${escapeHtml(this.text.cvc)}</label>
                 <input
                   type="password"
                   id="card-cvc"
                   class="ios-input card-cvc-input"
-                  placeholder="${escapeHtml(CARD_FORM_TEXT_EN.cvcPlaceholder)}"
+                  placeholder="${escapeHtml(this.text.cvcPlaceholder)}"
                   inputmode="numeric"
                   maxlength="4"
                   autocomplete="cc-csc"
@@ -190,31 +230,33 @@ export class CardForm {
                   aria-invalid="false"
                   aria-describedby="card-cvc-error"
                 >
-                <span class="field-error" id="card-cvc-error" role="alert"></span>
+                ${FIELD_ERROR_ICON}
+                <span class="field-error" id="card-cvc-error"></span>
               </div>
             </div>
 
             <!-- Anchor point for optional fields. Cardholder Name is last in list. -->
             <div class="ios-input-row row-name">
-              <label class="ios-label" for="card-name">${escapeHtml(CARD_FORM_TEXT_EN.cardholder)}</label>
+              <label class="ios-label" for="card-name">${escapeHtml(this.text.cardholder)}</label>
               <input
                 type="text"
                 id="card-name"
                 class="ios-input card-name-input"
-                placeholder="${escapeHtml(CARD_FORM_TEXT_EN.cardholderPlaceholder)}"
+                placeholder="${escapeHtml(this.text.cardholderPlaceholder)}"
                 autocomplete="cc-name"
                 required
                 aria-required="true"
                 aria-invalid="false"
                 aria-describedby="card-name-error"
               >
-              <span class="field-error" id="card-name-error" role="alert"></span>
+              ${FIELD_ERROR_ICON}
+              <span class="field-error" id="card-name-error"></span>
             </div>
           </div>
 
-          <div class="error-text validation-error-msg" id="form-error-msg" role="alert" aria-live="assertive">${escapeHtml(CARD_FORM_TEXT_EN.validationError)}</div>
+          <div class="error-text validation-error-msg" id="form-error-msg" role="alert" aria-live="assertive">${escapeHtml(this.text.validationError)}</div>
 
-          <button type="submit" class="pay-btn submit-btn" style="margin-top: 28px;" aria-label="Submit payment">
+          <button type="submit" class="pay-btn submit-btn card-form-submit">
             <div class="spinner btn-spinner"></div>
             <span class="btn-text">${safeSubmitButtonText}</span>
           </button>
@@ -222,12 +264,12 @@ export class CardForm {
       </div>
 
       <!-- Success tokenized status -->
-      <div class="status-panel token-status">
+      <div class="status-panel token-status" role="status" tabindex="-1">
         <div class="status-title">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="vertical-align: middle;">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
             <polyline points="20 6 9 17 4 12"></polyline>
           </svg>
-          ${escapeHtml(CARD_FORM_TEXT_EN.tokenizedSuccessfully)}
+          ${escapeHtml(this.text.tokenizedSuccessfully)}
         </div>
         <div class="status-detail token-detail"></div>
       </div>
@@ -266,7 +308,7 @@ export class CardForm {
     );
     const safeLabelText = escapeHtml(label);
 
-    if (fieldKey === 'country') {
+    if (fieldKey === COUNTRY_FIELD) {
       const container = document.createElement('div');
       container.className = 'country-autocomplete-container';
       container.id = `card-${fieldKey}-container`;
@@ -281,7 +323,8 @@ export class CardForm {
       // assignment wipes out any previously appended nodes.
       row.innerHTML = `
         <label class="ios-label" for="card-${fieldKey}">${safeLabelText}</label>
-        <span class="field-error" id="card-${fieldKey}-error" role="alert"></span>
+        ${FIELD_ERROR_ICON}
+        <span class="field-error" id="card-${fieldKey}-error"></span>
       `;
       row.appendChild(hiddenInput);
       row.appendChild(container);
@@ -289,7 +332,10 @@ export class CardForm {
       this.countryAutocomplete = new CountryAutocomplete({
         container: container,
         placeholder: placeholder,
-        searchPlaceholder: CARD_FORM_TEXT_EN.searchCountries,
+        searchPlaceholder: this.text.searchCountries,
+        // Additive copy overrides flow through to the dropdown's own
+        // strings (aria-labels, result-count announcements).
+        text: this.options.text,
         onSelect: (countryCode: string, _country) => {
           hiddenInput.value = countryCode;
           row.classList.remove('invalid');
@@ -348,7 +394,8 @@ export class CardForm {
         aria-invalid="false"
         aria-describedby="card-${fieldKey}-error"
       >
-      <span class="field-error" id="card-${fieldKey}-error" role="alert"></span>
+      ${FIELD_ERROR_ICON}
+      <span class="field-error" id="card-${fieldKey}-error"></span>
     `;
     return row;
   }
@@ -382,77 +429,81 @@ export class CardForm {
       '.credit-card-element',
     ) as HTMLElement;
 
+    // Cache the preview/logo refs once — the input handlers below reuse
+    // them on every keystroke instead of re-querying the document. The
+    // form's own template emits every one of these selectors.
+    this.numPreviewEl = this.element.querySelector(
+      '.card-num-preview',
+    ) as HTMLElement;
+    this.expiryPreviewEl = this.element.querySelector(
+      '.card-expiry-preview',
+    ) as HTMLElement;
+    this.cvcPreviewEl = this.element.querySelector(
+      '.card-cvc-preview',
+    ) as HTMLElement;
+    this.holderPreviewEl = this.element.querySelector(
+      '.card-holder-preview',
+    ) as HTMLElement;
+    this.logoContainerEl = this.element.querySelector(
+      '.card-brand-logo',
+    ) as HTMLElement;
+
     this.on(numInput, 'input', (e) => {
       const target = e.target as HTMLInputElement;
-      const selectionStart = target.selectionStart;
-      const val = target.value;
-      const formatted = formatCardNumber(val);
-      target.value = formatted;
-      restoreCaret(target, val, formatted, selectionStart);
+      // The shared mutation path: format, guarded write, caret, bound.
+      const formatted = applyCardNumberFormatting(target);
 
-      const brand = detectCardBrand(val);
-      target.maxLength = getCardNumberMaxLength(val);
+      const brand = detectCardBrand(target.value);
 
-      const numPreview = this.element.querySelector(
-        '.card-num-preview',
-      ) as HTMLElement;
-      if (numPreview) {
-        numPreview.innerText =
-          formatted || CARD_FORM_TEXT_EN.cardNumberPlaceholder;
+      this.numPreviewEl.innerText =
+        formatted || this.text.cardNumberPlaceholder;
+
+      if (brand !== this.lastLogoBrand) {
+        this.logoContainerEl.innerHTML = getCardLogoSvg(brand);
+        this.lastLogoBrand = brand;
       }
 
-      const logoContainer = this.element.querySelector(
-        '.card-brand-logo',
-      ) as HTMLElement;
-      if (logoContainer) {
-        logoContainer.innerHTML = getCardLogoSvg(brand);
-      }
+      // Keep the CVC bound brand-aware (Amex 4, everyone else 3) — the
+      // static template attribute used to advertise a 4th digit that Visa
+      // validation rejects on blur.
+      cvcInput.maxLength = getExpectedCvcLength(brand);
 
       target.closest('.ios-input-row')?.classList.remove('invalid');
     });
 
     this.on(expInput, 'input', (e) => {
       const target = e.target as HTMLInputElement;
-      const formatted = formatExpiry(target.value);
-      target.value = formatted;
-      target.maxLength = MAX_EXPIRY_DISPLAY_LENGTH;
+      // Normalizes four-digit-year shapes (autofill/paste) before display
+      // formatting, and enforces the display bound.
+      const formatted = applyExpiryFormatting(target);
 
-      const expPreview = this.element.querySelector(
-        '.card-expiry-preview',
-      ) as HTMLElement;
-      if (expPreview) {
-        expPreview.innerText = formatted || CARD_FORM_TEXT_EN.expiryPlaceholder;
-      }
+      this.expiryPreviewEl.innerText =
+        formatted || this.text.expiryPlaceholder;
 
       target.closest('.ios-input-row')?.classList.remove('invalid');
     });
 
+    // Brand-aware CVC bound from the first keystroke: an empty number
+    // detects as unknown → the 3-digit default (React parity: FormFieldsGroup
+    // passes getExpectedCvcLength(brand) as maxLength). The number handler
+    // below retightens it as the brand resolves.
+    cvcInput.maxLength = getExpectedCvcLength('unknown');
+
     this.on(cvcInput, 'input', (e) => {
       const target = e.target as HTMLInputElement;
-      const formatted = formatCvc(target.value, numInput.value);
-      target.value = formatted;
+      const formatted = applyCvcFormatting(target, numInput.value);
 
-      const cvcPreview = this.element.querySelector(
-        '.card-cvc-preview',
-      ) as HTMLElement;
-      if (cvcPreview) {
-        cvcPreview.innerText =
-          '•'.repeat(formatted.length) || CARD_FORM_TEXT_EN.cvcPlaceholder;
-      }
+      this.cvcPreviewEl.innerText =
+        '•'.repeat(formatted.length) || this.text.cvcPlaceholder;
 
       target.closest('.ios-input-row')?.classList.remove('invalid');
     });
 
     this.on(nameInput, 'input', (e) => {
       const target = e.target as HTMLInputElement;
-      const preview = this.element.querySelector(
-        '.card-holder-preview',
-      ) as HTMLElement;
-      if (preview) {
-        preview.innerText =
-          target.value.toUpperCase() ||
-          CARD_FORM_TEXT_EN.cardholderPreviewFallback;
-      }
+      this.holderPreviewEl.innerText =
+        target.value.toUpperCase() ||
+        this.text.cardholderPreviewFallback;
       target.closest('.ios-input-row')?.classList.remove('invalid');
     });
 
@@ -469,10 +520,10 @@ export class CardForm {
     this.on(expInput, 'focus', removeFlip);
     this.on(nameInput, 'focus', removeFlip);
 
-    this.on(numInput, 'blur', () => this.validateField('card-number'));
-    this.on(expInput, 'blur', () => this.validateField('card-expiry'));
-    this.on(cvcInput, 'blur', () => this.validateField('card-cvc'));
-    this.on(nameInput, 'blur', () => this.validateField('card-name'));
+    this.on(numInput, 'blur', () => this.validateField('number'));
+    this.on(expInput, 'blur', () => this.validateField('expiry'));
+    this.on(cvcInput, 'blur', () => this.validateField('cvc'));
+    this.on(nameInput, 'blur', () => this.validateField('name'));
 
     // One pass over the optional fields wires the shared behaviors: typing
     // clears the row's invalid state, focusing any field unflips the card,
@@ -494,11 +545,11 @@ export class CardForm {
       // the only one that never validates on blur (the hidden value
       // input never receives focus/blur events).
       /* istanbul ignore else -- non-country optional fields always expose their .card-<field>-input */
-      if (field === 'country') {
+      if (field === COUNTRY_FIELD) {
         const countryInput = this.formEl.querySelector<HTMLInputElement>(
           '.country-autocomplete-container .autocomplete-input',
         );
-        this.on(countryInput, 'blur', () => this.validateField('country'));
+        this.on(countryInput, 'blur', () => this.validateField(COUNTRY_FIELD));
       }
     });
 
@@ -509,31 +560,30 @@ export class CardForm {
   }
 
   /**
-   * The input that backs a field for validation: the hidden value input for
-   * the country autocomplete, otherwise the `.card-<field>-input` the markup
-   * emits for every other row (`card-number` renders `.card-number-input`,
-   * so the field id already carries the `card-` prefix there).
+   * The input that backs a field for validation, keyed by CORE field name
+   * (`number`, `postalCode`, …) — the same token the markup derives its
+   * `card-<field>-input` classes and `card-<field>-error` ids from. The
+   * country field is the exception: its row renders an autocomplete widget,
+   * so the validated element is the hidden value input.
    */
-  private getInput(fieldId: string): HTMLInputElement | null {
-    if (fieldId === 'country') {
+  private getInput(fieldName: string): HTMLInputElement | null {
+    if (fieldName === COUNTRY_FIELD) {
       return this.formEl.querySelector<HTMLInputElement>(
         '.country-value-input',
       );
     }
-    const className = fieldId.startsWith('card-')
-      ? fieldId
-      : `card-${fieldId}`;
-    return this.formEl.querySelector<HTMLInputElement>(`.${className}-input`);
+    return this.formEl.querySelector<HTMLInputElement>(
+      `.card-${fieldName}-input`,
+    );
   }
 
-  private validateField(fieldId: string): boolean {
-    const el = this.getInput(fieldId);
+  private validateField(fieldName: string): boolean {
+    const el = this.getInput(fieldName);
 
     if (!el) return true;
     const row = el.closest('.ios-input-row');
     const val = el.value;
 
-    const fieldName = toCoreFieldName(fieldId);
     const numInput = this.formEl.querySelector(
       '.card-number-input',
     ) as HTMLInputElement;
@@ -547,16 +597,15 @@ export class CardForm {
     el.setAttribute('aria-invalid', String(!isValid));
     // The country row's error must also surface on the visible autocomplete
     // input (the validated element above is the hidden value input).
-    if (fieldId === 'country') {
+    if (fieldName === COUNTRY_FIELD) {
       const countryInput = this.formEl.querySelector<HTMLInputElement>(
         '.country-autocomplete-container .autocomplete-input',
       );
       countryInput?.setAttribute('aria-invalid', String(!isValid));
     }
 
-    // The markup always emits `card-<base>-error` (e.g. `card-email-error`);
-    // map the internal fieldId (`card-number`, or a bare optional field name
-    // like `email`) to that id via the core field name.
+    // The markup emits `card-<field>-error` for every field; the core field
+    // name is the token it derives from.
     const errorEl = this.formEl.querySelector(
       `#card-${fieldName}-error`,
     ) as HTMLElement | null;
@@ -569,56 +618,27 @@ export class CardForm {
 
   private async handleSubmit(): Promise<void> {
     // Ignore re-entrant submits (Enter key / double-click) while a tokenize
-    // request is in flight, preventing duplicate charges.
-    if (this.isSubmitting) return;
-
-    let isFormValid = true;
-
-    if (!this.validateField('card-number')) isFormValid = false;
-    if (!this.validateField('card-expiry')) isFormValid = false;
-    if (!this.validateField('card-cvc')) isFormValid = false;
-    if (!this.validateField('card-name')) isFormValid = false;
-
-    this.activeFields.forEach((field) => {
-      if (!this.validateField(field)) isFormValid = false;
-    });
+    // request is in flight, preventing duplicate charges. The guard stays
+    // with the binding — it is synchronous and owns the state container;
+    // the sequence itself (validate → build → tokenize → await host →
+    // scrub → report) is the shared submit pipeline, tested once against
+    // fakes instead of through a DOM harness.
+    if (this.submitInFlight) return;
 
     const errorMsg = this.formEl.querySelector(
       '.validation-error-msg',
-    ) as HTMLElement;
-    if (!isFormValid) {
-      if (errorMsg) {
-        errorMsg.innerText = CARD_FORM_TEXT_EN.validationError;
-        errorMsg.style.display = 'block';
-      }
-      // Per the documented contract, onError fires for client-side
-      // validation failures as well as gateway/network failures
-      if (this.options.onError) {
-        this.options.onError(new Error(CARD_FORM_TEXT_EN.validationError));
-      }
-      return;
-    }
-
-    if (errorMsg) {
-      errorMsg.style.display = 'none';
-    }
-
+    ) as HTMLElement | null;
     const submitBtn = this.formEl.querySelector(
       '.submit-btn',
     ) as HTMLButtonElement;
     const spinner = this.formEl.querySelector('.btn-spinner') as HTMLElement;
     const btnText = this.formEl.querySelector('.btn-text') as HTMLElement;
 
-    this.isSubmitting = true;
-    submitBtn.disabled = true;
-    spinner.style.display = 'block';
-    btnText.innerText = CARD_FORM_TEXT_EN.tokenizing;
-
     const values: CardFormValuesLike = {
-      number: this.getInput('card-number')?.value ?? '',
-      expiry: this.getInput('card-expiry')?.value ?? '',
-      cvc: this.getInput('card-cvc')?.value ?? '',
-      name: this.getInput('card-name')?.value ?? '',
+      number: this.getInput('number')?.value ?? '',
+      expiry: this.getInput('expiry')?.value ?? '',
+      cvc: this.getInput('cvc')?.value ?? '',
+      name: this.getInput('name')?.value ?? '',
     };
 
     this.activeFields.forEach((field) => {
@@ -628,120 +648,173 @@ export class CardForm {
       }
     });
 
-    const cardData: Card = buildCard(values, this.activeFields);
+    // Brand digits are captured BEFORE the scrub masks the field.
+    const fullNumber = values.number.replace(/\D/g, '');
 
-    try {
-      const token = await this.options.adapter.tokenize(cardData);
+    this.submitInFlight = true;
+    await runSubmit(
+      {
+        adapter: this.options.adapter,
+        onSubmit: this.options.onSubmit,
+        onError: this.options.onError,
+        // The pipeline's own copy (validation summary, payment-failed
+        // fallback) honors the same overrides the form renders with.
+        text: this.options.text,
+        // The host await is bounded — a hung onSubmit surfaces as a
+        // failed phase instead of stranding the form.
+        submitTimeoutMs: this.options.submitTimeoutMs,
+        onPhase: (phase) => {
+          if (phase.name === 'tokenizing') {
+            if (errorMsg) {
+              errorMsg.style.display = 'none';
+            }
+            // Screen readers get the busy state; the disabled button alone
+            // drops focus silently (React sets aria-busy on the form).
+            this.formEl.setAttribute('aria-busy', 'true');
+            submitBtn.disabled = true;
+            spinner.style.display = 'block';
+            btnText.innerText = this.text.tokenizing;
+          } else if (phase.name === 'processing') {
+            btnText.innerText = this.text.processing;
+          } else if (phase.name === 'invalid' || phase.name === 'failed') {
+            spinner.style.display = 'none';
+            submitBtn.disabled = false;
+            /* istanbul ignore next -- the constructor normalizes submitButtonText to a non-empty string */
+            btnText.innerText =
+              this.options.submitButtonText || this.text.submitDefault;
 
-      btnText.innerText = CARD_FORM_TEXT_EN.processing;
+            if (errorMsg) {
+              if (phase.name === 'invalid') {
+                // The typed validation_error already fired through onError
+                // (documented contract); render the summary and move focus
+                // to the first invalid field so keyboard/AT users can
+                // locate it without tabbing back through the form.
+                errorMsg.innerText = this.text.validationError;
+                errorMsg.style.display = 'block';
+                /* istanbul ignore next -- a failed submit always marks at least one field via validateField */
+                this.formEl
+                  .querySelector<HTMLElement>('[aria-invalid="true"]')
+                  ?.focus();
+              } else {
+                errorMsg.innerText =
+                  phase.error.message || this.text.paymentFailed;
+                errorMsg.style.display = 'block';
 
-      if (this.options.onSubmit) {
-        const result = this.options.onSubmit({ token });
-        // Await thenables (incl. cross-realm promises) so the double-loading
-        // lifecycle waits for the host backend
-        if (isThenable(result)) {
-          await result;
-        }
-      }
+                const listEl = this.formEl.querySelector(
+                  '.ios-grouped-list',
+                ) as HTMLElement;
+                if (
+                  listEl &&
+                  typeof listEl.animate === 'function' &&
+                  !prefersReducedMotion()
+                ) {
+                  listEl.animate(
+                    [
+                      { transform: 'translateX(0px)' },
+                      { transform: 'translateX(-6px)' },
+                      { transform: 'translateX(6px)' },
+                      { transform: 'translateX(-6px)' },
+                      { transform: 'translateX(6px)' },
+                      { transform: 'translateX(0px)' },
+                    ],
+                    {
+                      duration: 400,
+                      easing: 'ease-in-out',
+                    },
+                  );
+                }
+              }
+            }
+          } else {
+            // success — SubmitPhase is exhaustive, so everything that is
+            // not tokenizing/processing/invalid/failed lands here.
+            spinner.style.display = 'none';
+            submitBtn.classList.add('success');
+            btnText.innerHTML = `
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
+                <polyline points="20 6 9 17 4 12"></polyline>
+              </svg>
+              ${escapeHtml(this.text.paymentSuccess)}
+            `;
 
-      spinner.style.display = 'none';
-      submitBtn.classList.add('success');
-      btnText.innerHTML = `
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" style="vertical-align: middle; margin-right: 4px;">
-          <polyline points="20 6 9 17 4 12"></polyline>
-        </svg>
-        ${escapeHtml(CARD_FORM_TEXT_EN.paymentSuccess)}
-      `;
+            const allInputs = this.formEl.querySelectorAll('input, button');
+            allInputs.forEach((el) => {
+              el.setAttribute('disabled', 'true');
+            });
 
-      const numberInput = this.getInput('card-number');
-      const fullNumber = (numberInput?.value ?? '').replace(/\D/g, '');
-      const lastFour = fullNumber.slice(-4);
-      if (numberInput) {
-        numberInput.value = `•••• •••• •••• ${lastFour || ''}`;
-        numberInput.setAttribute('readonly', 'true');
-      }
+            const statusPanel = this.element.querySelector(
+              '.token-status',
+            ) as HTMLElement;
+            const tokenDetail = this.element.querySelector(
+              '.token-detail',
+            ) as HTMLElement;
+            if (statusPanel && tokenDetail) {
+              statusPanel.style.display = 'flex';
 
-      // Dereference the CVC (and keep expiry non-sensitive) after success,
-      // mirroring the React binding's cleanup.
-      const cvcInput = this.getInput('card-cvc');
-      if (cvcInput) cvcInput.value = '';
+              /* istanbul ignore next -- detectCardBrand only returns non-empty
+              literals, so the `|| 'unknown'` guard below is unreachable */
+              let detailsHtml = `
+                <strong>${escapeHtml(this.text.gateway)}:</strong> ${escapeHtml(this.options.adapter.name)}<br>
+                <strong>${escapeHtml(this.text.cardBrand)}:</strong> ${escapeHtml((detectCardBrand(fullNumber) || 'unknown').toUpperCase())}<br>
+                <strong>${escapeHtml(this.text.tokenId)}:</strong> <code>${escapeHtml(phase.token.id)}</code>
+              `;
 
-      const allInputs = this.formEl.querySelectorAll('input, button');
-      allInputs.forEach((el) => {
-        el.setAttribute('disabled', 'true');
-      });
+              /* istanbul ignore next -- the constructor normalizes preset ('none' default) */
+              const summary = buildSuccessSummary(
+                this.activeFields,
+                (f) => this.getInput(f)?.value || '',
+                this.options.preset || 'none',
+              );
 
-      const statusPanel = this.element.querySelector(
-        '.token-status',
-      ) as HTMLElement;
-      const tokenDetail = this.element.querySelector(
-        '.token-detail',
-      ) as HTMLElement;
-      if (statusPanel && tokenDetail) {
-        statusPanel.style.display = 'flex';
+              summary.forEach((item) => {
+                detailsHtml += `<br><strong>${escapeHtml(item.label)}:</strong> ${item.value}`;
+              });
 
-        /* istanbul ignore next -- detectCardBrand only returns non-empty
-        literals, so the `|| 'unknown'` guard below is unreachable */
-        let detailsHtml = `
-          <strong>${escapeHtml(CARD_FORM_TEXT_EN.gateway)}:</strong> ${escapeHtml(this.options.adapter.name)}<br>
-          <strong>${escapeHtml(CARD_FORM_TEXT_EN.cardBrand)}:</strong> ${escapeHtml((detectCardBrand(fullNumber) || 'unknown').toUpperCase())}<br>
-          <strong>${escapeHtml(CARD_FORM_TEXT_EN.tokenId)}:</strong> <code>${escapeHtml(token.id)}</code>
-        `;
-
-        /* istanbul ignore next -- the constructor normalizes preset ('none' default) */
-        const summary = buildSuccessSummary(
-          this.activeFields,
-          (f) => this.getInput(f)?.value || '',
-          this.options.preset || 'none',
-        );
-
-        summary.forEach((item) => {
-          detailsHtml += `<br><strong>${escapeHtml(item.label)}:</strong> ${item.value}`;
-        });
-
-        tokenDetail.innerHTML = detailsHtml;
-        statusPanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-      }
-
-      this.isSubmitting = false;
-    } catch (err: unknown) {
-      this.isSubmitting = false;
-      spinner.style.display = 'none';
-      submitBtn.disabled = false;
-      /* istanbul ignore next -- the constructor normalizes submitButtonText to a non-empty string */
-      btnText.innerText =
-        this.options.submitButtonText || CARD_FORM_TEXT_EN.submitDefault;
-
-      if (errorMsg) {
-        const errMessage = err instanceof Error ? err.message : '';
-        errorMsg.innerText = errMessage || CARD_FORM_TEXT_EN.paymentFailed;
-        errorMsg.style.display = 'block';
-
-        const listEl = this.formEl.querySelector(
-          '.ios-grouped-list',
-        ) as HTMLElement;
-        if (listEl && typeof listEl.animate === 'function') {
-          listEl.animate(
-            [
-              { transform: 'translateX(0px)' },
-              { transform: 'translateX(-6px)' },
-              { transform: 'translateX(6px)' },
-              { transform: 'translateX(-6px)' },
-              { transform: 'translateX(6px)' },
-              { transform: 'translateX(0px)' },
-            ],
-            {
-              duration: 400,
-              easing: 'ease-in-out',
-            },
-          );
-        }
-      }
-
-      if (this.options.onError) {
-        this.options.onError(err as Error);
-      }
-    }
+              tokenDetail.innerHTML = detailsHtml;
+              // Hand focus to the summary: the submit button is disabled
+              // above, so without this the completion is unannounced and
+              // focus falls to <body>. role="status" (polite) lets AT read
+              // the outcome.
+              statusPanel.focus();
+              statusPanel.scrollIntoView(
+                reducedMotionScrollOptions({
+                  behavior: 'smooth',
+                  block: 'nearest',
+                }),
+              );
+            }
+          }
+        },
+      },
+      {
+        values,
+        buildFields: this.activeFields,
+        validate: () => {
+          let isFormValid = true;
+          if (!this.validateField('number')) isFormValid = false;
+          if (!this.validateField('expiry')) isFormValid = false;
+          if (!this.validateField('cvc')) isFormValid = false;
+          if (!this.validateField('name')) isFormValid = false;
+          this.activeFields.forEach((field) => {
+            if (!this.validateField(field)) isFormValid = false;
+          });
+          return isFormValid;
+        },
+        scrub: () => {
+          // The security-critical dereference, now owned by one place:
+          // mask the number to its last four, clear the CVC.
+          const numberInput = this.getInput('number');
+          if (numberInput) {
+            numberInput.value = maskedNumberDisplay(numberInput.value);
+            numberInput.setAttribute('readonly', 'true');
+          }
+          const cvcInput = this.getInput('cvc');
+          if (cvcInput) cvcInput.value = '';
+        },
+      },
+    );
+    this.submitInFlight = false;
+    this.formEl.setAttribute('aria-busy', 'false');
   }
 
   /**

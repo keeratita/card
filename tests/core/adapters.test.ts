@@ -4,6 +4,19 @@ import { OmiseAdapter } from '../../src/core/adapters/omise';
 import { Card, PaymentGateway } from '../../src/core/domain/card';
 import { ApiValidationError, NetworkError } from '../../src/core/adapters/base';
 
+// Shared across the security-guard and timeout describes: every gateway is
+// held to the same contract, so each contract test runs against both.
+const gateways: Array<{ name: string; build: () => PaymentGateway }> = [
+  {
+    name: 'StripeAdapter',
+    build: () => new StripeAdapter({ publicKey: 'pk_test_stripe_key' }),
+  },
+  {
+    name: 'OmiseAdapter',
+    build: () => new OmiseAdapter({ publicKey: 'pkey_test_omise_key' }),
+  },
+];
+
 describe('Payment Gateway Adapters', () => {
   const card: Card = {
     number: '4111 1111 1111 1111',
@@ -45,6 +58,21 @@ describe('Payment Gateway Adapters', () => {
       expect(() => new StripeAdapter({ publicKey: 'sk_live_secret_key' })).toThrow(
         /secret/i,
       );
+    });
+
+    it('should reject restricted keys (rk_) and non-publishable keys', () => {
+      // Restricted keys are secrets: the old sk_-only denylist let them
+      // through into the consumer's bundle.
+      expect(() => new StripeAdapter({ publicKey: 'rk_live_restricted_key' })).toThrow(
+        /secret/i,
+      );
+      expect(() => new StripeAdapter({ publicKey: 'not-a-stripe-key' })).toThrow(
+        /publishable/i,
+      );
+    });
+
+    it('should accept live publishable keys', () => {
+      expect(() => new StripeAdapter({ publicKey: 'pk_live_stripe_key' })).not.toThrow();
     });
 
     it('should correctly format request body and headers for Stripe API', async () => {
@@ -125,31 +153,47 @@ describe('Payment Gateway Adapters', () => {
 
       await expect(adapter.tokenize(card)).rejects.toThrow(NetworkError);
     });
+  });
 
-    it('should map an aborted request (timeout) to a timeout NetworkError', async () => {
-      vi.useFakeTimers();
-      try {
-        const fetchMock = vi.fn((_url: string, init: RequestInit) => {
-          return new Promise((_resolve, reject) => {
-            const signal = init.signal as AbortSignal;
-            signal.addEventListener('abort', () =>
-              reject(new DOMException('The operation was aborted.', 'AbortError')),
-            );
-          });
-        });
-        vi.stubGlobal('fetch', fetchMock);
-
-        const promise = adapter.tokenize(card);
-        const assertion = expect(promise).rejects.toMatchObject({
-          name: 'NetworkError',
-          message: 'Request timed out.',
-        });
-        await vi.advanceTimersByTimeAsync(30_000);
-        await assertion;
-      } finally {
-        vi.useRealTimers();
-      }
+  describe('tokenize() timeout mapping (both gateways)', () => {
+    afterEach(() => {
+      vi.useRealTimers();
+      vi.unstubAllGlobals();
     });
+
+    describe.each(gateways)(
+      '$name maps a 30s abort to a request_timeout NetworkError',
+      ({ build }) => {
+        it('times out with the timeout code, never the generic network code', async () => {
+          vi.useFakeTimers();
+          const fetchMock = vi.fn((_url: string, init: RequestInit) => {
+            return new Promise((_resolve, reject) => {
+              const signal = init.signal as AbortSignal;
+              signal.addEventListener('abort', () =>
+                reject(new DOMException('The operation was aborted.', 'AbortError')),
+              );
+            });
+          });
+          vi.stubGlobal('fetch', fetchMock);
+
+          const timeoutCard: Card = {
+            number: '4111 1111 1111 1111',
+            expMonth: '12',
+            expYear: '28',
+            cvc: '123',
+            name: 'John Doe',
+          };
+          const promise = build().tokenize(timeoutCard);
+          const assertion = expect(promise).rejects.toMatchObject({
+            name: 'NetworkError',
+            message: 'Request timed out.',
+            code: 'request_timeout',
+          });
+          await vi.advanceTimersByTimeAsync(30_000);
+          await assertion;
+        });
+      },
+    );
   });
 
   describe('OmiseAdapter', () => {
@@ -164,6 +208,14 @@ describe('Payment Gateway Adapters', () => {
     it('should reject secret keys (skey_) in the browser', () => {
       expect(() => new OmiseAdapter({ publicKey: 'skey_test_secret_key' })).toThrow(
         /secret/i,
+      );
+    });
+
+    it('should reject keys that are not Omise public keys', () => {
+      // A Stripe key pasted into the Omise adapter fails fast here instead
+      // of at the vault with a confusing 401.
+      expect(() => new OmiseAdapter({ publicKey: 'pk_test_stripe_key' })).toThrow(
+        /public key/i,
       );
     });
 
@@ -246,7 +298,7 @@ describe('Payment Gateway Adapters', () => {
       await expect(adapter.tokenize(card)).rejects.toThrow(NetworkError);
     });
 
-    it('should not attach the raw card (PAN/CVC) to invalid-email errors', async () => {
+    it('should not attach the raw card (PAN/CVC) or the cardholder email value to invalid-email errors', async () => {
       const error = await adapter
         .tokenize({ ...card, email: 'not-an-email' })
         .then(
@@ -255,11 +307,15 @@ describe('Payment Gateway Adapters', () => {
         );
 
       expect(error).toBeInstanceOf(ApiValidationError);
-      const raw = (error as ApiValidationError).raw as { email: string };
-      expect(raw.email).toBe('not-an-email');
-      // The serialized raw payload must not contain card data
+      const raw = (error as ApiValidationError).raw as { field: string };
+      // The error identifies the failing field without carrying its value:
+      // cardholder email/phone are PII that must not reach consumer logging
+      // sinks through err.raw.
+      expect(raw.field).toBe('email');
+      // The serialized error must not contain card data or the email value.
       expect(JSON.stringify(error)).not.toContain('4111');
       expect(JSON.stringify(error)).not.toContain('123');
+      expect(JSON.stringify(error)).not.toContain('not-an-email');
     });
   });
 
@@ -275,17 +331,6 @@ describe('Payment Gateway Adapters', () => {
       cvc: '123',
       name: 'John Doe',
     };
-
-    const gateways: Array<{ name: string; build: () => PaymentGateway }> = [
-      {
-        name: 'StripeAdapter',
-        build: () => new StripeAdapter({ publicKey: 'pk_test_stripe_key' }),
-      },
-      {
-        name: 'OmiseAdapter',
-        build: () => new OmiseAdapter({ publicKey: 'pkey_test_omise_key' }),
-      },
-    ];
 
     beforeEach(() => {
       vi.restoreAllMocks();
@@ -346,8 +391,9 @@ describe('Payment Gateway Adapters', () => {
 
     describe('validateCardFieldsStrict rejects invalid fields before the network', () => {
       // Each case breaks exactly one field of an otherwise-valid card, so the
-      // thrown ApiValidationError carries that field's code and fetch is
-      // never reached — a client-side gate that must not leak raw PAN data.
+      // thrown ApiValidationError carries that field's code in its structured
+      // raw list and fetch is never reached — a client-side gate that must
+      // not leak raw PAN data.
       const invalidCases: Array<{
         field: string;
         patch: Partial<Card>;
@@ -378,7 +424,7 @@ describe('Payment Gateway Adapters', () => {
       ];
 
       it.each(invalidCases)(
-        'rejects $field with $code and never calls fetch',
+        'rejects $field with $code in the structured raw list and never calls fetch',
         async ({ patch, code }) => {
           for (const { build } of gateways) {
             const fetchMock = vi.fn();
@@ -392,13 +438,19 @@ describe('Payment Gateway Adapters', () => {
               );
 
             expect(error).toBeInstanceOf(ApiValidationError);
-            expect((error as ApiValidationError).code).toContain(code);
+            // One stable code on the error; the per-field codes live in raw.
+            expect((error as ApiValidationError).code).toBe('validation_error');
+            const fields = (error as ApiValidationError).raw as Array<{
+              field: string;
+              code: string;
+            }>;
+            expect(fields.map((f) => f.code)).toContain(code);
             expect(fetchMock).not.toHaveBeenCalled();
           }
         },
       );
 
-      it('reports every failing field at once in the code list', async () => {
+      it('reports every failing field at once in the structured raw list', async () => {
         const fetchMock = vi.fn();
         vi.stubGlobal('fetch', fetchMock);
 
@@ -416,7 +468,9 @@ describe('Payment Gateway Adapters', () => {
           );
 
         expect(error).toBeInstanceOf(ApiValidationError);
-        const codes = (error as ApiValidationError).code ?? '';
+        expect((error as ApiValidationError).code).toBe('validation_error');
+        const fields = (error as ApiValidationError).raw as Array<{ code: string }>;
+        const codes = fields.map((f) => f.code);
         expect(codes).toContain('invalid_card_number');
         expect(codes).toContain('invalid_cvc');
         expect(fetchMock).not.toHaveBeenCalled();
@@ -461,6 +515,7 @@ describe('Adapter branch completions (coverage)', () => {
       const apiError = err as InstanceType<typeof ApiValidationError>;
       expect(apiError.message).toBe('Your card number is invalid.');
       expect(apiError.code).toBe('card_declined');
+      expect(apiError.status).toBe(402);
     }
   });
 
@@ -472,9 +527,14 @@ describe('Adapter branch completions (coverage)', () => {
     }));
 
     const adapter = new StripeAdapter({ publicKey: 'pk_test_stripe_key' });
-    await expect(adapter.tokenize(card)).rejects.toThrow(
-      'Tokenization failed via Stripe API.',
+    const error = await adapter.tokenize(card).then(
+      () => null,
+      (err: unknown) => err,
     );
+
+    expect(error).toBeInstanceOf(ApiValidationError);
+    expect((error as Error).message).toBe('Tokenization failed via Stripe API.');
+    expect((error as ApiValidationError).status).toBe(500);
   });
 
   it('Omise rejects a malformed phone before any network call', async () => {
@@ -482,9 +542,11 @@ describe('Adapter branch completions (coverage)', () => {
     vi.stubGlobal('fetch', fetchMock);
 
     const adapter = new OmiseAdapter({ publicKey: 'pkey_test_omise_key' });
+    // The shared lang copy — the same wording every binding renders for a
+    // malformed phone, so the adapter's gate can't drift from the form's.
     await expect(
       adapter.tokenize({ ...card, phone: '12' }),
-    ).rejects.toThrow('Invalid phone number.');
+    ).rejects.toThrow('Enter a valid phone number.');
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
@@ -534,6 +596,7 @@ describe('OmiseAdapter — vault error mapping (coverage)', () => {
       const apiError = err as InstanceType<typeof ApiValidationError>;
       expect(apiError.message).toBe('Card number is invalid');
       expect(apiError.code).toBe('card_number_invalid');
+      expect(apiError.status).toBe(400);
     }
   });
 
@@ -545,9 +608,48 @@ describe('OmiseAdapter — vault error mapping (coverage)', () => {
     }));
 
     const adapter = new OmiseAdapter({ publicKey: 'pkey_test_omise_key' });
-    await expect(adapter.tokenize(card)).rejects.toThrow(
-      'Tokenization failed via Omise API.',
+    const error = await adapter.tokenize(card).then(
+      () => null,
+      (err: unknown) => err,
     );
+
+    expect(error).toBeInstanceOf(ApiValidationError);
+    expect((error as Error).message).toBe('Tokenization failed via Omise API.');
+    expect((error as ApiValidationError).status).toBe(500);
+  });
+
+  it('classifies a non-JSON error body by status instead of a parse error', async () => {
+    // A 502 HTML page from a CDN/proxy must not surface as JSON-parser
+    // gibberish wrapped in a network error — the status classifies it.
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+      ok: false,
+      status: 502,
+      json: () => Promise.reject(new SyntaxError('Unexpected token <')),
+    }));
+
+    const adapter = new StripeAdapter({ publicKey: 'pk_test_stripe_key' });
+    const error = await adapter.tokenize(card).then(
+      () => null,
+      (err: unknown) => err,
+    );
+
+    expect(error).toBeInstanceOf(ApiValidationError);
+    expect((error as ApiValidationError).status).toBe(502);
+    expect((error as ApiValidationError).code).toBe('tokenization_failed');
+    expect((error as ApiValidationError).message).toBe(
+      'Tokenization failed via Stripe API.',
+    );
+  });
+
+  it('surfaces a parse failure on a 2xx body as a NetworkError', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: () => Promise.reject(new SyntaxError('Unexpected token <')),
+    }));
+
+    const adapter = new StripeAdapter({ publicKey: 'pk_test_stripe_key' });
+    await expect(adapter.tokenize(card)).rejects.toBeInstanceOf(NetworkError);
   });
 });
 

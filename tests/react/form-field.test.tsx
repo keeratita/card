@@ -21,6 +21,62 @@ describe('FormField', () => {
     ...overrides,
   });
 
+  describe('error association (a11y)', () => {
+    it('marks the input invalid and associates the error message', () => {
+      const props = createMockProps({
+        values: {
+          number: '',
+          expiry: '',
+          cvc: '',
+          name: '',
+          postalCode: '12',
+        },
+        errors: { postalCode: 'Invalid postal code' },
+      });
+      render(<FormField name="postalCode" {...props} />);
+
+      const input = document.querySelector('#card-postalCode') as HTMLInputElement;
+      expect(input.getAttribute('aria-invalid')).toBe('true');
+      expect(input.getAttribute('aria-describedby')).toBe('card-postalCode-error');
+      expect(
+        document.getElementById('card-postalCode-error')?.textContent,
+      ).toBe('Invalid postal code');
+    });
+
+    it('emits the validation icon before the tooltip span', () => {
+      const props = createMockProps({
+        values: {
+          number: '',
+          expiry: '',
+          cvc: '',
+          name: '',
+          postalCode: '12',
+        } as CardFormValues,
+        errors: { postalCode: 'Invalid postal code' },
+      });
+      const { container } = render(<FormField name="postalCode" {...props} />);
+
+      const icon = container.querySelector('.form-field .field-error-icon');
+      const span = container.querySelector('.form-field__error');
+      expect(icon).not.toBeNull();
+      expect(icon!.getAttribute('aria-hidden')).toBe('true');
+      // The icon precedes the span: the CSS hover trigger is a general
+      // sibling selector.
+      expect(
+        icon!.compareDocumentPosition(span!) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    });
+
+    it('leaves the input unmarked when there is no error', () => {
+      const props = createMockProps();
+      render(<FormField name="number" {...props} />);
+
+      const input = document.querySelector('#card-number') as HTMLInputElement;
+      expect(input.getAttribute('aria-invalid')).toBe('false');
+      expect(input.getAttribute('aria-describedby')).toBeNull();
+    });
+  });
+
   describe('rendering', () => {
     it('should render a label with the field name', () => {
       const props = createMockProps();

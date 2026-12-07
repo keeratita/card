@@ -14,6 +14,7 @@
  * core in `src/core/form/combobox.ts`. This class is a thin DOM binder.
  */
 
+import { reducedMotionScrollOptions } from '../reduced-motion';
 import {
   comboboxFilter,
   comboboxReduce,
@@ -29,9 +30,14 @@ import {
 import type {
   ComboboxAction,
   ComboboxState,
+  DropdownAnchor,
   DropdownPlacement,
 } from '../../core/form';
-import { CARD_FORM_TEXT_EN } from '../../lang/en';
+import {
+  resolveCardFormText,
+  type CardFormText,
+  type CardFormTextOverrides,
+} from '../../lang/text';
 
 export interface AutocompleteOption {
   value: string;
@@ -57,6 +63,12 @@ export interface AutocompleteDropdownConfig {
    * does exactly this, matching the React/Angular bindings.
    */
   includeValuePrefixMatch?: boolean;
+  /** Additive copy overrides for the widget's own strings (aria-labels,
+   *  result-count announcements) — merged over the shipped defaults. */
+  text?: CardFormTextOverrides;
+  /** The search input's accessible name — defaults to the generic
+   *  shipped copy; country wrappers pass the country-specific copy. */
+  searchAriaLabel?: string;
 }
 
 // Use a reasonable max z-index instead of the fragile Integer.MAX_VALUE
@@ -74,9 +86,16 @@ export class AutocompleteDropdown {
   private placeholder: string;
   private searchPlaceholder: string;
   private noResultsText: string;
+  private readonly text: CardFormText;
+  private searchAriaLabel: string;
   private maxHeight: number;
   private showIcons: boolean;
   private includeValuePrefixMatch: boolean;
+
+  // Incremental-highlight trackers: the row indices whose class/aria state
+  // was last applied, so a highlight move touches two nodes, not the list.
+  private lastHighlightIndex = -1;
+  private lastSelectedIndex = -1;
 
   private readonly uid = `autocomplete-${++instanceCounter}`;
   private inputEl!: HTMLInputElement;
@@ -107,9 +126,13 @@ export class AutocompleteDropdown {
     this.container = this.resolveContainer(config.container);
     this.options = [...config.options];
     this.onSelect = config.onSelect;
-    this.placeholder = config.placeholder || 'Select...';
-    this.searchPlaceholder = config.searchPlaceholder || 'Search...';
-    this.noResultsText = config.noResultsText || 'No results found';
+    // Resolve the text surface before the placeholder defaults read it.
+    this.text = resolveCardFormText(config.text);
+    this.placeholder = config.placeholder || this.text.selectPlaceholder;
+    this.searchPlaceholder =
+      config.searchPlaceholder || this.text.searchPlaceholderDefault;
+    this.noResultsText = config.noResultsText || this.text.noResultsPlaceholder;
+    this.searchAriaLabel = config.searchAriaLabel || this.text.searchOptions;
     this.maxHeight = config.maxHeight || DROPDOWN_DEFAULT_MAX_HEIGHT;
     this.showIcons = config.showIcons !== false;
     this.includeValuePrefixMatch = config.includeValuePrefixMatch !== false;
@@ -117,11 +140,11 @@ export class AutocompleteDropdown {
     this.filteredOptions = [...this.options];
 
     // Bind handlers once for consistent reference in removeEventListener
-    this.documentClickHandler = this._onDocumentClick.bind(this);
-    this.windowResizeHandler = this._onWindowResize.bind(this);
-    this.windowScrollHandler = this._onWindowScroll.bind(this);
-    this.resultsClickHandler = this._onResultsClick.bind(this);
-    this.resultsMouseMoveHandler = this._onResultsMouseMove.bind(this);
+    this.documentClickHandler = this.onDocumentClick.bind(this);
+    this.windowResizeHandler = this.onWindowResize.bind(this);
+    this.windowScrollHandler = this.onWindowScroll.bind(this);
+    this.resultsClickHandler = this.onResultsClick.bind(this);
+    this.resultsMouseMoveHandler = this.onResultsMouseMove.bind(this);
 
     this.render();
     this.bindEvents();
@@ -131,8 +154,9 @@ export class AutocompleteDropdown {
     this.state = comboboxReduce(this.state, action);
   }
 
-  private _onDocumentClick(e: MouseEvent): void {
-    if (!this.isOpen) return;
+  private onDocumentClick(e: MouseEvent): void {
+    // The listener attaches on open and detaches on close, so it only ever
+    // runs while the dropdown is open; close() guards its own state reset.
     const target = e.target as Node;
     // Only close if clicking outside both container and dropdown
     if (
@@ -143,11 +167,11 @@ export class AutocompleteDropdown {
     }
   }
 
-  private _onWindowResize(): void {
+  private onWindowResize(): void {
     this.scheduleReposition();
   }
 
-  private _onWindowScroll(): void {
+  private onWindowScroll(): void {
     // The dropdown is position:fixed; a page/list scroll detaches it from
     // the trigger, so reposition (rAF-coalesced, like the React binding).
     this.scheduleReposition();
@@ -162,7 +186,7 @@ export class AutocompleteDropdown {
     });
   }
 
-  private _onResultsClick(e: MouseEvent): void {
+  private onResultsClick(e: MouseEvent): void {
     const optionEl = (e.target as HTMLElement).closest('.autocomplete-result');
     if (optionEl) {
       const index = parseInt(optionEl.getAttribute('data-index') || '-1', 10);
@@ -172,7 +196,7 @@ export class AutocompleteDropdown {
     }
   }
 
-  private _onResultsMouseMove(e: MouseEvent): void {
+  private onResultsMouseMove(e: MouseEvent): void {
     const optionEl = (e.target as HTMLElement).closest('.autocomplete-result');
     if (optionEl) {
       const index = parseInt(optionEl.getAttribute('data-index') || '-1', 10);
@@ -235,7 +259,7 @@ export class AutocompleteDropdown {
     searchInput.setAttribute('aria-autocomplete', 'list');
     searchInput.setAttribute('aria-controls', `${this.uid}-list`);
     searchInput.setAttribute('aria-activedescendant', '');
-    searchInput.setAttribute('aria-label', CARD_FORM_TEXT_EN.searchOptions);
+    searchInput.setAttribute('aria-label', this.searchAriaLabel);
     this.searchInputEl = searchInput;
 
     // Results container: the listbox referenced by both comboboxes'
@@ -246,12 +270,18 @@ export class AutocompleteDropdown {
     this.resultsEl.style.maxHeight = `${this.maxHeight}px`;
     this.resultsEl.setAttribute('role', 'listbox');
     this.resultsEl.setAttribute('id', `${this.uid}-list`);
-    this.resultsEl.setAttribute('aria-label', CARD_FORM_TEXT_EN.optionsList);
+    this.resultsEl.setAttribute('aria-label', this.text.optionsList);
 
     // Polite live region announcing result counts (screen readers get no
-    // feedback from a filtered list otherwise).
+    // feedback from a filtered list otherwise). The inline SR-only styles
+    // mirror the .visually-hidden class: apps that do not import the
+    // library stylesheet must not render the live-region text.
     this.statusEl = document.createElement('div');
     this.statusEl.className = 'autocomplete-status visually-hidden';
+    this.statusEl.setAttribute(
+      'style',
+      'position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0',
+    );
     this.statusEl.setAttribute('role', 'status');
     this.statusEl.setAttribute('aria-live', 'polite');
 
@@ -301,18 +331,9 @@ export class AutocompleteDropdown {
       this.handleSearchKeydown(e);
     });
 
-    // Click outside to close - use capture phase to check before other handlers
-    document.addEventListener('click', this.documentClickHandler, true);
-
-    // Keep the fixed-position dropdown attached to its trigger while the
-    // window resizes or the page scrolls.
-    window.addEventListener('resize', this.windowResizeHandler, {
-      passive: true,
-    });
-    window.addEventListener('scroll', this.windowScrollHandler, {
-      passive: true,
-      capture: true,
-    });
+    // The document/window listeners (outside-click close, resize/scroll
+    // repositioning) attach on open and detach on close — a closed dropdown
+    // holds no global listeners. Element-scoped listeners stay bound here.
 
     // Handle result clicks
     this.resultsEl.addEventListener('click', this.resultsClickHandler);
@@ -345,6 +366,10 @@ export class AutocompleteDropdown {
     });
     if (!isComboboxKeyHandled(command)) return;
     e.preventDefault();
+    // A consumed key must not bubble: without this, Escape closing the
+    // dropdown ALSO closed the checkout modal on the same press (React
+    // already stopped propagation; Angular now matches).
+    e.stopPropagation();
 
     switch (command.type) {
       case 'open':
@@ -400,21 +425,22 @@ export class AutocompleteDropdown {
     // overflow constraints. Use the configured maxHeight + search input
     // height as the initial height estimate.
     const inputRect = this.inputEl.getBoundingClientRect();
+    const anchor = this.placementAnchor(inputRect);
     const dropdownHeight = this.maxHeight + SEARCH_INPUT_HEIGHT;
 
     this.dropdownEl.style.position = 'fixed';
-    this.dropdownEl.style.left = `${inputRect.left}px`;
-    this.dropdownEl.style.width = `${inputRect.width}px`;
     this.dropdownEl.style.zIndex = String(DROPDOWN_Z_INDEX);
     this.dropdownEl.style.display = 'block';
 
     const placement = computeDropdownPlacement(
-      inputRect,
+      anchor,
       dropdownHeight,
       window.innerHeight,
+      { viewportWidth: window.innerWidth },
     );
     this.applyPlacement(placement);
     this.setTriggerExpanded(true);
+    this.attachGlobalListeners();
 
     // Recalculate the position now that the dropdown is displayed, so the
     // actual rendered height (which may differ from the estimate) is used to
@@ -433,8 +459,30 @@ export class AutocompleteDropdown {
     }, 10);
   }
 
+  /** Placement anchor: vertical from the trigger box, horizontal from the
+   *  field row (panel edges align with the field). Falls back to the
+   *  trigger's own rect when there is no row, or the row is degenerate
+   *  (zero width — jsdom, hostile hosts), so standalone comboboxes keep
+   *  their current geometry. */
+  private placementAnchor(inputRect: DOMRect): DropdownAnchor {
+    const rowRect = this.inputEl
+      .closest('.ios-input-row')
+      ?.getBoundingClientRect();
+    if (rowRect && rowRect.width > 0) {
+      return {
+        top: inputRect.top,
+        bottom: inputRect.bottom,
+        left: rowRect.left,
+        width: rowRect.width,
+      };
+    }
+    return inputRect;
+  }
+
   private applyPlacement(placement: DropdownPlacement): void {
     this.dropdownEl.style.top = `${placement.top}px`;
+    this.dropdownEl.style.left = `${placement.left}px`;
+    this.dropdownEl.style.width = `${placement.width}px`;
     this.dropdownEl.style.maxHeight = `${placement.maxHeight}px`;
   }
 
@@ -448,9 +496,10 @@ export class AutocompleteDropdown {
       actualHeight > 0 ? actualHeight : this.maxHeight + SEARCH_INPUT_HEIGHT;
 
     const placement = computeDropdownPlacement(
-      inputRect,
+      this.placementAnchor(inputRect),
       dropdownHeight,
       window.innerHeight,
+      { viewportWidth: window.innerWidth },
     );
     this.applyPlacement(placement);
   }
@@ -464,6 +513,7 @@ export class AutocompleteDropdown {
     this.dispatch({ type: 'close' });
     this.dropdownEl.style.display = 'none';
     this.setTriggerExpanded(false);
+    this.detachGlobalListeners();
 
     // Clear the search input
     const searchInput = this.dropdownEl.querySelector(
@@ -550,6 +600,10 @@ export class AutocompleteDropdown {
     }
 
     this.updateStatus();
+    // Fresh DOM: the incremental-highlight trackers must not point into
+    // the new list — updateHighlight re-applies from the reducer state.
+    this.lastHighlightIndex = -1;
+    this.lastSelectedIndex = -1;
     this.updateHighlight();
 
     // Reposition dropdown after results are rendered (height may have changed)
@@ -562,7 +616,7 @@ export class AutocompleteDropdown {
     this.statusEl.textContent =
       this.filteredOptions.length === 0
         ? this.noResultsText
-        : CARD_FORM_TEXT_EN.optionsFound(this.filteredOptions.length);
+        : this.text.optionsFound(this.filteredOptions.length);
   }
 
   private createResultElement(
@@ -578,6 +632,9 @@ export class AutocompleteDropdown {
     resultEl.setAttribute('data-index', index.toString());
     resultEl.setAttribute('aria-label', option.label);
     resultEl.setAttribute('data-value', option.value);
+    // Selection state lives on every row from creation; the highlight
+    // update flips only the rows whose state changed (see updateHighlight).
+    resultEl.setAttribute('aria-selected', 'false');
     // Position within the filtered set — same affordance the React and
     // Angular rows expose.
     resultEl.setAttribute('aria-setsize', String(this.filteredOptions.length));
@@ -633,26 +690,38 @@ export class AutocompleteDropdown {
   }
 
   private updateHighlight(): void {
-    const selectedIndex = this.getSelectedIndex();
     const results = this.resultsEl.querySelectorAll('.autocomplete-result');
-    results.forEach((el, index) => {
-      if (index === this.highlightedIndex) {
-        el.classList.add('highlighted');
-      } else {
-        el.classList.remove('highlighted');
+    const newHighlight = this.highlightedIndex;
+    const selectedIndex = this.getSelectedIndex();
+
+    // Only the rows whose state actually changed: a highlight move touches
+    // the old and the new row — two nodes, not the whole list. The trackers
+    // reset whenever the DOM is rebuilt (renderResults), so a stale index
+    // can never point into a fresh list.
+    if (this.lastHighlightIndex !== newHighlight) {
+      if (this.lastHighlightIndex >= 0) {
+        results[this.lastHighlightIndex]?.classList.remove('highlighted');
       }
-      // aria-selected stays reserved for the chosen option, matching the
-      // React/Angular bindings; the highlight itself is announced through
-      // aria-activedescendant below.
-      el.setAttribute('aria-selected', String(index === selectedIndex));
-    });
+      if (newHighlight >= 0) {
+        results[newHighlight]?.classList.add('highlighted');
+      }
+      this.lastHighlightIndex = newHighlight;
+    }
+    if (this.lastSelectedIndex !== selectedIndex) {
+      if (this.lastSelectedIndex >= 0) {
+        results[this.lastSelectedIndex]?.setAttribute('aria-selected', 'false');
+      }
+      if (selectedIndex >= 0) {
+        results[selectedIndex]?.setAttribute('aria-selected', 'true');
+      }
+      this.lastSelectedIndex = selectedIndex;
+    }
+
     // The active option is announced from the focused element — the search
     // input — so the IDREF lives there, not on the closed-trigger button.
     this.searchInputEl.setAttribute(
       'aria-activedescendant',
-      this.highlightedIndex >= 0
-        ? (results[this.highlightedIndex]?.id ?? '')
-        : '',
+      newHighlight >= 0 ? (results[newHighlight]?.id ?? '') : '',
     );
   }
 
@@ -661,10 +730,12 @@ export class AutocompleteDropdown {
       '.autocomplete-result.highlighted',
     );
     if (highlighted) {
-      highlighted.scrollIntoView({
-        block: 'nearest',
-        behavior: 'smooth',
-      });
+      highlighted.scrollIntoView(
+        reducedMotionScrollOptions({
+          block: 'nearest',
+          behavior: 'smooth',
+        }),
+      );
     }
   }
 
@@ -708,11 +779,36 @@ export class AutocompleteDropdown {
     this.renderResults();
   }
 
-  public destroy(): void {
-    // Remove global event listeners to prevent memory leaks
+  /**
+   * The global listeners (outside-click close, resize/scroll repositioning)
+   * live only while the dropdown is open: open() attaches them, close()
+   * detaches them, and destroy() detaches whatever remains — a closed
+   * dropdown never holds document/window listeners for its lifetime.
+   */
+  private attachGlobalListeners(): void {
+    // Click outside to close - use capture phase to check before other handlers
+    document.addEventListener('click', this.documentClickHandler, true);
+
+    // Keep the fixed-position dropdown attached to its trigger while the
+    // window resizes or the page scrolls.
+    window.addEventListener('resize', this.windowResizeHandler, {
+      passive: true,
+    });
+    window.addEventListener('scroll', this.windowScrollHandler, {
+      passive: true,
+      capture: true,
+    });
+  }
+
+  private detachGlobalListeners(): void {
     document.removeEventListener('click', this.documentClickHandler, true);
     window.removeEventListener('resize', this.windowResizeHandler);
     window.removeEventListener('scroll', this.windowScrollHandler, true);
+  }
+
+  public destroy(): void {
+    // Remove global event listeners to prevent memory leaks
+    this.detachGlobalListeners();
     this.resultsEl.removeEventListener('click', this.resultsClickHandler);
     this.resultsEl.removeEventListener('mousemove', this.resultsMouseMoveHandler);
 

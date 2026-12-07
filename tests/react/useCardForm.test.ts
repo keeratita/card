@@ -3,6 +3,7 @@ import { act, renderHook } from '@testing-library/react';
 import type { ChangeEvent, FocusEvent } from 'react';
 import { useCardForm, CardFormValues, UseCardFormParams } from '../../src/react/useCardForm';
 import type { PaymentGateway } from '../../src/core/domain/card';
+import { ApiValidationError } from '../../src/core/adapters/base';
 
 /**
  * Returns a controllable promise so tests can step through the tokenize flow.
@@ -291,6 +292,129 @@ describe('React useCardForm Hook', () => {
     });
   });
 
+  describe('active-field validation (preset parity)', () => {
+    const fillCore = (result: { current: ReturnType<typeof useCardForm> }) => {
+      act(() => {
+        result.current.setFieldValue('number', VALID_CARD_VALUES.number);
+        result.current.setFieldValue('expiry', VALID_CARD_VALUES.expiry);
+        result.current.setFieldValue('cvc', VALID_CARD_VALUES.cvc);
+        result.current.setFieldValue('name', VALID_CARD_VALUES.name);
+      });
+    };
+
+    const makeTokenize = () =>
+      vi.fn().mockResolvedValue({ id: 'tok_1', gateway: 'stripe', raw: {} });
+
+    it('blocks submit while untouched preset fields are empty', async () => {
+      const tokenize = makeTokenize();
+      const onError = vi.fn();
+      const { result } = renderHook(() =>
+        useCardForm({
+          adapter: createMockAdapter(tokenize),
+          preset: 'us',
+          onError,
+        }),
+      );
+      fillCore(result);
+
+      await act(async () => {
+        await result.current.handleSubmit();
+      });
+
+      // Vanilla and Angular block this submit; React must too — the untouched
+      // ZIP/country render as required and must not slip through to the vault.
+      expect(tokenize).not.toHaveBeenCalled();
+      expect(result.current.errors.postalCode).toBeTruthy();
+      expect(result.current.errors.country).toBeTruthy();
+      expect(onError).toHaveBeenCalledTimes(1);
+    });
+
+    it('tokenizes once the preset fields are filled', async () => {
+      const tokenize = makeTokenize();
+      const { result } = renderHook(() =>
+        useCardForm({ adapter: createMockAdapter(tokenize), preset: 'us' }),
+      );
+      fillCore(result);
+      act(() => {
+        result.current.setFieldValue('postalCode', '10001');
+        result.current.setFieldValue('country', 'US');
+      });
+
+      await act(async () => {
+        await result.current.handleSubmit();
+      });
+
+      expect(tokenize).toHaveBeenCalledTimes(1);
+      const card = tokenize.mock.calls[0][0] as Record<string, string | undefined>;
+      expect(card.postalCode).toBe('10001');
+      expect(card.country).toBe('US');
+    });
+
+    it('keeps addressLine2 optional when it is active', async () => {
+      const tokenize = makeTokenize();
+      const { result } = renderHook(() =>
+        useCardForm({
+          adapter: createMockAdapter(tokenize),
+          fields: ['addressLine1', 'addressLine2'],
+        }),
+      );
+      fillCore(result);
+      act(() => {
+        result.current.setFieldValue('addressLine1', '1 Main St');
+      });
+
+      await act(async () => {
+        await result.current.handleSubmit();
+      });
+
+      expect(tokenize).toHaveBeenCalledTimes(1);
+      const card = tokenize.mock.calls[0][0] as Record<string, string | undefined>;
+      expect(card.addressLine1).toBe('1 Main St');
+      expect(card.addressLine2).toBeUndefined();
+    });
+
+    it('still validates and sends optional values outside the active set', async () => {
+      const tokenize = makeTokenize();
+      const { result } = renderHook(() =>
+        useCardForm({
+          adapter: createMockAdapter(tokenize),
+          initialValues: { email: 'jane@example.com' },
+        }),
+      );
+      fillCore(result);
+
+      await act(async () => {
+        await result.current.handleSubmit();
+      });
+
+      // React's long-standing value-driven contract: an optional field the
+      // consumer set a value for participates in validation and shipping
+      // even when it is not in the active set (the with-directives example
+      // renders a postalCode FormField without activating it). The active
+      // set is the parity guarantee for untouched required fields; this is
+      // the complementary guarantee for values a custom UI did render.
+      expect(tokenize).toHaveBeenCalledTimes(1);
+      const card = tokenize.mock.calls[0][0] as Record<string, string | undefined>;
+      expect(card.email).toBe('jane@example.com');
+    });
+
+    it('normalizes pasted four-digit-year expiries on input', () => {
+      const tokenize = makeTokenize();
+      const { result } = renderHook(() =>
+        useCardForm({ adapter: createMockAdapter(tokenize) }),
+      );
+
+      act(() => {
+        result.current.setFieldValue('expiry', '12/2025');
+      });
+
+      // The autofill/paste shape must survive as "12 / 25" — the input path
+      // routes through reformatExpiryDate, which reduces the 4-digit year
+      // before formatExpiry truncates (the old path corrupted it to 12 / 20).
+      expect(result.current.values.expiry).toBe('12 / 25');
+    });
+  });
+
   describe('handleSubmit', () => {
     it('should reject invalid forms without calling tokenize', async () => {
       const tokenize = vi.fn(createMockAdapter().tokenize);
@@ -310,10 +434,14 @@ describe('React useCardForm Hook', () => {
       expect(result.current.paymentError).toBe(
         'Please correct the invalid fields above.',
       );
-      // The documented onError contract covers client-side validation failures
-      expect(onError).toHaveBeenCalledWith(
-        new Error('Please correct the invalid fields above.'),
-      );
+      // The documented onError contract covers client-side validation
+      // failures — delivered as a typed error (code validation_error) so
+      // consumers can branch programmatically instead of matching strings.
+      expect(onError).toHaveBeenCalledTimes(1);
+      const error = onError.mock.calls[0][0] as ApiValidationError;
+      expect(error).toBeInstanceOf(ApiValidationError);
+      expect(error.message).toBe('Please correct the invalid fields above.');
+      expect(error.code).toBe('validation_error');
     });
 
     it('should tokenize, await onSubmit, then mask the number and clear the CVC', async () => {
@@ -465,6 +593,94 @@ describe('React useCardForm Hook', () => {
         new Error('Payment processing failed. Please try again.'),
       );
       expect(result.current.isTokenizing).toBe(false);
+    });
+
+    it('falls back to the shared failure copy when the Error carries no message', async () => {
+      // An Error with an empty message must not render an empty banner —
+      // the lang-table copy is the floor for every failed phase.
+      const tokenize = vi.fn().mockRejectedValue(new Error(''));
+      const adapter = createMockAdapter(tokenize as PaymentGateway['tokenize']);
+      const { result } = renderHook(() => useCardForm({ adapter }));
+
+      act(() => {
+        Object.entries(VALID_CARD_VALUES).forEach(([name, value]) => {
+          result.current.setFieldValue(name as keyof CardFormValues, value);
+        });
+      });
+
+      await act(async () => {
+        await result.current.handleSubmit();
+      });
+
+      expect(result.current.paymentError).toBe(
+        'Payment processing failed. Please try again.',
+      );
+    });
+
+    it('exposes the resolved text surface and honors overrides in the failed copy', async () => {
+      // An empty-message Error must fall back to the (overridden) copy.
+      const tokenize = vi.fn().mockRejectedValue(new Error(''));
+      const { result } = renderHook(() =>
+        useCardForm({
+          adapter: createMockAdapter(tokenize as PaymentGateway['tokenize']),
+          text: { paymentFailed: 'Zahlung fehlgeschlagen.' },
+        }),
+      );
+
+      expect(result.current.text.paymentFailed).toBe(
+        'Zahlung fehlgeschlagen.',
+      );
+      // Entries without an override keep the shipped copy.
+      expect(result.current.text.submitDefault).toBe('Pay Now');
+
+      act(() => {
+        Object.entries(VALID_CARD_VALUES).forEach(([name, value]) => {
+          result.current.setFieldValue(name as keyof CardFormValues, value);
+        });
+      });
+
+      await act(async () => {
+        await result.current.handleSubmit();
+      });
+
+      expect(result.current.paymentError).toBe('Zahlung fehlgeschlagen.');
+    });
+
+    it('exposes the success summary: token id, brand, and masked preset fields', async () => {
+      const tokenize = vi.fn().mockResolvedValue({
+        id: 'tok_sum',
+        gateway: 'stripe',
+        raw: {},
+      });
+      const { result } = renderHook(() =>
+        useCardForm({
+          adapter: createMockAdapter(tokenize as PaymentGateway['tokenize']),
+          preset: 'contact',
+        }),
+      );
+
+      act(() => {
+        Object.entries(VALID_CARD_VALUES).forEach(([name, value]) => {
+          result.current.setFieldValue(name as keyof CardFormValues, value);
+        });
+        result.current.setFieldValue('email', 'jane@example.com');
+        result.current.setFieldValue('phone', '+66812345678');
+      });
+
+      await act(async () => {
+        await result.current.handleSubmit();
+      });
+
+      // Pin the masked display the panel renders: email keeps its first
+      // character, phone only its last two digits.
+      expect(result.current.successSummary).toEqual({
+        tokenId: 'tok_sum',
+        brand: 'VISA',
+        items: [
+          { label: 'Email', value: 'j***@***.com', masked: true },
+          { label: 'Phone', value: '+***-****78', masked: true },
+        ],
+      });
     });
 
     it('should ignore re-entrant submits while a tokenize is in flight', async () => {

@@ -19,13 +19,16 @@ import {
   getFieldDisplayText,
   ALWAYS_OPTIONAL_FIELDS,
 } from '../core/domain/optional-fields';
-import { COUNTRIES } from '../data/countries';
+import { COUNTRIES, getCountryByCode } from '../data/countries';
 import type { Country } from '../data/countries';
 import { escapeHtml } from '../core/security';
-import { CARD_FORM_TEXT_EN } from '../lang/en';
+import {
+  resolveCardFormText,
+  type CardFormText,
+  type CardFormTextOverrides,
+} from '../lang/text';
 import {
   filterCountries,
-  findCountryByCode,
   comboboxReduce,
   comboboxKeyCommand,
   isComboboxKeyHandled,
@@ -49,13 +52,15 @@ let nextInstanceId = 0;
   host: {
     '(document:click)': 'onDocumentClick($event)',
     '(window:resize)': 'onWindowResize()',
+    '(window:scroll)': 'onWindowScroll()',
   },
   styles: [`
-    /* Dark-first chrome mirroring the library house style — the React
-       binding's .country-autocomplete-* rules in src/vanilla/styles.scss
-       and the vanilla combobox — so all three bindings look identical:
-       translucent white controls on dark glass, iOS-blue focus, rgba text
-       scale ($text-primary #fff / $text-secondary rgba(255,255,255,0.55)). */
+    /* Dark-first chrome mirroring the library house style. Every palette,
+       effect, and motion value consumes the same --kg-* token layer the
+       stylesheet defines — custom properties pierce Angular's view
+       encapsulation, so a theme block retimes all three bindings at once.
+       Structure stays inline so the component is self-contained without
+       the shared stylesheet. */
     .country-select-wrapper {
       position: relative;
     }
@@ -66,34 +71,40 @@ let nextInstanceId = 0;
       justify-content: space-between;
       gap: 10px;
       padding: 12px 14px;
-      border: 1.5px solid rgba(255, 255, 255, 0.1);
+      border: 1.5px solid var(--kg-border, rgba(255, 255, 255, 0.08));
       border-radius: 8px;
-      background-color: rgba(255, 255, 255, 0.05);
-      color: #ffffff;
+      background-color: var(--kg-surface-raised, rgba(255, 255, 255, 0.05));
+      color: var(--kg-text, #ffffff);
       cursor: pointer;
       transition: all 0.15s ease;
       font-size: 15px;
+      /* Tier 2 edge cue — the same lit-rim inset the sheet's glass surfaces
+         carry, so the trigger reads as cut glass inside the form. */
+      box-shadow: inset 0 1px 0 var(--kg-rim-lit, rgba(255, 255, 255, 0.34));
     }
 
     .country-select-trigger:hover {
-      border-color: rgba(255, 255, 255, 0.25);
-      background-color: rgba(255, 255, 255, 0.07);
+      border-color: var(--kg-hover-border, rgba(255, 255, 255, 0.25));
+      background-color: var(--kg-hover, rgba(255, 255, 255, 0.08));
     }
 
     .country-select-trigger.open {
-      border-color: #0a84ff;
-      box-shadow: 0 0 0 3px rgba(10, 132, 255, 0.12);
+      border-color: var(--kg-accent, #0a84ff);
+      box-shadow:
+        inset 0 1px 0 var(--kg-rim-lit, rgba(255, 255, 255, 0.34)),
+        0 0 0 3px var(--kg-focus-ring, rgba(10, 132, 255, 0.12));
     }
 
     .country-select-trigger:focus-visible {
-      outline: none;
-      border-color: #0a84ff;
-      box-shadow: 0 0 0 3px rgba(10, 132, 255, 0.12);
+      /* The unified focus language: the same outline ring the stylesheet
+         paints for every other interactive element across the bindings. */
+      outline: 2px solid var(--kg-accent, #0a84ff);
+      outline-offset: 2px;
     }
 
     .country-select-trigger.invalid {
-      border-color: #ff453a;
-      background-color: rgba(255, 69, 58, 0.08);
+      border-color: var(--kg-danger, #ff453a);
+      background-color: var(--kg-danger-soft, rgba(255, 69, 58, 0.08));
     }
 
     .country-select-display {
@@ -108,18 +119,18 @@ let nextInstanceId = 0;
     }
 
     .country-select-name {
-      color: #ffffff;
+      color: var(--kg-text, #ffffff);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
 
     .country-select-placeholder {
-      color: rgba(255, 255, 255, 0.55);
+      color: var(--kg-text-muted, rgba(255, 255, 255, 0.55));
     }
 
     .country-select-arrow {
-      color: rgba(255, 255, 255, 0.5);
+      color: var(--kg-icon, rgba(255, 255, 255, 0.5));
       font-size: 12px;
       transition: transform 0.2s ease;
     }
@@ -129,48 +140,63 @@ let nextInstanceId = 0;
     }
 
     .country-select-dropdown {
-      position: absolute;
-      top: calc(100% + 4px);
-      left: 0;
-      right: 0;
-      background: rgba(10, 11, 14, 0.95);
-      backdrop-filter: blur(40px) saturate(190%);
-      -webkit-backdrop-filter: blur(40px) saturate(190%);
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      border-radius: 14px;
-      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(255, 255, 255, 0.05);
+      /* Fixed, like the React/vanilla dropdowns: escapes overflow-clipping
+         ancestors. top/left/width are computed from the trigger's rect
+         (see updateDropdownPosition); before the first computation the
+         static-flow position is the graceful fallback. */
+      position: fixed;
+      /* Tier 1 recipe in lockstep with the kg-glass-panel mixin: fallbacks
+         aligned with the token defaults (the old 40px/0.95 literals predated
+         Refined Glass), the uniform border replaced by the directional edge
+         stack, and the saturate routed through --kg-saturate-panel. */
+      background: var(--kg-panel, rgba(16, 18, 24, 0.92));
+      backdrop-filter: blur(var(--kg-blur-panel, 20px)) saturate(var(--kg-saturate-panel, 190%));
+      -webkit-backdrop-filter: blur(var(--kg-blur-panel, 20px)) saturate(var(--kg-saturate-panel, 190%));
+      border: none;
+      border-radius: var(--kg-radius-panel, 14px);
+      /* Lockstep with the kg-glass-panel mixin: no min-width — the panel
+         is sized inline from the field row (trigger fallback), so its
+         edges align with the field. */
+      background-image: linear-gradient(115deg, transparent 42%, var(--kg-sheen-cool, rgba(255, 255, 255, 0.04)) 50%, transparent 58%);
+      box-shadow:
+        inset 0 1px 0 var(--kg-rim-lit, rgba(255, 255, 255, 0.34)),
+        inset 0 -1px 0 var(--kg-rim-faint, rgba(255, 255, 255, 0.08)),
+        inset 0 0 0 1px var(--kg-edge-hairline, rgba(255, 255, 255, 0.16)),
+        inset 0 0 18px var(--kg-edge-refract, rgba(0, 0, 0, 0.34)),
+        var(--kg-shadow-panel, 0 20px 40px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(255, 255, 255, 0.05));
       overflow: hidden;
     }
 
     .country-select-search {
       padding: 12px;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      border-bottom: 1px solid var(--kg-border, rgba(255, 255, 255, 0.08));
     }
 
     .country-select-search-input {
       width: 100%;
       padding: 10px 12px;
-      border: 1px solid rgba(255, 255, 255, 0.1);
+      border: 1px solid var(--kg-border, rgba(255, 255, 255, 0.08));
       border-radius: 8px;
-      background-color: rgba(255, 255, 255, 0.05);
-      color: #ffffff;
+      background-color: var(--kg-surface-raised, rgba(255, 255, 255, 0.05));
+      color: var(--kg-text, #ffffff);
       font-size: 14px;
       transition: all 0.15s ease;
       box-sizing: border-box;
     }
 
     .country-select-search-input::placeholder {
-      color: rgba(255, 255, 255, 0.3);
+      color: var(--kg-text-faint, rgba(255, 255, 255, 0.3));
     }
 
-    .country-select-search-input:focus {
-      outline: none;
-      border-color: #0a84ff;
-      box-shadow: 0 0 0 3px rgba(10, 132, 255, 0.12);
+    .country-select-search-input:focus-visible {
+      /* Same unified outline ring as the trigger — and as every focusable
+         element in the stylesheet. */
+      outline: 2px solid var(--kg-accent, #0a84ff);
+      outline-offset: 2px;
     }
 
     .country-select-list {
-      max-height: 240px;
+      /* Height is bound inline from DROPDOWN_DEFAULT_MAX_HEIGHT. */
       overflow-y: auto;
     }
 
@@ -183,12 +209,12 @@ let nextInstanceId = 0;
     }
 
     .country-select-list::-webkit-scrollbar-thumb {
-      background: rgba(255, 255, 255, 0.2);
+      background: var(--kg-scrollbar, rgba(255, 255, 255, 0.2));
       border-radius: 3px;
     }
 
     .country-select-list::-webkit-scrollbar-thumb:hover {
-      background: rgba(255, 255, 255, 0.3);
+      background: var(--kg-scrollbar-hover, rgba(255, 255, 255, 0.3));
     }
 
     .country-select-item {
@@ -201,23 +227,23 @@ let nextInstanceId = 0;
     }
 
     .country-select-item:hover {
-      background-color: rgba(255, 255, 255, 0.08);
+      background-color: var(--kg-hover, rgba(255, 255, 255, 0.08));
     }
 
     .country-select-item.selected {
-      background-color: rgba(10, 132, 255, 0.15);
+      background-color: var(--kg-selected, rgba(10, 132, 255, 0.15));
     }
 
     /* Keyboard highlight must stay unmistakable next to hover (0.08 white)
        and the selected row (0.15 blue): the stronger translucent brand
        blue matches the React binding's .country-autocomplete-item. */
     .country-select-item.highlighted {
-      background-color: rgba(10, 132, 255, 0.2);
+      background-color: var(--kg-highlight, rgba(10, 132, 255, 0.2));
     }
 
     .country-select-item.highlighted .country-select-item-name,
     .country-select-item.highlighted .country-select-item-code {
-      color: #fff;
+      color: var(--kg-text, #fff);
     }
 
     .country-select-item-flag {
@@ -226,19 +252,19 @@ let nextInstanceId = 0;
 
     .country-select-item-name {
       flex: 1;
-      color: #ffffff;
+      color: var(--kg-text, #ffffff);
       font-size: 14px;
     }
 
     .country-select-item-code {
-      color: rgba(255, 255, 255, 0.55);
+      color: var(--kg-text-muted, rgba(255, 255, 255, 0.55));
       font-size: 12px;
     }
 
     .country-select-no-results {
       padding: 20px;
       text-align: center;
-      color: rgba(255, 255, 255, 0.55);
+      color: var(--kg-text-muted, rgba(255, 255, 255, 0.55));
       font-size: 14px;
     }
 
@@ -250,12 +276,12 @@ let nextInstanceId = 0;
       display: block;
       margin-bottom: 8px;
       font-weight: 500;
-      color: rgba(255, 255, 255, 0.55);
+      color: var(--kg-text-muted, rgba(255, 255, 255, 0.55));
       font-size: 14px;
     }
 
     .ios-label .required-star {
-      color: #ff453a;
+      color: var(--kg-danger, #ff453a);
     }
 
     .visually-hidden {
@@ -322,6 +348,9 @@ let nextInstanceId = 0;
           <div
             class="country-select-dropdown"
             [style.zIndex]="dropdownZIndex"
+            [style.top.px]="dropdownPosition()?.top"
+            [style.left.px]="dropdownPosition()?.left"
+            [style.width.px]="dropdownPosition()?.width"
             (click)="$event.stopPropagation()"
           >
             <!-- Search -->
@@ -331,9 +360,10 @@ let nextInstanceId = 0;
                 type="text"
                 class="country-select-search-input"
                 [id]="searchId"
+                autocomplete="off"
                 role="combobox"
-                [placeholder]="searchPlaceholder"
-                [attr.aria-label]="searchPlaceholder"
+                [placeholder]="searchPlaceholder()"
+                [attr.aria-label]="searchAriaLabel()"
                 [attr.aria-expanded]="isOpen()"
                 [attr.aria-haspopup]="'listbox'"
                 [attr.aria-autocomplete]="'list'"
@@ -384,8 +414,15 @@ let nextInstanceId = 0;
               }
             </div>
 
-            <!-- Polite announcement of the filtered result count -->
-            <div class="visually-hidden country-select-status" role="status" aria-live="polite">
+            <!-- Polite announcement of the filtered result count. The inline
+                 SR-only styles mirror .visually-hidden: apps that skip the
+                 library stylesheet must not render the live-region text. -->
+            <div
+              class="visually-hidden country-select-status"
+              style="position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0"
+              role="status"
+              aria-live="polite"
+            >
               {{ listStatus() }}
             </div>
           </div>
@@ -404,8 +441,17 @@ export class CountrySelectComponent {
   preset = input<CardFormPreset>('none');
   invalid = input<boolean>(false);
   required = input<boolean>(true);
+  /** Additive copy overrides for the component's own strings (search
+   *  placeholder, result-count announcements) — merged over the shipped
+   *  defaults. */
+  text = input<CardFormTextOverrides | undefined>(undefined);
 
   readonly countries = COUNTRIES;
+
+  /** The resolved text surface for this instance. */
+  private readonly resolvedText = computed<CardFormText>(() =>
+    resolveCardFormText(this.text()),
+  );
 
   /** Signal-derived label/placeholder (`computed()` instead of getters). */
   readonly label = computed(() => {
@@ -418,7 +464,14 @@ export class CountrySelectComponent {
     return placeholder;
   });
 
-  readonly searchPlaceholder = CARD_FORM_TEXT_EN.searchCountries;
+  readonly searchPlaceholder = computed(() => this.resolvedText().searchCountries);
+
+  /** The search input's accessible name — the dedicated aria copy, not
+   *  the placeholder text (parity with the React/vanilla country
+   *  comboboxes). */
+  readonly searchAriaLabel = computed(
+    () => this.resolvedText().searchCountriesAria,
+  );
 
   /** Layout facts of the dropdown (kept in sync with the styles block). */
   private static readonly LIST_MAX_HEIGHT = DROPDOWN_DEFAULT_MAX_HEIGHT;
@@ -451,14 +504,24 @@ export class CountrySelectComponent {
   /** Max height of the list, clamped to the viewport on open. */
   listMaxHeight = signal(CountrySelectComponent.LIST_MAX_HEIGHT);
 
+  /** Fixed-position coordinates for the open dropdown, computed from the
+   *  trigger's rect. Null until the first computation — the CSS static-flow
+   *  position is the graceful fallback for that sliver. */
+  private readonly dropdownPosition = signal<{
+    top: number;
+    left: number;
+    width: number;
+  } | null>(null);
+
   /** Popover stacking, shared with the other two bindings through core. */
   readonly dropdownZIndex = DROPDOWN_Z_INDEX;
 
-  // Selected country computed from value input
+  // Selected country computed from value input — O(1) through the data
+  // module's lazy index; the render path must not scan the country list.
   selectedCountry = computed(() => {
     const value = this.value();
     if (!value) return null;
-    return findCountryByCode(value) || null;
+    return getCountryByCode(value) || null;
   });
 
   // Filtered countries based on search query
@@ -492,7 +555,7 @@ export class CountrySelectComponent {
 
   /** No-results copy shared with the live-region announcement. */
   readonly noResultsText = computed(() =>
-    CARD_FORM_TEXT_EN.noCountriesFound(this.searchQuery()),
+    this.resolvedText().noCountriesFound(this.searchQuery()),
   );
 
   /** Text for the polite live region (result count / no-results feedback). */
@@ -501,7 +564,7 @@ export class CountrySelectComponent {
     const count = this.filteredCountries().length;
     return count === 0
       ? this.noResultsText()
-      : CARD_FORM_TEXT_EN.countriesFound(count);
+      : this.resolvedText().countriesFound(count);
   });
 
   /**
@@ -528,10 +591,9 @@ export class CountrySelectComponent {
     if (this.isOpen()) return;
     this.dispatch({ type: 'open' });
 
-    // Clamp the list to the viewport below the trigger so it never
-    // renders off-screen at the bottom of the page. Shared placement
-    // math with `forceBelow` (this dropdown always renders below).
-    this.updateListMaxHeight();
+    // Position the fixed dropdown under its trigger and clamp the list to
+    // the viewport below it, so it never renders off-screen.
+    this.updateDropdownPosition();
 
     // Focus the search input once the open state has rendered. A
     // `setTimeout(0)` raced change detection and could fire before the
@@ -548,31 +610,81 @@ export class CountrySelectComponent {
     );
   }
 
-  /** Re-clamps the list when the viewport resizes while open (rAF-coalesced). */
-  private resizeQueued = false;
-  onWindowResize(): void {
-    if (!this.isOpen() || this.resizeQueued) return;
-    this.resizeQueued = true;
+  /** rAF-coalesced reposition (scroll/resize while open). */
+  private repositionQueued = false;
+
+  private scheduleReposition(): void {
+    if (!this.isOpen() || this.repositionQueued) return;
+    this.repositionQueued = true;
     requestAnimationFrame(() => {
-      this.resizeQueued = false;
+      this.repositionQueued = false;
       if (this.isOpen()) {
-        this.updateListMaxHeight();
+        this.updateDropdownPosition();
       }
     });
   }
 
-  private updateListMaxHeight(): void {
-    const rect = this.hostElement.nativeElement.getBoundingClientRect();
+  onWindowResize(): void {
+    this.scheduleReposition();
+  }
+
+  /** The page scrolled: the fixed dropdown must follow its trigger. */
+  onWindowScroll(): void {
+    this.scheduleReposition();
+  }
+
+  /** The trigger element — the viewChild when the shipped AOT build
+   *  resolves signal queries, the stable id otherwise (this repo's JIT test
+   *  harness never wires them; see the note at the top of
+   *  tests/angular/country-select.test.ts). */
+  private triggerElement(): HTMLElement | null {
+    return (
+      this.triggerRef()?.nativeElement ??
+      this.hostElement.nativeElement.querySelector(`#${this.triggerId}`)
+    );
+  }
+
+  /**
+   * Positions the fixed dropdown under its trigger and clamps the list to
+   * the viewport below it — shared placement math with `forceBelow` (this
+   * dropdown always renders below), parity with the React/vanilla bindings'
+   * fixed positioning. Recomputed on open and on scroll/resize while open,
+   * so the panel escapes overflow-clipping ancestors and stays attached to
+   * the trigger.
+   */
+  private updateDropdownPosition(): void {
+    const trigger = this.triggerElement();
+    if (!trigger) return;
+    const rect = trigger.getBoundingClientRect();
+    const rowRect =
+      trigger.closest('.ios-input-row')?.getBoundingClientRect();
+    // Panel edges align with the field row (label + trigger); the trigger's
+    // own rect is the fallback when there is no row, or a degenerate zero-
+    // width row (jsdom, hostile hosts).
+    const anchor =
+      rowRect && rowRect.width > 0
+        ? {
+            top: rect.top,
+            bottom: rect.bottom,
+            left: rowRect.left,
+            width: rowRect.width,
+          }
+        : rect;
     // Ask the shared placement math for the height of the *whole* dropdown
     // (search row + list), then hand the remainder to the list. Clamping the
     // list alone would let the search row push it past the viewport bottom.
-    const available = computeDropdownPlacement(
-      rect,
+    const placement = computeDropdownPlacement(
+      anchor,
       CountrySelectComponent.LIST_MAX_HEIGHT +
         CountrySelectComponent.SEARCH_ROW_OFFSET,
       window.innerHeight,
-      { forceBelow: true },
-    ).maxHeight;
+      { viewportWidth: window.innerWidth },
+    );
+    this.dropdownPosition.set({
+      top: placement.top,
+      left: placement.left,
+      width: placement.width,
+    });
     // Keep the list bottom inside the viewport (subtract the trigger→list
     // gap + search row height), but never collapse to an unusable height:
     // an invisible list is worse than one the user can scroll at the fold.
@@ -581,7 +693,7 @@ export class CountrySelectComponent {
         CountrySelectComponent.LIST_MIN_HEIGHT,
         Math.min(
           CountrySelectComponent.LIST_MAX_HEIGHT,
-          available - CountrySelectComponent.SEARCH_ROW_OFFSET,
+          placement.maxHeight - CountrySelectComponent.SEARCH_ROW_OFFSET,
         ),
       ),
     );
@@ -653,14 +765,7 @@ export class CountrySelectComponent {
 
   /** Returns focus to the trigger so keyboard users stay in the tab order. */
   private focusTrigger(): void {
-    // The shipped AOT build resolves the `viewChild` signal query; this
-    // repo's JIT test harness does not wire signal queries at all (see the
-    // note at the top of tests/angular/country-select.test.ts), so fall
-    // back to the trigger's stable id in that environment.
-    const trigger =
-      this.triggerRef()?.nativeElement ??
-      this.hostElement.nativeElement.querySelector(`#${this.triggerId}`);
-    trigger?.focus();
+    this.triggerElement()?.focus();
   }
 
   // Keyboard navigation
@@ -681,6 +786,11 @@ export class CountrySelectComponent {
     });
     if (!isComboboxKeyHandled(command)) return;
     event.preventDefault();
+    // A consumed key must not bubble to document-level handlers: without
+    // this, Escape closing the dropdown also triggers any document-level
+    // Escape listener (e.g. a host page's modal). React already stops
+    // propagation — parity.
+    event.stopPropagation();
 
     if (command.type === 'open') {
       this.openDropdown();

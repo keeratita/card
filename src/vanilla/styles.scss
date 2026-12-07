@@ -1,14 +1,291 @@
-/* iOS 17 Translucent Credit Card Styling with Liquid Glass aesthetics */
+/* iOS 17 Translucent Credit Card Styling — Refined Glass.
+   A clean, professional, minimal take on the liquid-glass identity:
+   opaque-leaning surfaces, one accent, a bounded blur budget, and
+   AA contrast throughout. Every visual value routes through a custom
+   property; consuming rules keep the pre-theme literal as their var()
+   fallback, and themes override tokens on a scope class — never
+   individual rules. */
 
-$ios-blue: #0a84ff;
-$ios-red: #ff453a;
-$ios-red-light: rgba(255, 69, 58, 0.08);
-$ios-green: #30d158;
-$card-bg: rgba(255, 255, 255, 0.03);
-$input-bg: rgba(255, 255, 255, 0.05);
-$text-primary: #ffffff;
-$text-secondary: rgba(255, 255, 255, 0.55);
-$border-color: rgba(255, 255, 255, 0.08);
+/* Dark and light token sets live in mixins so the automatic media block
+   and the forced theme classes cannot drift apart. The light set only
+   declares what differs; geometry, type, motion, and z stay on :root. */
+@mixin kg-tokens-dark {
+  color-scheme: dark;
+
+  /* palette — contrast verified against the dark surface (#191c23): */
+  --kg-accent: #0a84ff;                 /* 4.7:1 — rings, borders, highlights */
+  --kg-cta-bg: #0062cc;                 /* white on top = 5.8:1 (old button 3.65 ✗) */
+  --kg-cta-fg: #ffffff;
+  --kg-danger: #ff453a;                 /* 5.0:1 */
+  --kg-danger-soft: rgba(255, 69, 58, 0.1);
+  --kg-success: #30d158;                /* 8.4:1 */
+  --kg-success-fg: #08290f;             /* on --kg-success = 7.8:1 (white was 2.0 ✗) */
+  --kg-success-soft: rgba(48, 209, 88, 0.1);
+  --kg-success-border: rgba(48, 209, 88, 0.25);
+  --kg-text: #ffffff;
+  --kg-text-muted: rgba(255, 255, 255, 0.55); /* 6.0:1 */
+  --kg-text-faint: rgba(255, 255, 255, 0.58);  /* 6.5:1 — placeholder (old 0.2 was 1.9 ✗) */
+  --kg-border: rgba(255, 255, 255, 0.08);
+  --kg-border-strong: rgba(255, 255, 255, 0.14);
+  --kg-hover-border: rgba(255, 255, 255, 0.25);
+  --kg-icon: rgba(255, 255, 255, 0.5);
+  --kg-hover: rgba(255, 255, 255, 0.08);
+  --kg-selected: rgba(10, 132, 255, 0.15);
+  --kg-highlight: rgba(10, 132, 255, 0.22);
+  --kg-focus-ring: rgba(10, 132, 255, 0.14);
+  --kg-scrollbar: rgba(255, 255, 255, 0.2);
+  --kg-scrollbar-hover: rgba(255, 255, 255, 0.3);
+  --kg-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='rgba(255, 255, 255, 0.5)' d='M2.5 4.5L6 8l3.5-3.5' stroke='rgba(255, 255, 255, 0.5)' stroke-width='1.5' fill='none'/%3E%3C/svg%3E");
+
+  /* surfaces & atmosphere — the container paints its own backdrop so the
+     glass reads on any host page, and the card faces stay legible on any
+     page without a blur filter. */
+  --kg-atmosphere: linear-gradient(165deg, #171a21 0%, #10131a 100%);
+  --kg-surface: rgba(255, 255, 255, 0.04);
+  --kg-surface-raised: rgba(255, 255, 255, 0.06);
+  --kg-panel: rgba(16, 18, 24, 0.92);
+  --kg-modal-bg: rgba(16, 18, 24, 0.88);
+  --kg-scrim: rgba(0, 0, 0, 0.65);
+  /* Liquid Glass face — a translucent wash plus directional edge lighting.
+     An opaque face reads as flat regardless of lighting (the material is
+     defined by content passing through it), and a uniform border with
+     symmetric decorative tints is the glassmorphism tell. So the face is a
+     low-alpha wash, the edge is an asymmetric inset-shadow stack (lit top
+     rim, faint bottom rim, hairline, inner refraction vignette), and a
+     directional sheen band replaces the mirrored radials; a small token-gated
+     backdrop frost (--kg-blur-face) adds the ambient pickup, with the
+     flip-window guard keeping only one filtered face animating. */
+  --kg-face-tint: rgba(29, 33, 43, var(--kg-glass-opacity, 0.72));
+  --kg-rim-lit: rgba(255, 255, 255, 0.34);
+  --kg-rim-faint: rgba(255, 255, 255, 0.08);
+  --kg-edge-hairline: rgba(255, 255, 255, 0.16);
+  --kg-edge-refract: rgba(0, 0, 0, 0.34);
+  --kg-sheen-hot: rgba(255, 255, 255, 0.16);
+  --kg-sheen-cool: rgba(255, 255, 255, 0.04);
+  --kg-signature: rgba(255, 255, 255, 0.05);
+  --kg-signature-alt: rgba(255, 255, 255, 0.1);
+
+  /* effects — blur budget: real backdrop-filter only on the modal overlay
+     and the dropdown panels. Everything else reads as glass through
+     gradients and alpha alone. */
+  --kg-blur-panel: 20px;
+  --kg-blur-overlay: 20px;
+  --kg-shadow-card: 0 20px 40px rgba(0, 0, 0, 0.5);
+  --kg-shadow-panel: 0 20px 40px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(255, 255, 255, 0.05);
+
+  /* geometry */
+  --kg-radius-card: 20px;
+  --kg-radius-panel: 14px;
+  --kg-radius-modal: 24px;
+  --kg-radius-container: 24px;
+  --kg-radius-pill: 9999px;
+
+  /* type */
+  --kg-font: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --kg-font-mono: "Courier New", Courier, monospace;
+
+  /* motion */
+  --kg-duration-fast: 0.2s;
+  --kg-duration-modal: 0.3s;
+  --kg-duration-flip: 0.45s;
+  --kg-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --kg-ease-spring: cubic-bezier(0.175, 0.885, 0.32, 1.275);
+
+  --kg-z-modal: 1000;
+}
+
+/* Light glass — automatic on light-OS hosts, forceable with
+   .kg-theme-light / .kg-theme-dark. Only the differing tokens are
+   declared; :root's geometry/type/motion/z apply to both modes. */
+@mixin kg-tokens-light {
+  color-scheme: light;
+
+  --kg-accent: #0062cc;                 /* 5.1–5.8:1 on light surfaces */
+  --kg-cta-bg: #0062cc;                 /* white on top = 5.8:1 */
+  --kg-cta-fg: #ffffff;
+  --kg-danger: #b42318;                 /* 6.6:1 on white */
+  --kg-danger-soft: rgba(180, 35, 24, 0.08);
+  --kg-success: #1e7e34;                /* 5.1:1 on white */
+  --kg-success-fg: #ffffff;             /* on --kg-success = 5.1:1 */
+  --kg-success-soft: rgba(30, 126, 52, 0.1);
+  --kg-success-border: rgba(30, 126, 52, 0.25);
+  --kg-text: #16181d;
+  --kg-text-muted: rgba(22, 24, 29, 0.62);  /* 5.0:1 */
+  --kg-text-faint: rgba(22, 24, 29, 0.6);    /* 4.7:1 — placeholder */
+  --kg-border: rgba(22, 24, 29, 0.14);
+  --kg-border-strong: rgba(22, 24, 29, 0.2);
+  --kg-hover-border: rgba(22, 24, 29, 0.28);
+  --kg-icon: rgba(22, 24, 29, 0.55);
+  --kg-hover: rgba(22, 24, 29, 0.06);
+  --kg-selected: rgba(0, 98, 204, 0.1);
+  --kg-highlight: rgba(0, 98, 204, 0.14);
+  --kg-focus-ring: rgba(0, 98, 204, 0.16);
+  --kg-scrollbar: rgba(22, 24, 29, 0.22);
+  --kg-scrollbar-hover: rgba(22, 24, 29, 0.32);
+  --kg-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='rgba(22, 24, 29, 0.55)' d='M2.5 4.5L6 8l3.5-3.5' stroke='rgba(22, 24, 29, 0.55)' stroke-width='1.5' fill='none'/%3E%3C/svg%3E");
+
+  --kg-atmosphere: linear-gradient(165deg, #f4f6f9 0%, #e9ecf2 100%);
+  --kg-surface: rgba(255, 255, 255, 0.72);
+  --kg-surface-raised: rgba(255, 255, 255, 0.92);
+  --kg-panel: rgba(255, 255, 255, 0.97);
+  --kg-modal-bg: rgba(248, 249, 252, 0.95);
+  --kg-scrim: rgba(22, 24, 29, 0.45);
+  --kg-face-tint: rgba(255, 255, 255, var(--kg-glass-opacity, 0.72));
+  --kg-rim-lit: rgba(255, 255, 255, 0.85);
+  /* Light mode's bottom rim is a faint DARK edge, not white-on-white: over a
+     light backdrop a white bottom inset is invisible, and the edge stops
+     reading as thickness (WebTricks' light-glass rule; the dark underside
+     is what gives the bevel its direction). */
+  --kg-rim-faint: rgba(22, 24, 29, 0.1);
+  --kg-edge-hairline: rgba(255, 255, 255, 0.55);
+  --kg-edge-refract: rgba(22, 24, 29, 0.14);
+  --kg-sheen-hot: rgba(255, 255, 255, 0.5);
+  --kg-sheen-cool: rgba(255, 255, 255, 0.15);
+  --kg-signature: rgba(22, 24, 29, 0.06);
+  --kg-signature-alt: rgba(22, 24, 29, 0.1);
+
+  --kg-shadow-card: 0 20px 40px rgba(22, 24, 29, 0.14);
+  --kg-shadow-panel: 0 20px 40px rgba(22, 24, 29, 0.18), 0 0 0 1px rgba(22, 24, 29, 0.06);
+}
+
+:root {
+  @include kg-tokens-dark;
+
+  /* Glass material control — mode-agnostic: translucency is orthogonal to
+     the color scheme, so one value drives both modes' face wash and stays
+     correct under either. Consumers retune the liquid glass opacity here
+     (0 = fully transmissive, 1 = opaque); the reduced-transparency modifier
+     raises it. */
+  --kg-glass-opacity: 0.72;
+
+  /* Real frost — blur + saturate the backdrop showing through the wash.
+     Mode-agnostic; the card is the cheap case for backdrop-filter (small
+     area over a static atmosphere). --kg-blur-face: 0 restores the
+     budget-free recipe; reduced-transparency zeroes it. */
+  --kg-blur-face: 8px;
+  --kg-saturate-face: 160%;
+
+  /* Panel frost tuning — mode-agnostic like the face dials: the saturate
+     that keeps backdrop color alive through the panel blur. Replaces the
+     hardcoded 190% in the panel mixin and the Angular dropdown. */
+  --kg-saturate-panel: 190%;
+
+  /* CTA sheen sweep duration — the hover highlight travels across the pill.
+     Tokenized per the sheet's convention (every value routes through a
+     custom property). The sweep is a transform, never a blur-radius change
+     (animating a filter value re-rasters every frame). */
+  --kg-duration-sheen: 0.7s;
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    @include kg-tokens-light;
+  }
+}
+
+/* Forced modes for hosts with their own design system. */
+.kg-theme-dark {
+  @include kg-tokens-dark;
+}
+.kg-theme-light {
+  @include kg-tokens-light;
+}
+
+/* Weak-device / reduced-transparency fallback: the blur budget drops to
+   zero and the near-opaque panel alphas carry the legibility alone. */
+@media (prefers-reduced-transparency: reduce) {
+  :root {
+    --kg-blur-panel: 0px;
+    --kg-blur-overlay: 0px;
+    /* Apple's Reduced Transparency makes materials frostier: the card face
+       goes more opaque (less transmission) and drops its backdrop frost —
+       the opacity token is mode-agnostic, so one override covers both
+       color modes. */
+    --kg-glass-opacity: 0.92;
+    --kg-blur-face: 0px;
+    --kg-saturate-face: 100%;
+  }
+}
+
+/* Increase Contrast: strengthen the card edge — a brighter hairline and a
+   deeper refraction vignette — for users who ask for more definition. The
+   edge tokens are mode-specific, so each color mode gets its own values;
+   the auto-light case (OS light, no forced class) needs its own rule or the
+   dark :root default above would win for it. */
+@media (prefers-contrast: more) {
+  :root,
+  .kg-theme-dark {
+    --kg-edge-hairline: rgba(255, 255, 255, 0.28);
+    --kg-edge-refract: rgba(0, 0, 0, 0.42);
+  }
+  .kg-theme-light {
+    --kg-edge-hairline: rgba(255, 255, 255, 0.68);
+    --kg-edge-refract: rgba(22, 24, 29, 0.2);
+  }
+}
+@media (prefers-contrast: more) and (prefers-color-scheme: light) {
+  :root {
+    --kg-edge-hairline: rgba(255, 255, 255, 0.68);
+    --kg-edge-refract: rgba(22, 24, 29, 0.2);
+  }
+}
+
+$ios-blue: var(--kg-accent, #0a84ff);
+
+// Shared combobox chrome — one source for the pieces the vanilla and React
+// families duplicated verbatim (the glass panel, the thin scrollbar). The
+// disclosure chevron is a token (--kg-chevron): its data-URI paints in the
+// mode's ink color. Family-specific structure (positioning, list element,
+// selected/loading states) stays with the family.
+
+@mixin kg-glass-panel {
+  background: var(--kg-panel, rgba(16, 18, 24, 0.92));
+  backdrop-filter: blur(var(--kg-blur-panel, 20px)) saturate(var(--kg-saturate-panel, 190%));
+  -webkit-backdrop-filter: blur(var(--kg-blur-panel, 20px)) saturate(var(--kg-saturate-panel, 190%));
+  border: none;
+  border-radius: var(--kg-radius-panel, 14px);
+  // No min-width here: the bindings size the panel inline from the FIELD
+  // ROW (the trigger's own rect only when there is no row), so the panel's
+  // edges align with the field and the row is the width. A CSS min-width
+  // would outrank that inline width and break the alignment on narrow rows.
+  // Tier 1 edge recipe — the same material family as the card faces: the
+  // uniform border was the glassmorphism tell, so the edge is directional
+  // light (lit rim, faint bottom, hairline, refraction vignette) plus a
+  // subtle sheen band. Reuses the face edge tokens, so the
+  // prefers-contrast: more pass covers panels automatically.
+  background-image: linear-gradient(115deg, transparent 42%, var(--kg-sheen-cool, rgba(255, 255, 255, 0.04)) 50%, transparent 58%);
+  box-shadow:
+    inset 0 1px 0 var(--kg-rim-lit, rgba(255, 255, 255, 0.34)),
+    inset 0 -1px 0 var(--kg-rim-faint, rgba(255, 255, 255, 0.08)),
+    inset 0 0 0 1px var(--kg-edge-hairline, rgba(255, 255, 255, 0.16)),
+    inset 0 0 18px var(--kg-edge-refract, rgba(0, 0, 0, 0.34)),
+    var(--kg-shadow-panel, 0 20px 40px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(255, 255, 255, 0.05));
+  overflow: hidden;
+}
+
+@mixin kg-scrollbar {
+  &::-webkit-scrollbar {
+    width: 6px;
+  }
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  &::-webkit-scrollbar-thumb {
+    background: var(--kg-scrollbar, rgba(255, 255, 255, 0.2));
+    border-radius: 3px;
+    &:hover {
+      background: var(--kg-scrollbar-hover, rgba(255, 255, 255, 0.3));
+    }
+  }
+}
+$ios-red: var(--kg-danger, #ff453a);
+$ios-red-light: var(--kg-danger-soft, rgba(255, 69, 58, 0.08));
+$ios-green: var(--kg-success, #30d158);
+$card-bg: var(--kg-surface, rgba(255, 255, 255, 0.03));
+$input-bg: var(--kg-surface-raised, rgba(255, 255, 255, 0.05));
+$text-primary: var(--kg-text, #ffffff);
+$text-secondary: var(--kg-text-muted, rgba(255, 255, 255, 0.55));
+$border-color: var(--kg-border, rgba(255, 255, 255, 0.08));
 
 .kg-card-container {
   width: 100%;
@@ -16,10 +293,21 @@ $border-color: rgba(255, 255, 255, 0.08);
   flex-direction: column;
   gap: 24px;
   box-sizing: border-box;
+  // Atmosphere: glass needs something behind it — the container paints its
+  // own backdrop so the form is legible on any host page (the old sheet
+  // silently assumed a dark host: ~1:1 contrast on white).
+  background: var(--kg-atmosphere, linear-gradient(165deg, #171a21 0%, #10131a 100%));
+  border-radius: var(--kg-radius-container, 24px);
+  padding: 24px;
+  // Typography lives on the container and inherits downward — a universal
+  // selector here silently replaced consumer fonts inside the container.
+  // Descendants that opt out (.ios-input, .form-field__input) re-inherit
+  // explicitly; buttons need `font-family: inherit` because they never
+  // inherit by default.
+  font-family: var(--kg-font, 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif);
 
   * {
     box-sizing: border-box;
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   }
 }
 
@@ -29,6 +317,9 @@ $border-color: rgba(255, 255, 255, 0.08);
   width: 100%;
   aspect-ratio: 1.586/1;
   margin-bottom: 8px;
+  // The preview root carries the house typography so it renders identically
+  // standalone (theme demos) and inside the form container.
+  font-family: var(--kg-font, 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif);
 }
 
 .card-inner {
@@ -36,7 +327,7 @@ $border-color: rgba(255, 255, 255, 0.08);
   width: 100%;
   height: 100%;
   text-align: left;
-  transition: transform 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  transition: transform var(--kg-duration-flip, 0.45s) var(--kg-ease-spring, cubic-bezier(0.175, 0.885, 0.32, 1.275));
   transform-style: preserve-3d;
 
   &.flipped {
@@ -44,9 +335,10 @@ $border-color: rgba(255, 255, 255, 0.08);
   }
 }
 
-@mixin glass-effect {
-  backdrop-filter: blur(30px) saturate(180%);
-  -webkit-backdrop-filter: blur(30px) saturate(180%);
+.card-perspective:focus-within .card-inner {
+  // will-change only during the flip window (CVC focused) — a permanent
+  // promotion costs GPU memory on every page that renders a preview.
+  will-change: transform;
 }
 
 .card-front, .card-back {
@@ -55,22 +347,46 @@ $border-color: rgba(255, 255, 255, 0.08);
   height: 100%;
   -webkit-backface-visibility: hidden;
   backface-visibility: hidden;
-  border-radius: 20px;
+  border-radius: var(--kg-radius-card, 20px);
   padding: 24px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
-  
-  background: rgba(255, 255, 255, 0.03);
-  @include glass-effect;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  
-  background-image: 
-    linear-gradient(135deg, rgba(255, 255, 255, 0.05) 0%, rgba(255, 255, 255, 0) 100%),
-    radial-gradient(circle at 100% 0%, rgba(10, 132, 255, 0.18) 0%, transparent 60%),
-    radial-gradient(circle at 0% 100%, rgba(112, 0, 255, 0.18) 0%, transparent 60%);
+  // The uniform border was the glassmorphism tell; the edge is now the
+  // asymmetric inset stack below — directional light, not a symmetric outline.
+  border: none;
+
+  // Real frost: blur + saturate the backdrop showing through the
+  // translucent wash — the ambient pickup that separates Liquid Glass from
+  // painted glass. Small blur (a large radius is fog, not a lens); saturate
+  // keeps the backdrop's color alive. Token-gated so the GPU budget stays
+  // the consumer's call.
+  -webkit-backdrop-filter: blur(var(--kg-blur-face, 8px)) saturate(var(--kg-saturate-face, 160%));
+  backdrop-filter: blur(var(--kg-blur-face, 8px)) saturate(var(--kg-saturate-face, 160%));
+
+  background-image:
+    linear-gradient(115deg, transparent 42%, var(--kg-sheen-cool, rgba(255, 255, 255, 0.04)) 50%, transparent 58%),
+    radial-gradient(120% 80% at 15% -10%, var(--kg-sheen-hot, rgba(255, 255, 255, 0.16)) 0%, transparent 55%),
+    var(--kg-face-tint, rgba(29, 33, 43, 0.72));
+
+  box-shadow:
+    inset 0 1px 0 var(--kg-rim-lit, rgba(255, 255, 255, 0.34)),
+    inset 0 -1px 0 var(--kg-rim-faint, rgba(255, 255, 255, 0.08)),
+    inset 0 0 0 1px var(--kg-edge-hairline, rgba(255, 255, 255, 0.16)),
+    inset 0 0 24px var(--kg-edge-refract, rgba(0, 0, 0, 0.34)),
+    var(--kg-shadow-card, 0 20px 40px rgba(0, 0, 0, 0.5));
+
   overflow: hidden;
+}
+
+/* Flip-window GPU guard: during rotateY both faces live in preserve-3d,
+   and two filtered faces re-compositing every frame is the classic worst
+   case. Unfilter the front while flipped — it is backface-hidden then, so
+   the visible face (the back) keeps its frost and only one filtered
+   surface ever animates. */
+.card-inner.flipped .card-front {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 
 .card-back {
@@ -108,38 +424,53 @@ $border-color: rgba(255, 255, 255, 0.08);
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 2px;
-  color: rgba(255, 255, 255, 0.7);
+  color: $text-secondary;
   text-transform: uppercase;
 }
 
 .card-number-display {
   font-size: 21px;
-  font-family: "Courier New", Courier, monospace;
+  font-family: var(--kg-font-mono, "Courier New", Courier, monospace);
   font-weight: 700;
   letter-spacing: 2.5px;
   color: $text-primary;
   text-shadow: 0 2px 4px rgba(0, 0, 0, 0.4);
   margin: 10px 0;
   white-space: nowrap;
+  // Graceful degradation at pathologically narrow containers: ellipsis
+  // instead of a mid-glyph clip.
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .card-footer {
   display: flex;
   justify-content: space-between;
   align-items: flex-end;
+  // Gap so the meta blocks never touch when space-between collapses at
+  // narrow container widths (overflow then clips, it doesn't collide).
+  gap: 12px;
 }
 
 .card-meta-block {
   display: flex;
   flex-direction: column;
   gap: 4px;
+  // Let the block shrink below its content width so the value's ellipsis
+  // engages instead of overflowing the footer.
+  min-width: 0;
 }
 
+/* Card-face text rides the theme tokens, never hardcoded white: the face is
+   dark in dark mode and light in light mode, so fixed white text vanished on
+   the light face. Adaptive tokens keep every label and value legible on
+   both — labels muted, values at full contrast (the number already used
+   $text-primary; this brings the rest in line). */
 .card-meta-label {
-  font-size: 8px;
+  font-size: 12px;
   text-transform: uppercase;
   letter-spacing: 1px;
-  color: rgba(255, 255, 255, 0.5);
+  color: $text-secondary;
 }
 
 .card-meta-value {
@@ -147,6 +478,7 @@ $border-color: rgba(255, 255, 255, 0.08);
   font-weight: 500;
   letter-spacing: 0.5px;
   text-transform: uppercase;
+  color: $text-primary;
   max-width: 180px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -177,22 +509,28 @@ $border-color: rgba(255, 255, 255, 0.08);
   display: flex;
   flex-direction: column;
   gap: 4px;
+
+  // Aligns the back-face SECURITY CODE label with the strip below it (was an
+  // inline style in both bindings).
+  .card-meta-label {
+    margin-left: 4px;
+  }
 }
 
 .card-signature-strip {
   width: 100%;
   height: 36px;
-  background: repeating-linear-gradient(45deg, rgba(255,255,255,0.05), rgba(255,255,255,0.05) 8px, rgba(255,255,255,0.1) 8px, rgba(255,255,255,0.1) 16px);
+  background: repeating-linear-gradient(45deg, var(--kg-signature, rgba(255,255,255,0.05)), var(--kg-signature, rgba(255,255,255,0.05)) 8px, var(--kg-signature-alt, rgba(255,255,255,0.1)) 8px, var(--kg-signature-alt, rgba(255,255,255,0.1)) 16px);
   border-radius: 4px;
   display: flex;
   justify-content: flex-end;
   align-items: center;
   padding-right: 12px;
-  border: 1px solid rgba(255,255,255,0.08);
+  border: 1px solid var(--kg-border, rgba(255,255,255,0.08));
 }
 
 .card-cvc-display {
-  font-family: "Courier New", Courier, monospace;
+  font-family: var(--kg-font-mono, "Courier New", Courier, monospace);
   font-weight: 700;
   font-size: 14px;
   color: #111;
@@ -206,11 +544,14 @@ $border-color: rgba(255, 255, 255, 0.08);
 
 .ios-grouped-list {
   background-color: $card-bg;
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  border-radius: 14px;
+  border-radius: var(--kg-radius-panel, 14px);
   border: 1px solid $border-color;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+  // Tier 2 edge cue: the same lit-rim inset the glass surfaces carry, so the
+  // grouped list reads as cut glass on the atmosphere. Rows stay filter-free
+  // (the standing rule: glass for the container, not the items).
+  box-shadow:
+    inset 0 1px 0 var(--kg-rim-lit, rgba(255, 255, 255, 0.34)),
+    0 8px 32px rgba(0, 0, 0, 0.2);
 }
 
 .ios-input-row {
@@ -232,7 +573,7 @@ $border-color: rgba(255, 255, 255, 0.08);
   }
 
   &:focus-within {
-    background-color: rgba(255, 255, 255, 0.04);
+    background-color: var(--kg-hover, rgba(255, 255, 255, 0.08));
   }
 
   &.invalid {
@@ -253,14 +594,6 @@ $border-color: rgba(255, 255, 255, 0.08);
   flex-shrink: 0;
 }
 
-// Narrower labels for half-width rows (Expiry & CVC)
-.ios-input-row-half {
-  .ios-label {
-    width: 60px;
-    font-size: 13px;
-  }
-}
-
 .ios-input {
   flex: 1 1 0%;
   min-width: 0;
@@ -272,12 +605,12 @@ $border-color: rgba(255, 255, 255, 0.08);
   font-family: inherit;
 
   &::placeholder {
-    color: rgba(255, 255, 255, 0.2);
+    color: var(--kg-text-faint, rgba(255, 255, 255, 0.2));
   }
 
   &:autofill,
   &:-webkit-autofill {
-    box-shadow: 0 0 0 100vmax rgba(255, 255, 255, 0.05) inset !important;
+    box-shadow: 0 0 0 100vmax var(--kg-surface-raised, rgba(255, 255, 255, 0.06)) inset !important;
     -webkit-text-fill-color: $text-primary !important;
   }
 }
@@ -291,6 +624,9 @@ $border-color: rgba(255, 255, 255, 0.08);
   flex-direction: column;
   gap: 6px;
   padding: 12px 16px;
+  // Anchor for the error icon + tooltip (the icon is absolute so its
+  // appearance never shifts the stacked layout).
+  position: relative;
 
   &.form-field--error {
     .form-field__label {
@@ -328,7 +664,7 @@ $border-color: rgba(255, 255, 255, 0.08);
   transition: border-bottom-color 0.2s;
 
   &::placeholder {
-    color: rgba(255, 255, 255, 0.2);
+    color: var(--kg-text-faint, rgba(255, 255, 255, 0.2));
   }
 
   &:focus-visible {
@@ -337,7 +673,7 @@ $border-color: rgba(255, 255, 255, 0.08);
 
   &:autofill,
   &:-webkit-autofill {
-    box-shadow: 0 0 0 100vmax rgba(255, 255, 255, 0.05) inset !important;
+    box-shadow: 0 0 0 100vmax var(--kg-surface-raised, rgba(255, 255, 255, 0.06)) inset !important;
     -webkit-text-fill-color: $text-primary !important;
   }
 }
@@ -346,6 +682,51 @@ $border-color: rgba(255, 255, 255, 0.08);
   color: $ios-red;
   font-size: 12px;
   animation: fadeIn 0.2s ease-out;
+}
+
+// FormField's icon + tooltip variant of the row pattern. The icon is
+// anchored to the input line (the error span is absolute, so the input
+// is the last in-flow element). The tooltip triggers deliberately do
+// NOT require .form-field--error: with showErrorBorder=false the error
+// message should still be reachable on focus — only its styling is off.
+.form-field .field-error-icon {
+  position: absolute;
+  right: 0;
+  // Centered on the input line, not on the underline: container
+  // padding-bottom (12) + input padding (6) + half the line box (~11)
+  // minus half the icon (9) ≈ 20px from the field's bottom edge.
+  bottom: 20px;
+  margin-left: 0;
+}
+
+.form-field .form-field__error {
+  display: block;
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 10px);
+  z-index: 20;
+  margin: 0;
+  width: max-content;
+  max-width: 260px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--kg-panel, rgba(16, 18, 24, 0.92));
+  box-shadow:
+    inset 0 1px 0 var(--kg-rim-lit, rgba(255, 255, 255, 0.34)),
+    inset 0 -1px 0 var(--kg-rim-faint, rgba(255, 255, 255, 0.08)),
+    inset 0 0 0 1px var(--kg-edge-hairline, rgba(255, 255, 255, 0.16)),
+    0 12px 28px rgba(0, 0, 0, 0.35);
+  // The tooltip fades via opacity — the base rule's fadeIn is replaced,
+  // and opacity (not display) keeps role="alert" announcing on insert.
+  animation: none;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--kg-duration-fast, 0.2s) ease;
+}
+
+.form-field .field-error-icon:hover ~ .form-field__error,
+.form-field:focus-within .form-field__error {
+  opacity: 1;
 }
 
 // Country dropdown specific styles
@@ -366,33 +747,27 @@ $border-color: rgba(255, 255, 255, 0.08);
   appearance: none;
 
   // Custom dropdown arrow
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='rgba(255, 255, 255, 0.5)' d='M2.5 4.5L6 8l3.5-3.5' stroke='rgba(255, 255, 255, 0.5)' stroke-width='1.5' fill='none'/%3E%3C/svg%3E");
+  background-image: var(--kg-chevron);
   background-repeat: no-repeat;
   background-position: right 8px center;
   background-size: 12px;
   padding-right: 24px;
 
   option {
-    background-color: rgba(10, 11, 14, 0.95);
+    background-color: var(--kg-panel, rgba(16, 18, 24, 0.92));
     color: $text-primary;
     font-size: 15px;
     padding: 8px 12px;
-
-    // Flag emoji styling
-    &::before {
-      content: attr(data-flag);
-      margin-right: 8px;
-    }
   }
 
   // Hover state
   &:hover {
-    background-color: rgba(255, 255, 255, 0.05);
+    background-color: var(--kg-hover, rgba(255, 255, 255, 0.08));
   }
 
   // Focus state
   &:focus {
-    background-color: rgba(255, 255, 255, 0.08);
+    background-color: var(--kg-hover, rgba(255, 255, 255, 0.08));
   }
 
   // Disabled state
@@ -407,10 +782,22 @@ $border-color: rgba(255, 255, 255, 0.08);
   width: 100%;
   position: relative;
 
-  .ios-input-row {
-    width: 50%;
+  // Label widths for the half-width rows (Expiry & CVC). The bindings used
+  // to carry inline overrides here (55px/50px) that beat this sheet — they
+  // are gone, so both bindings render from this single source.
+  .ios-label {
+    width: 52px;
+    font-size: 13px;
+  }
 
+  .ios-input-row {
+    // Asymmetric split: expiry is the tightest field in the form (its
+    // placeholder plus the caret, plus the reserved error-icon space),
+    // while the CVC only ever holds 3–4 digits — the wider half goes to
+    // expiry. 55 + 45 keeps the divider flush at the first row's edge.
     &:first-child {
+      width: 55%;
+
       &::after {
         right: 0;
       }
@@ -425,8 +812,12 @@ $border-color: rgba(255, 255, 255, 0.08);
       }
     }
 
-    &:last-child::after {
-      display: none;
+    &:last-child {
+      width: 45%;
+
+      &::after {
+        display: none;
+      }
     }
   }
 }
@@ -457,12 +848,84 @@ $border-color: rgba(255, 255, 255, 0.08);
   margin-right: 16px;
 }
 
-// Field errors are hidden until the row is marked invalid, then they wrap
-// onto their own line below the label + input. Hiding the empty element also
-// keeps dynamic rows (e.g. the country autocomplete) aligned with siblings:
-// a visible-but-empty error span would otherwise push them off to the right.
-.ios-input-row.invalid .field-error {
+/* --- FIELD VALIDATION: ICON + TOOLTIP ---------------------------------
+   Inline error text is replaced by a warning icon and a glass tooltip.
+   The icon is purely visual (aria-hidden): the input keeps carrying
+   aria-invalid + aria-describedby to the .field-error span, and the
+   message text is unchanged — the screen-reader contract is intact.
+   The span doubles as the tooltip: a near-opaque glass panel that
+   appears on icon hover (mouse) or row focus-within (keyboard), so no
+   focusable icon element is needed. Everything row-side is scoped to
+   the library's own row contexts, so consumers who own their
+   .field-error markup (Angular templates) keep their styling. */
+.field-error-icon {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  margin-left: 8px;
+  // Space is reserved even when valid (visibility, not display) so the
+  // icon's appearance never shifts the input — no layout jump on error.
+  visibility: hidden;
+  color: $ios-red;
+
+  svg {
+    width: 18px;
+    height: 18px;
+    display: block;
+  }
+}
+
+.ios-input-row.invalid .field-error-icon,
+.form-field--error .field-error-icon {
+  visibility: visible;
+}
+
+// The country row's icon must sit after the autocomplete trigger even
+// though the DOM keeps it before the error span — the general-sibling
+// trigger below needs that DOM order for the hover path.
+.ios-input-row.row-country .country-autocomplete-container {
+  order: 1;
+}
+.ios-input-row.row-country .field-error-icon {
+  order: 2;
+}
+
+.ios-input-row .field-error {
   display: block;
+  position: absolute;
+  right: 12px;
+  bottom: calc(100% + 10px);
+  z-index: 20;
+  flex: none;
+  margin: 0;
+  width: max-content;
+  max-width: 260px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--kg-panel, rgba(16, 18, 24, 0.92));
+  color: $ios-red;
+  font-size: 12px;
+  line-height: 1.45;
+  // Tier-1 edge recipe at tooltip scale: directional rims + hairline +
+  // lift. No backdrop-filter — the near-opaque panel carries it, and a
+  // tooltip is transient: one less filtered surface on screen.
+  box-shadow:
+    inset 0 1px 0 var(--kg-rim-lit, rgba(255, 255, 255, 0.34)),
+    inset 0 -1px 0 var(--kg-rim-faint, rgba(255, 255, 255, 0.08)),
+    inset 0 0 0 1px var(--kg-edge-hairline, rgba(255, 255, 255, 0.16)),
+    0 12px 28px rgba(0, 0, 0, 0.35);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--kg-duration-fast, 0.2s) ease;
+}
+
+// Triggers: icon hover (mouse) and row focus (keyboard). The general
+// sibling selector needs the icon BEFORE the span in DOM order — the
+// bindings emit it that way. Opacity (not display/visibility) keeps the
+// span in the accessibility tree: aria-describedby still reads it.
+.ios-input-row.invalid .field-error-icon:hover ~ .field-error,
+.ios-input-row.invalid:focus-within .field-error {
+  opacity: 1;
 }
 
 @keyframes fadeIn {
@@ -472,20 +935,34 @@ $border-color: rgba(255, 255, 255, 0.08);
 
 .pay-btn {
   width: 100%;
-  background-color: $ios-blue;
-  color: $text-primary;
+  background-color: var(--kg-cta-bg, #0062cc);
+  /* Glass rim + sheen on the solid accent (Phase F): the fill stays solid —
+     AA contrast is computed on it (white on #0062cc = 5.8:1) — while the
+     edge and surface carry the material. Worst-case sheen lightening (the
+     0.10-white band over the blue) still measures ~4.8:1. The alphas are
+     mode-invariant: the CTA is the same saturated blue in both modes. */
+  background-image:
+    linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, 0.1) 46%, transparent 60%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0) 55%);
+  color: var(--kg-cta-fg, #ffffff);
   border: none;
   padding: 16px 20px;
-  border-radius: 9999px;
+  border-radius: var(--kg-radius-pill, 9999px);
   font-size: 16px;
   font-weight: 600;
+  font-family: inherit;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: all var(--kg-duration-fast, 0.2s) ease;
   display: flex;
   justify-content: center;
   align-items: center;
   gap: 10px;
-  box-shadow: 0 8px 20px rgba(10, 132, 255, 0.35);
+  position: relative;
+  overflow: hidden;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.32),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.12),
+    0 8px 20px rgba(10, 132, 255, 0.35);
 
   &:hover:not(:disabled) {
     opacity: 0.95;
@@ -498,17 +975,45 @@ $border-color: rgba(255, 255, 255, 0.08);
   }
 
   &.success {
-    background-color: $ios-green !important;
+    background-color: var(--kg-success, #30d158) !important;
+    // Dark ink on the green pill — white on #30d158 measures 2.0:1.
+    color: var(--kg-success-fg, #08290f) !important;
     box-shadow: 0 8px 20px rgba(48, 209, 88, 0.35) !important;
   }
 
   &:disabled {
-    background-color: rgba(255, 255, 255, 0.05);
+    background-color: var(--kg-surface-raised, rgba(255, 255, 255, 0.06));
+    background-image: none;
     color: $text-secondary;
     box-shadow: none;
     cursor: not-allowed;
     transform: none;
   }
+}
+
+/* Hover sheen sweep (Phase F): light travels across the pill as a
+   pseudo-element transform. It sits above the label by paint order — a
+   translucent white band over white glyphs changes nothing legible — and
+   the accent glow is kept as the outer lift (it doesn't duplicate the rim). */
+.pay-btn::after {
+  content: '';
+  position: absolute;
+  inset: -50%;
+  background: linear-gradient(115deg, transparent 40%, rgba(255, 255, 255, 0.12) 50%, transparent 60%);
+  transform: translateX(-70%);
+  transition: transform var(--kg-duration-sheen, 0.7s) var(--kg-ease-out, cubic-bezier(0.16, 1, 0.3, 1));
+  pointer-events: none;
+}
+
+.pay-btn:hover:not(:disabled)::after {
+  transform: translateX(70%);
+}
+
+.pay-btn .btn-text svg {
+  // Success checkmark alignment inside the label (was an inline style in
+  // both bindings' button markup).
+  vertical-align: middle;
+  margin-right: 4px;
 }
 
 .card-form-submit {
@@ -543,17 +1048,15 @@ $border-color: rgba(255, 255, 255, 0.08);
 }
 
 .status-panel {
-  background-color: rgba(48, 209, 88, 0.1);
-  border: 1px solid rgba(48, 209, 88, 0.25);
+  background-color: var(--kg-success-soft, rgba(48, 209, 88, 0.1));
+  border: 1px solid var(--kg-success-border, rgba(48, 209, 88, 0.25));
   border-radius: 12px;
   padding: 16px;
   display: none;
   flex-direction: column;
   gap: 8px;
   margin-top: 10px;
-  animation: slideDown 0.3s ease-out;
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+  animation: slideDown var(--kg-duration-modal, 0.3s) ease-out;
 }
 
 @keyframes slideDown {
@@ -577,7 +1080,7 @@ $border-color: rgba(255, 255, 255, 0.08);
   word-break: break-all;
 
   code {
-    background: rgba(255, 255, 255, 0.08);
+    background: var(--kg-hover, rgba(255, 255, 255, 0.08));
     padding: 2px 6px;
     border-radius: 4px;
     font-family: monospace;
@@ -589,17 +1092,17 @@ $border-color: rgba(255, 255, 255, 0.08);
 .modal-overlay {
   position: fixed;
   top: 0; left: 0; right: 0; bottom: 0;
-  background: rgba(0, 0, 0, 0.65);
-  backdrop-filter: blur(25px);
-  -webkit-backdrop-filter: blur(25px);
-  z-index: 1000;
+  background: var(--kg-scrim, rgba(0, 0, 0, 0.65));
+  backdrop-filter: blur(var(--kg-blur-overlay, 20px));
+  -webkit-backdrop-filter: blur(var(--kg-blur-overlay, 20px));
+  z-index: var(--kg-z-modal, 1000);
   display: flex;
   align-items: flex-start;
   overflow-y: auto;
   overscroll-behavior: contain;
   opacity: 0;
   pointer-events: none;
-  transition: opacity 0.3s ease;
+  transition: opacity var(--kg-duration-modal, 0.3s) ease;
   padding: 20px;
   box-sizing: border-box;
 
@@ -610,20 +1113,28 @@ $border-color: rgba(255, 255, 255, 0.08);
 }
 
 .modal-content {
-  background-color: rgba(10, 11, 14, 0.7);
-  backdrop-filter: blur(40px) saturate(190%);
-  -webkit-backdrop-filter: blur(40px) saturate(190%);
-  border: 1px solid $border-color;
-  border-radius: 24px;
+  background-color: var(--kg-modal-bg, rgba(16, 18, 24, 0.88));
+  border: none;
+  border-radius: var(--kg-radius-modal, 24px);
   padding: 48px 36px 36px;
   width: 100%;
   max-width: 440px;
-  box-shadow: 0 24px 50px rgba(0, 0, 0, 0.6);
+  // Tier 2 edge recipe — same material family as the faces and panels, minus
+  // the frost: the content sits ON the blurred scrim, and filtering it again
+  // would be glass-on-glass (Backdrop-Root-blocked in Chromium, plus the
+  // nested-blur lag lesson). The entrance stays transform-based, so the modal
+  // never acts as an opacity-fade root over the glass it contains; the body
+  // scroll lock (modal.ts) keeps the scrim's backdrop static while open.
+  box-shadow:
+    inset 0 1px 0 var(--kg-rim-lit, rgba(255, 255, 255, 0.34)),
+    inset 0 -1px 0 var(--kg-rim-faint, rgba(255, 255, 255, 0.08)),
+    inset 0 0 0 1px var(--kg-edge-hairline, rgba(255, 255, 255, 0.16)),
+    0 24px 50px rgba(0, 0, 0, 0.6);
   position: relative;
   flex-shrink: 0;
   margin: auto;
   transform: scale(0.9) translateY(20px);
-  transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: transform var(--kg-duration-modal, 0.3s) var(--kg-ease-out, cubic-bezier(0.16, 1, 0.3, 1));
   box-sizing: border-box;
 
   .modal-overlay.active & {
@@ -668,7 +1179,7 @@ $border-color: rgba(255, 255, 255, 0.08);
 
   // Disclosure affordance (chevron), so the combobox is visually distinct
   // from the free-text rows around it.
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='rgba(255, 255, 255, 0.5)' d='M2.5 4.5L6 8l3.5-3.5' stroke='rgba(255, 255, 255, 0.5)' stroke-width='1.5' fill='none'/%3E%3C/svg%3E");
+  background-image: var(--kg-chevron);
   background-repeat: no-repeat;
   background-position: right 8px center;
   background-size: 12px;
@@ -684,16 +1195,13 @@ $border-color: rgba(255, 255, 255, 0.08);
   top: 100%;
   left: 0;
   right: 0;
-  margin-top: 8px;
-  background: rgba(10, 11, 14, 0.95);
-  backdrop-filter: blur(40px) saturate(190%);
-  -webkit-backdrop-filter: blur(40px) saturate(190%);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 14px;
-  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(255, 255, 255, 0.05);
-  overflow: hidden;
-  z-index: 1000;
-  animation: autocompleteSlideIn 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  // The anchor gap is owned by computeDropdownPlacement (single source for
+  // all three bindings) — no margin here, or the fixed-positioned panel
+  // would get the gap twice.
+  // Glass chrome comes from the shared mixin; z-index is applied inline by
+  // the bindings (DROPDOWN_Z_INDEX).
+  @include kg-glass-panel;
+  animation: autocompleteSlideIn var(--kg-duration-fast, 0.2s) var(--kg-ease-out, cubic-bezier(0.16, 1, 0.3, 1));
 }
 
 @keyframes autocompleteSlideIn {
@@ -710,40 +1218,27 @@ $border-color: rgba(255, 255, 255, 0.08);
 .autocomplete-search-input {
   width: 100%;
   padding: 12px 16px;
-  background: rgba(255, 255, 255, 0.05);
+  // Flush with the panel instead of a raised strip: the dropdown reads as
+  // one glass slab with a search line on top (iOS settings-search), rather
+  // than two stacked boxes.
+  background: none;
   border: none;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  border-bottom: 1px solid var(--kg-border, rgba(255, 255, 255, 0.08));
   color: $text-primary;
   font-size: 15px;
   outline: none;
   font-family: inherit;
 
   &::placeholder {
-    color: rgba(255, 255, 255, 0.3);
+    color: var(--kg-text-faint, rgba(255, 255, 255, 0.3));
   }
 }
 
 .autocomplete-results {
-  max-height: 300px;
+  // Height is applied inline by the bindings (DROPDOWN_DEFAULT_MAX_HEIGHT).
   overflow-y: auto;
   overflow-x: hidden;
-}
-
-.autocomplete-results::-webkit-scrollbar {
-  width: 6px;
-}
-
-.autocomplete-results::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-.autocomplete-results::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.2);
-  border-radius: 3px;
-}
-
-.autocomplete-results::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.3);
+  @include kg-scrollbar;
 }
 
 .autocomplete-result {
@@ -755,11 +1250,11 @@ $border-color: rgba(255, 255, 255, 0.08);
   transition: background-color 0.15s ease;
 
   &:hover {
-    background-color: rgba(255, 255, 255, 0.08);
+    background-color: var(--kg-hover, rgba(255, 255, 255, 0.08));
   }
 
   &.highlighted {
-    background-color: rgba(10, 132, 255, 0.2);
+    background-color: var(--kg-highlight, rgba(10, 132, 255, 0.2));
   }
 }
 
@@ -786,31 +1281,6 @@ $border-color: rgba(255, 255, 255, 0.08);
   font-size: 14px;
 }
 
-/* Country-specific autocomplete styles */
-.country-flag {
-  font-size: 22px;
-  flex-shrink: 0;
-  width: 32px;
-  text-align: center;
-}
-
-.country-name {
-  flex-grow: 1;
-  font-size: 15px;
-  color: $text-primary;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-/* Row with country autocomplete */
-.row-country {
-  .ios-input-row {
-    display: flex;
-    align-items: center;
-  }
-}
-
 .country-autocomplete-container {
   flex: 1 1 0%;
   position: relative;
@@ -835,7 +1305,7 @@ $border-color: rgba(255, 255, 255, 0.08);
   text-align: left;
 
   // Disclosure affordance (chevron), matching the vanilla combobox.
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='rgba(255, 255, 255, 0.5)' d='M2.5 4.5L6 8l3.5-3.5' stroke='rgba(255, 255, 255, 0.5)' stroke-width='1.5' fill='none'/%3E%3C/svg%3E");
+  background-image: var(--kg-chevron);
   background-repeat: no-repeat;
   background-position: right 8px center;
   background-size: 12px;
@@ -847,56 +1317,34 @@ $border-color: rgba(255, 255, 255, 0.08);
 }
 
 .country-autocomplete-dropdown {
-  background: rgba(10, 11, 14, 0.95);
-  backdrop-filter: blur(40px) saturate(190%);
-  -webkit-backdrop-filter: blur(40px) saturate(190%);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 14px;
-  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(255, 255, 255, 0.05);
-  overflow: hidden;
-  z-index: 9999;
+  @include kg-glass-panel;
 }
 
 .country-autocomplete-search {
   width: 100%;
   padding: 12px 16px;
-  background: rgba(255, 255, 255, 0.05);
+  // Flush with the panel — see .autocomplete-search-input.
+  background: none;
   border: none;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  border-bottom: 1px solid var(--kg-border, rgba(255, 255, 255, 0.08));
   color: $text-primary;
   font-size: 15px;
   outline: none;
   font-family: inherit;
 
   &::placeholder {
-    color: rgba(255, 255, 255, 0.3);
+    color: var(--kg-text-faint, rgba(255, 255, 255, 0.3));
   }
 }
 
 .country-autocomplete-list {
-  max-height: 300px;
+  // Height is applied inline by the bindings (DROPDOWN_DEFAULT_MAX_HEIGHT).
   overflow-y: auto;
   overflow-x: hidden;
   margin: 0;
   padding: 0;
   list-style: none;
-}
-
-.country-autocomplete-list::-webkit-scrollbar {
-  width: 6px;
-}
-
-.country-autocomplete-list::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-.country-autocomplete-list::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.2);
-  border-radius: 3px;
-}
-
-.country-autocomplete-list::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.3);
+  @include kg-scrollbar;
 }
 
 .country-autocomplete-item {
@@ -910,15 +1358,15 @@ $border-color: rgba(255, 255, 255, 0.08);
   list-style: none;
 
   &:hover {
-    background-color: rgba(255, 255, 255, 0.08);
+    background-color: var(--kg-hover, rgba(255, 255, 255, 0.08));
   }
 
   &.highlighted {
-    background-color: rgba(10, 132, 255, 0.2);
+    background-color: var(--kg-highlight, rgba(10, 132, 255, 0.2));
   }
 
   &.selected {
-    background-color: rgba(10, 132, 255, 0.15);
+    background-color: var(--kg-selected, rgba(10, 132, 255, 0.15));
   }
 }
 
@@ -994,7 +1442,7 @@ $border-color: rgba(255, 255, 255, 0.08);
     padding: 40px 24px 24px;
     padding: 40px 24px calc(24px + env(safe-area-inset-bottom));
     transform: translateY(100%);
-    background-color: rgba(10, 11, 14, 0.85);
+    background-color: var(--kg-modal-bg, rgba(16, 18, 24, 0.88));
 
     .modal-overlay.active & {
       transform: translateY(0);
@@ -1004,8 +1452,11 @@ $border-color: rgba(255, 255, 255, 0.08);
 
 /* --- KEYBOARD FOCUS (WCAG 2.4.7 / 2.4.11) --- */
 /* The controls above set outline: none; restore a visible focus ring for
-   keyboard navigation without changing the glass aesthetic for mouse users. */
+   keyboard navigation without changing the glass aesthetic for mouse users.
+   The ring is an outline, so it stays visible over the error-state border
+   colors (the FormField input was missing from this list entirely). */
 .ios-input:focus-visible,
+.form-field__input:focus-visible,
 .card-country-input:focus-visible,
 .pay-btn:focus-visible,
 .modal-close-btn:focus-visible,
@@ -1019,10 +1470,51 @@ $border-color: rgba(255, 255, 255, 0.08);
   outline-offset: 2px;
 }
 
+/* Inside the panel, the outset ring gets clipped by the panel's
+   overflow:hidden — the clipped sides leave a stray accent line under
+   the search row. Inset the ring instead: fully visible, same weight.
+   (The Angular search input sits inside a padded wrapper, so its outset
+   ring clears the panel edge already.) */
+.autocomplete-search-input:focus-visible,
+.country-autocomplete-search:focus-visible {
+  outline-offset: -2px;
+}
+
 /* --- REDUCED MOTION (WCAG 2.3.3) --- */
 @media (prefers-reduced-motion: reduce) {
+  /* The flip becomes a cross-fade: both faces stay in place and opacity
+     carries the state change. (A rotation without its transition is a
+     jump cut; the cross-fade is the accessible equivalent.) */
   .card-inner {
     transition: none;
+    transform-style: flat;
+  }
+
+  .card-inner.flipped {
+    transform: none;
+  }
+
+  .card-front,
+  .card-back {
+    backface-visibility: visible;
+    transform: none;
+    transition: opacity var(--kg-duration-fast, 0.2s) ease;
+  }
+
+  .card-front {
+    opacity: 1;
+  }
+
+  .card-back {
+    opacity: 0;
+  }
+
+  .card-inner.flipped .card-front {
+    opacity: 0;
+  }
+
+  .card-inner.flipped .card-back {
+    opacity: 1;
   }
 
   .ios-input-row,
@@ -1033,7 +1525,19 @@ $border-color: rgba(255, 255, 255, 0.08);
     transition: none;
   }
 
-  .ios-grouped-list {
+  /* The CTA sheen sweep is motion: hide it rather than snap it. */
+  .pay-btn::after {
+    display: none;
+  }
+
+  /* Every entrance animation and the infinite spinner stop — the
+     spinner's border still communicates progress as a static ring. */
+  .ios-grouped-list,
+  .status-panel,
+  .autocomplete-dropdown,
+  .error-text,
+  .form-field__error,
+  .spinner {
     animation: none !important;
   }
 }

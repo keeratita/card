@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { TestBed, ComponentFixture, getTestBed } from '@angular/core/testing';
 import { BrowserDynamicTestingModule, platformBrowserDynamicTesting } from '@angular/platform-browser-dynamic/testing';
 import { CountrySelectComponent } from '../../src/angular/components';
+import type { CardFormTextOverrides } from '../../src/lang/text';
 import { COUNTRIES } from '../../src/data/countries';
 
 // JIT test environment for standalone component tests (once per file).
@@ -328,6 +329,71 @@ describe('Angular Components - CountrySelectComponent', () => {
     });
   });
 
+  describe('text overrides', () => {
+    // This JIT environment does not wire signal input() bindings (see the
+    // file header), so the input is stubbed at the instance level before
+    // the first change detection — the computeds read `this.text()` lazily,
+    // so the stub is what the resolved surface sees. The input-signal
+    // mechanics themselves are Angular's contract, not this suite's.
+    function stubText(overrides: CardFormTextOverrides): void {
+      fixture = TestBed.createComponent(CountrySelectComponent);
+      Object.defineProperty(fixture.componentInstance, 'text', {
+        value: () => overrides,
+        configurable: true,
+        writable: true,
+      });
+      fixture.detectChanges();
+    }
+
+    it('honors additive overrides for the search placeholder, aria copy, and no-results text', () => {
+      stubText({
+        searchCountries: 'Länder suchen...',
+        searchCountriesAria: 'Länder durchsuchen',
+        noCountriesFound: (query: string) =>
+          `Kein Land gefunden für "${query}"`,
+      });
+      openDropdown();
+
+      const searchInput = fixture.nativeElement.querySelector(
+        '.country-select-search-input',
+      ) as HTMLInputElement;
+      // The visible placeholder comes from `searchCountries`; the
+      // accessible name from the dedicated aria copy (parity with the
+      // React/vanilla country comboboxes).
+      expect(searchInput.placeholder).toBe('Länder suchen...');
+      expect(searchInput.getAttribute('aria-label')).toBe(
+        'Länder durchsuchen',
+      );
+
+      searchInput.value = 'zzzzz';
+      searchInput.dispatchEvent(new Event('input'));
+      fixture.detectChanges();
+
+      const noResults = fixture.nativeElement.querySelector(
+        '.country-select-no-results',
+      ) as HTMLElement;
+      expect(noResults.textContent).toContain(
+        'Kein Land gefunden für "zzzzz"',
+      );
+      // The polite live region carries the same overridden copy.
+      const status = fixture.nativeElement.querySelector(
+        '.country-select-status',
+      ) as HTMLElement;
+      expect(status.textContent).toContain(
+        'Kein Land gefunden für "zzzzz"',
+      );
+    });
+
+    it('keeps the shipped copy when no override is provided', () => {
+      createComponent();
+      openDropdown();
+      const searchInput = fixture.nativeElement.querySelector(
+        '.country-select-search-input',
+      ) as HTMLInputElement;
+      expect(searchInput.placeholder).toBe('Search countries...');
+    });
+  });
+
   describe('accessibility wiring', () => {
     it('should associate the label with the trigger and expose disclosure semantics', () => {
       createComponent();
@@ -424,9 +490,12 @@ describe('Angular Components - CountrySelectComponent', () => {
   });
 
   describe('positioning', () => {
-    // The component measures its own host element, so the stub lives there.
-    function stubHostRect(rect: Partial<DOMRect>): void {
-      fixture.nativeElement.getBoundingClientRect = () => ({
+    // The component measures its trigger, so the stub lives there.
+    function stubTriggerRect(rect: Partial<DOMRect>): void {
+      const trigger = fixture.nativeElement.querySelector(
+        '.country-select-trigger',
+      ) as HTMLElement;
+      trigger.getBoundingClientRect = () => ({
         top: 0,
         left: 0,
         bottom: 0,
@@ -440,30 +509,92 @@ describe('Angular Components - CountrySelectComponent', () => {
       }) as DOMRect;
     }
 
-    it('should clamp the dropdown to the bottom of the viewport', () => {
+    function dropdownStyle(prop: string): string {
+      return (fixture.nativeElement.querySelector(
+        '.country-select-dropdown',
+      ) as HTMLElement).style.getPropertyValue(prop);
+    }
+
+    it('should flip above when the space below is tight and above has room', () => {
       createComponent();
-      stubHostRect({ top: 460, bottom: 500 });
+      stubTriggerRect({ top: 460, bottom: 500 });
       vi.stubGlobal('innerHeight', 800);
       openDropdown();
+      // Flip: the space below (300px) can't hold the dropdown (368px + gap)
+      // while the space above (460px) can — the panel renders above at full
+      // height, 8px clear of the trigger.
       const list = fixture.nativeElement.querySelector(
         '.country-select-list',
       ) as HTMLElement;
-      // available = 800 - 500 = 300; minus the 68px search-row offset = 232.
-      expect(list.style.maxHeight).toBe('232px');
+      expect(list.style.maxHeight).toBe('300px');
+      expect(dropdownStyle('top')).toBe('84px');
       vi.unstubAllGlobals();
     });
 
     it('should keep a usable minimum height instead of collapsing to 0', () => {
       createComponent();
-      // Trigger sits at the very bottom of the viewport: the clamp would
-      // otherwise produce a negative height and an invisible list.
-      stubHostRect({ top: 795, bottom: 800 });
-      vi.stubGlobal('innerHeight', 800);
+      // Neither side fits and below wins (space above is smaller): the clamp
+      // would produce an unusable height, so the list floors at
+      // LIST_MIN_HEIGHT instead of collapsing.
+      stubTriggerRect({ top: 60, bottom: 100 });
+      vi.stubGlobal('innerHeight', 180);
       openDropdown();
       const list = fixture.nativeElement.querySelector(
         '.country-select-list',
       ) as HTMLElement;
       expect(list.style.maxHeight).toBe('96px');
+      vi.unstubAllGlobals();
+    });
+
+    it('should position the dropdown fixed under the trigger', () => {
+      createComponent();
+      stubTriggerRect({ top: 100, bottom: 140, left: 24, width: 320 });
+      // The row (label + trigger) owns the panel's horizontal geometry, so
+      // the test controls both rects: without a stub the suite's rect
+      // polyfill hands the un-layouted row a 200px mock.
+      const row = fixture.nativeElement.querySelector('.ios-input-row');
+      row.getBoundingClientRect = (() => ({
+        top: 96,
+        bottom: 148,
+        left: 20,
+        right: 360,
+        width: 340,
+        height: 52,
+        x: 20,
+        y: 96,
+        toJSON: () => ({}),
+      })) as () => DOMRect;
+      vi.stubGlobal('innerHeight', 800);
+      openDropdown();
+
+      // Fixed positioning escapes overflow-clipping ancestors (parity with
+      // the React/vanilla bindings); vertical from the trigger + the 8px
+      // anchor gap, horizontal from the row.
+      expect(dropdownStyle('top')).toBe('148px');
+      expect(dropdownStyle('left')).toBe('20px');
+      expect(dropdownStyle('width')).toBe('340px');
+      vi.unstubAllGlobals();
+    });
+
+    it('should reposition on scroll while open', () => {
+      createComponent();
+      const rafs: Array<() => void> = [];
+      vi.stubGlobal('requestAnimationFrame', (cb: () => void) => {
+        rafs.push(cb);
+        return 1;
+      });
+      stubTriggerRect({ top: 100, bottom: 140 });
+      vi.stubGlobal('innerHeight', 800);
+      openDropdown();
+      expect(dropdownStyle('top')).toBe('148px');
+
+      // The page scrolled: the trigger moved up by 200px.
+      stubTriggerRect({ top: 260, bottom: 300 });
+      window.dispatchEvent(new Event('scroll'));
+      rafs.forEach((cb) => cb());
+      fixture.detectChanges();
+
+      expect(dropdownStyle('top')).toBe('308px');
       vi.unstubAllGlobals();
     });
 
@@ -475,26 +606,44 @@ describe('Angular Components - CountrySelectComponent', () => {
         return 1;
       });
       vi.stubGlobal('cancelAnimationFrame', () => undefined);
-      stubHostRect({ top: 460, bottom: 500 });
+      stubTriggerRect({ top: 100, bottom: 140 });
       vi.stubGlobal('innerHeight', 800);
       openDropdown();
       expect(
         fixture.nativeElement.querySelector('.country-select-list').style
           .maxHeight,
-      ).toBe('232px');
+      ).toBe('300px');
 
-      vi.stubGlobal('innerHeight', 620);
+      vi.stubGlobal('innerHeight', 300);
       window.dispatchEvent(new Event('resize'));
       rafs.forEach((cb) => cb());
       fixture.detectChanges();
 
-      // available = 620 - 500 = 120; minus 68 = 52 -> floored at 96.
+      // available = 300 - 140 = 160; minus the 8px gap and the 68px
+      // search row = 84 -> floored at 96.
       expect(
         fixture.nativeElement.querySelector('.country-select-list').style
           .maxHeight,
       ).toBe('96px');
 
       vi.unstubAllGlobals();
+    });
+
+    it('should survive opening when the trigger was removed from the DOM', () => {
+      createComponent();
+      fixture.nativeElement
+        .querySelector('.country-select-trigger')
+        ?.remove();
+      // The guard in updateDropdownPosition must degrade gracefully: the
+      // dropdown still opens (its position falls back to the static-flow
+      // default) instead of throwing on a missing measurement.
+      expect(() =>
+        fixture.componentInstance.toggleDropdown(),
+      ).not.toThrow();
+      fixture.detectChanges();
+      expect(
+        fixture.nativeElement.querySelector('.country-select-dropdown'),
+      ).toBeDefined();
     });
 
     it('should scroll the highlighted row into view while arrowing', () => {
@@ -539,7 +688,10 @@ describe('Angular Components - CountrySelectComponent dark theme', () => {
     expect(css).toContain('#0a84ff'); // focus/selection accent
     expect(css).toContain('#ff453a'); // invalid accent
     expect(css).toContain('rgba(255, 255, 255, 0.05)'); // input fill
-    expect(css).toContain('rgba(255, 255, 255, 0.1)'); // border hairline
+    // The hairline unified with the stylesheet's --kg-border (0.08) when
+    // the component joined the token layer; the old 0.1 was trigger-only
+    // drift.
+    expect(css).toContain('rgba(255, 255, 255, 0.08)'); // border hairline
   });
 
   it('keeps the GitHub-light tokens out of the stylesheet', () => {

@@ -9,10 +9,123 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Refined Glass theme** — the new default look: a clean, professional take on
+  iOS Liquid Glass with automatic light/dark modes (`prefers-color-scheme`,
+  plus `.kg-theme-light` / `.kg-theme-dark` force classes), WCAG AA contrast,
+  and a bounded blur budget. The whole sheet is driven by a `--kg-*` token set;
+  `docs/theming.md` is the token reference, mode guide, and brand-theme recipe.
+- **Additive text overrides** — every binding accepts a `text` option (vanilla
+  `CardFormOptions`, React `UseCardFormParams` / `CardForm`, Angular
+  `CardSubmitConfig`): any subset of the shipped copy, merged over the defaults
+  for every string the form renders. The shipped copy is exported as
+  `CARD_FORM_TEXT_EN` from the package root.
+- **A shared submit pipeline** owns the sequence every binding runs — validate
+  → build → tokenize → await host → scrub → report — and the new Angular
+  `CardSubmit` injectable exposes it as signals (`state`, `isSubmitting`,
+  `isSuccess`, `token`, `error`). React gains the success-summary panel (token
+  id, brand, masked fields) that vanilla always had.
+- **Bounded host `onSubmit` await** — `submitTimeoutMs` (default 60s) on all
+  three binding surfaces: a hung backend surfaces as a failed phase instead of
+  stranding the form in its processing state.
+- **Table-driven adapters** — `restTokenize` is the single vault-call
+  implementation; Stripe and Omise are payload/auth configs over it.
+
+### Changed
+
+- **Breaking — the stylesheet is replaced, not patched.** The v3 "Liquid
+  Glass" sheet gave way to Refined Glass. Class names are preserved (every
+  hook and structural class survives), but the visual values changed: bounded
+  blur, an AA-contrast palette, container-provided atmosphere, and the token
+  layer. Apps that leaned on the old translucency need a pass;
+  `docs/theming.md` documents how to restore a pre-4.0 look through tokens.
+- **Breaking — the adapter error taxonomy.** `PaymentGatewayError` now carries
+  the HTTP `status` of the failure; timeouts get a `request_timeout` code (the
+  request may have reached the vault — retry semantics differ); `enforceHttps`
+  throws a typed `https_required` error instead of a plain `Error`;
+  `validateCardFieldsStrict` uses one stable `validation_error` code with the
+  per-field array in `raw`. Client-side validation failures in the vanilla and
+  React bindings are typed `ApiValidationError`s, so consumers can branch on
+  `error.code` instead of matching message strings.
+- **Behavior change — React preset-field validation.** Untouched required
+  preset fields (ZIP, country) now block submit, matching vanilla and
+  Angular; before, an untouched preset field slipped through to tokenization.
+- **Documented relaxations.** `MMYYYY` expiry shapes are accepted everywhere
+  (one parsing rule across all three bindings), and the brand length pre-gate
+  widened to the networks' current maxima (Visa/Mastercard/JCB to 19 digits,
+  Diners to 14–16).
+- The example shell no longer restyles the library's preview — every demo now
+  renders exactly what consumers get.
+
+### Fixed
+
+- **Security:** adapter constructors accept only publishable keys (`pk_` /
+  `pkey_` allowlists — secret and restricted keys can no longer reach a
+  browser bundle); the Omise PAN is capped before the request; error `raw`
+  payloads carry field names, never cardholder values; `luhnCheck` length-gates
+  before slicing.
+- **Correctness:** one expiry-parsing rule across every binding; the Angular
+  CVC cross-validation propagates to the group; brand-aware CVC maxlength
+  parity; row-hook parity between bindings.
+- **Accessibility:** the modal focus trap pulls escaped focus back and ignores
+  disabled elements; the modal's first focus lands on the first form input
+  (Enter no longer dismisses checkout); user-initiated dismissal is ignored
+  mid-tokenization; the success panel is announced and focused; `aria-busy`
+  tracks tokenization; the React `FormField` associates its error; focus rings
+  cover every interactive element in all three bindings.
+- **Documentation:** corrected false guidance in the framework guides;
+  tokenization and gateway caveats documented (Stripe raw-card-data enablement
+  and PCI responsibility, the Tokens API fallback trajectory; Omise token
+  semantics).
+
+### Performance
+
+- The country comboboxes do zero list scans on the render path (O(1) lookups),
+  update highlight state incrementally, and render the full match set (the
+  React windowing layer is gone).
+- Preview and logo writes are cached and brand-guarded; the dropdowns' global
+  listeners live only while open; closed modals leave no node behind; country
+  indexes build lazily.
+
+## [3.0.2] - 2026-11-07
+
+### Changed
+
+- **Breaking — shipped in a patch release (a semver violation this changelog
+  now records honestly): React 18 is now the minimum.** The React entry's
+  `peerDependencies` narrowed from `^16.8.0 || ^17.0.0 || ^18.0.0 || ^19.0.0`
+  to `^18.0.0 || ^19.0.0`, and `CountryAutocomplete` calls `useId()`
+  (React 18+) unconditionally. **The last release supporting React 16.8/17 is
+  v3.0.1** — apps that cannot move off 16/17 must pin it. (An earlier draft of
+  this changelog framed the break as pending for 4.0.0; it shipped in 3.0.2.)
+- React `FormField` renders correct autocomplete hints — `country` for the
+  country field (the stored value is an ISO 2-letter code, not a country
+  name) and `tel` for the phone field.
+
+### Fixed
+
+- **Angular `CountrySelectComponent` styles dark-first.** The component
+  originally shipped hardcoded light styles and read as a white box in dark
+  pages and demos; it now mirrors the React `.country-autocomplete-*` tokens,
+  and a regression guard fails the suite if the light tokens return.
+- The Angular country dropdown list is 300px tall and stacks like the vanilla
+  and React widgets (it was 240px and in a different stacking range), so the
+  three country fields look and layer the same.
+- **Accessibility of the vanilla country field**: the visible control is the
+  labeled, `aria-required`/`aria-describedby`/`aria-invalid` carrier (the
+  hidden value input is invisible to ATs), the trigger is `readOnly` so
+  type-ahead can never strand a character in it, and closed-state keystrokes
+  are ignored so the hidden search box cannot mutate widget state.
+
+## [3.0.1] - 2026-10-11
+
+### Added
+
 - **New core exports**: `formatPhone`, `reformatExpiryDate`,
   `validateCardNumberLength`, and `isCardLengthValid` are now exported from
   the package root entry (previously documented in `docs/react-usage.md` but
   unreachable).
+- **New core export**: `getExpectedCvcLength(brand)` returns how many digits a
+  brand's CVC prints — Amex 4, every other brand 3.
 - **Angular**: `CountrySelectComponent` now emits `countrySelected` — a
   code-only output mirroring the React `onChange` contract.
 - **Country autocomplete behaves the same in every binding**: vanilla, React
@@ -27,19 +140,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `.form-field` block (`__label`, `__input`, `__error`, `__required`, the
   `--error` modifier), so an app that imports the library stylesheet gets a
   styled stacked field instead of an unstyled one.
-- **New core export**: `getExpectedCvcLength(brand)` returns how many digits a
-  brand's CVC prints — Amex 4, every other brand 3.
 
 ### Changed
 
-- **Breaking (requires a major release): React 18 is now the minimum.** The
-  React entry's `peerDependencies` narrowed from `^16.8.0 || ^17.0.0 ||
-  ^18.0.0 || ^19.0.0` to `^18.0.0 || ^19.0.0`, and `CountryAutocomplete` now
-  calls `useId()` (React 18+) unconditionally — React 16.8/17 consumers
-  installed through non-blocking package managers would otherwise crash at
-  render on a semver-allowed patch/minor. Release the next version as
-  **4.0.0** and link `docs/react-usage.md` → Quick Start for the migration
-  note; apps that cannot move off 16/17 stay on `v3.0.x`.
 - **React `useCardForm` failure copy changed** (de-duplicated with the
   vanilla/Angular bindings, which already shipped these strings): the
   client-side validation failure `paymentError` / `onError` message is now
@@ -51,9 +154,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `addressLine2` is now consistently optional across all bindings: an empty
   value no longer fails `validateField` (was already optional in Angular), and
   the vanilla form no longer marks it `required`.
-- `FormField` (React) renders correct autocomplete hints — `country` for the
-  country field (the stored value is an ISO 2-letter code, not a country name)
-  and `tel` for the phone field.
 - Angular `CountrySelectComponent`: click-outside closes the dropdown,
   Escape restores focus to the trigger, the live region is wired as a proper
   `combobox`/`listbox` with `aria-activedescendant`, and the list is clamped
@@ -89,11 +189,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   4-digit-year form could produce the century digits or a clamped month).
 - `validateCardNumberLength` results now include the detected `brand`, so UI
   code can label a length message without detecting the brand a second time.
-- **Accessibility of the vanilla form**: the visible country control is the
-  labeled, `aria-required`/`aria-describedby`/`aria-invalid` carrier (the
-  hidden value input is invisible to ATs), the trigger is `readOnly` so
-  type-ahead can never strand a character in it, and closed-state keystrokes
-  are ignored so the hidden search box cannot mutate widget state.
 - Styling: form field labels and error text meet contrast guidelines on the
   dark surface, chevrons and the dropdown arrow rotate consistently, and the
   screen-reader-only helper (`visually-hidden`) is shared by all bindings.
@@ -108,10 +203,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   did in vanilla), Escape or Enter from the search box returns focus to the
   trigger, closing from the trigger leaves focus alone, and keys reaching the
   hidden search input can no longer drive a closed list.
-- The Angular dropdown list is now 300px tall and stacks like the vanilla and
-  React widgets (it was 240px and in a different stacking range), so the three
-  country fields look and layer the same.
-
 ### Deprecated
 
 - Angular `CountrySelectComponent.countryChange` — use `countrySelected`;

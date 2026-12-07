@@ -7,8 +7,9 @@ import { createRoot } from 'react-dom/client';
 import '@keeratita/card/vanilla/styles.css';
 // Shared example shell (design tokens + sidebar/home/content-card layout) —
 // the single source of truth for the demo shell, identical across the
-// vanilla, React, and Angular examples. Loaded after the package stylesheet
-// so its Liquid Glass .kg-card-container treatment wins.
+// vanilla, React, and Angular examples. The library renders its own
+// Refined Glass atmosphere inside the shell; the shell no longer restyles
+// the library's preview.
 import '../shared/example-shell.css';
 import { BasicCardForm } from './src/basic/basic-card-form';
 import { CustomFormWithPresets } from './src/forms/custom-form-with-presets';
@@ -20,8 +21,8 @@ import { CardFormWithOmiseAdapter } from './src/adapters/with-omise-adapter';
 import { DirectivesDemo } from './src/features/with-directives';
 import { DarkThemeCardForm } from './src/themes/dark-theme';
 import { CorporateCardForm } from './src/themes/corporate';
-import { GradientCardForm } from './src/themes/gradient-theme';
 import { MinimalCardForm } from './src/themes/minimal-theme';
+import { RefinedGlassTheme } from './src/themes/refined-glass';
 import { FlipCardDemo } from './src/features/flip-card-demo';
 import { CountryDropdownDemo } from './src/features/country-dropdown-demo';
 import { KeySettingsMenu } from './src/shared/key-settings';
@@ -37,8 +38,8 @@ const examples = {
   directives: DirectivesDemo,
   'dark-theme': DarkThemeCardForm,
   corporate: CorporateCardForm,
-  gradient: GradientCardForm,
   minimal: MinimalCardForm,
+  'refined-glass': RefinedGlassTheme,
   'flip-card': FlipCardDemo,
   'country-dropdown': CountryDropdownDemo,
 };
@@ -84,8 +85,8 @@ const exampleGroups = [
     items: [
       { id: 'dark-theme', title: 'Dark Theme', description: 'Dark mode support for modern applications.' },
       { id: 'corporate', title: 'Corporate Theme', description: 'Enterprise-style payment form with security indicators.' },
-      { id: 'gradient', title: 'Gradient Theme', description: 'Modern gradient background with clean styling.' },
       { id: 'minimal', title: 'Minimal Theme', description: 'Clean design with focus on simplicity.' },
+      { id: 'refined-glass', title: 'Refined Glass (token-themed)', description: "The library's own CardForm restyled by one class — .kg-theme-light overrides the --kg-* token set." },
     ],
   },
 ];
