@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import {
   comboboxKeyCommand,
   isComboboxKeyHandled,
@@ -9,6 +9,7 @@ import {
   comboboxFilter,
   computeDropdownPlacement,
   resolveDropdownAnchor,
+  executeComboboxCommand,
   moveHighlight,
   INITIAL_COMBOBOX_STATE,
   ComboboxState,
@@ -325,6 +326,82 @@ describe('Core Form - combobox', () => {
     });
   });
 
+  describe('executeComboboxCommand', () => {
+    const makeEvent = () => ({
+      preventDefault: vi.fn(),
+      stopPropagation: vi.fn(),
+    });
+    const makeHandlers = () => ({
+      open: vi.fn(),
+      close: vi.fn(),
+      move: vi.fn(),
+      select: vi.fn(),
+    });
+
+    it('consumes a handled key and dispatches open with the query', () => {
+      const event = makeEvent();
+      const handlers = makeHandlers();
+      const consumed = executeComboboxCommand(
+        { type: 'open', query: 'th' },
+        event,
+        handlers,
+      );
+      expect(consumed).toBe(true);
+      expect(event.preventDefault).toHaveBeenCalled();
+      expect(event.stopPropagation).toHaveBeenCalled();
+      expect(handlers.open).toHaveBeenCalledWith('th');
+      expect(handlers.close).not.toHaveBeenCalled();
+      expect(handlers.move).not.toHaveBeenCalled();
+      expect(handlers.select).not.toHaveBeenCalled();
+    });
+
+    it('passes an absent query through as undefined', () => {
+      const handlers = makeHandlers();
+      executeComboboxCommand({ type: 'open' }, makeEvent(), handlers);
+      expect(handlers.open).toHaveBeenCalledWith(undefined);
+    });
+
+    it('dispatches close with the focus-restore flag', () => {
+      const handlers = makeHandlers();
+      const consumed = executeComboboxCommand(
+        { type: 'close', restoreFocusToTrigger: true },
+        makeEvent(),
+        handlers,
+      );
+      expect(consumed).toBe(true);
+      expect(handlers.close).toHaveBeenCalledWith(true);
+    });
+
+    it('dispatches move with the direction', () => {
+      const handlers = makeHandlers();
+      executeComboboxCommand(
+        { type: 'move', direction: 'up' },
+        makeEvent(),
+        handlers,
+      );
+      expect(handlers.move).toHaveBeenCalledWith('up');
+    });
+
+    it('dispatches select with no arguments', () => {
+      const handlers = makeHandlers();
+      executeComboboxCommand({ type: 'select' }, makeEvent(), handlers);
+      expect(handlers.select).toHaveBeenCalledWith();
+    });
+
+    it('leaves an unhandled key untouched and reports it unconsumed', () => {
+      const event = makeEvent();
+      const handlers = makeHandlers();
+      const consumed = executeComboboxCommand({ type: 'ignore' }, event, handlers);
+      expect(consumed).toBe(false);
+      expect(event.preventDefault).not.toHaveBeenCalled();
+      expect(event.stopPropagation).not.toHaveBeenCalled();
+      expect(handlers.open).not.toHaveBeenCalled();
+      expect(handlers.close).not.toHaveBeenCalled();
+      expect(handlers.move).not.toHaveBeenCalled();
+      expect(handlers.select).not.toHaveBeenCalled();
+    });
+  });
+
   // The bindings import the combobox core through the `core/form` barrel;
   // a missing re-export would break every binding at build time.
   describe('core/form barrel re-exports', () => {
@@ -336,6 +413,9 @@ describe('Core Form - combobox', () => {
       );
       expect(formBarrel.resolveDropdownAnchor).toBe(
         resolveDropdownAnchor,
+      );
+      expect(formBarrel.executeComboboxCommand).toBe(
+        executeComboboxCommand,
       );
       expect(formBarrel.moveHighlight).toBe(moveHighlight);
       expect(formBarrel.INITIAL_COMBOBOX_STATE).toBe(INITIAL_COMBOBOX_STATE);

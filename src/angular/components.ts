@@ -31,7 +31,7 @@ import {
   filterCountries,
   comboboxReduce,
   comboboxKeyCommand,
-  isComboboxKeyHandled,
+  executeComboboxCommand,
   computeDropdownPlacement,
   resolveDropdownAnchor,
   INITIAL_COMBOBOX_STATE,
@@ -760,10 +760,8 @@ export class CountrySelectComponent {
 
   // Keyboard navigation
   onKeydown(event: KeyboardEvent): void {
-    // The wrapper hosts keydown for both the trigger and the search input, so
-    // the target is derived from what actually has focus. The key map itself
-    // lives in core (`comboboxKeyCommand`) and is shared with the other two
-    // bindings; this method only executes the returned command.
+    // The wrapper hosts keydown for both the trigger and the search input,
+    // so the target is derived from what actually has focus.
     const target = (event.target as HTMLElement | null)?.classList?.contains(
       'country-select-search-input',
     )
@@ -774,45 +772,36 @@ export class CountrySelectComponent {
       ctrlKey: event.ctrlKey,
       altKey: event.altKey,
     });
-    if (!isComboboxKeyHandled(command)) return;
-    event.preventDefault();
-    // A consumed key must not bubble to document-level handlers: without
-    // this, Escape closing the dropdown also triggers any document-level
-    // Escape listener (e.g. a host page's modal). React already stops
-    // propagation — parity.
-    event.stopPropagation();
-
-    if (command.type === 'open') {
-      this.openDropdown();
-      if (command.query !== undefined) {
-        this.dispatch({ type: 'setQuery', query: command.query });
-      }
-      return;
-    }
-    if (command.type === 'close') {
-      // Every keydown reaching this handler originates inside the component, so
-      // the trigger always gets focus back. The "don't steal focus" rule belongs
-      // to the outside-click path (`onDocumentClick`), which is the only close
-      // that can originate elsewhere.
-      this.dispatch({ type: 'close' });
-      this.focusTrigger();
-      return;
-    }
-    if (command.type === 'move') {
-      this.dispatch({
-        type: 'move',
-        direction: command.direction,
-        count: this.filteredCountries().length,
-      });
-      this.scrollHighlightedIntoView();
-      return;
-    }
-    /* istanbul ignore else -- comboboxKeyCommand only ever returns open/close/move/select for handled keys */
-    if (command.type === 'select') {
-      const highlighted = this.filteredCountries()[this.highlightedIndex()];
-      /* istanbul ignore else -- the reducer resets the highlight when the query (and with it the filtered list) changes */
-      if (highlighted) this.selectCountry(highlighted);
-    }
+    executeComboboxCommand(command, event, {
+      open: (query) => {
+        this.openDropdown();
+        if (query !== undefined) {
+          this.dispatch({ type: 'setQuery', query });
+        }
+      },
+      close: () => {
+        // Every keydown reaching this handler originates inside the
+        // component, so the trigger always gets focus back. The "don't steal
+        // focus" rule belongs to the outside-click path (`onDocumentClick`),
+        // which is the only close that can originate elsewhere.
+        this.dispatch({ type: 'close' });
+        this.focusTrigger();
+      },
+      move: (direction) => {
+        this.dispatch({
+          type: 'move',
+          direction,
+          count: this.filteredCountries().length,
+        });
+        this.scrollHighlightedIntoView();
+      },
+      select: () => {
+        const highlighted =
+          this.filteredCountries()[this.highlightedIndex()];
+        /* istanbul ignore else -- the reducer resets the highlight when the query (and with it the filtered list) changes */
+        if (highlighted) this.selectCountry(highlighted);
+      },
+    });
   }
 }
 

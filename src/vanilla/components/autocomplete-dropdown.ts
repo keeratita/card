@@ -19,7 +19,7 @@ import {
   comboboxFilter,
   comboboxReduce,
   comboboxKeyCommand,
-  isComboboxKeyHandled,
+  executeComboboxCommand,
   computeDropdownPlacement,
   resolveDropdownAnchor,
   INITIAL_COMBOBOX_STATE,
@@ -353,41 +353,24 @@ export class AutocompleteDropdown {
     });
   }
 
-  /**
-   * Both keydown paths funnel through `comboboxKeyCommand`, so the key map is
-   * decided once in core for all three bindings; this method only executes the
-   * returned command against the DOM. `target` distinguishes the always-present
-   * trigger from the search input that exists only while the list is open.
-   */
   private handleKeydown(e: KeyboardEvent, target: 'trigger' | 'search'): void {
     const command = comboboxKeyCommand(e.key, this.state, target, {
       metaKey: e.metaKey,
       ctrlKey: e.ctrlKey,
       altKey: e.altKey,
     });
-    if (!isComboboxKeyHandled(command)) return;
-    e.preventDefault();
-    // A consumed key must not bubble: without this, Escape closing the
-    // dropdown ALSO closed the checkout modal on the same press (React
-    // already stopped propagation; Angular now matches).
-    e.stopPropagation();
-
-    switch (command.type) {
-      case 'open':
-        this.open(command.query ?? '');
-        break;
-      case 'close':
+    executeComboboxCommand(command, e, {
+      open: (query) => this.open(query ?? ''),
+      close: (restoreFocusToTrigger) => {
         this.close();
-        if (command.restoreFocusToTrigger) this.inputEl.focus();
-        break;
-      case 'move':
-        if (command.direction === 'down') this.highlightNext();
+        if (restoreFocusToTrigger) this.inputEl.focus();
+      },
+      move: (direction) => {
+        if (direction === 'down') this.highlightNext();
         else this.highlightPrevious();
-        break;
-      case 'select':
-        this.selectOption(this.state.highlightedIndex);
-        break;
-    }
+      },
+      select: () => this.selectOption(this.state.highlightedIndex),
+    });
   }
 
   private handleInputKeydown(e: KeyboardEvent): void {

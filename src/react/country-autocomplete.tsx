@@ -12,7 +12,7 @@ import {
   filterCountries,
   comboboxReduce,
   comboboxKeyCommand,
-  isComboboxKeyHandled,
+  executeComboboxCommand,
   computeDropdownPlacement,
   resolveDropdownAnchor,
   INITIAL_COMBOBOX_STATE,
@@ -340,9 +340,6 @@ export function CountryAutocomplete({
     [],
   );
 
-  // Both keydown paths defer the key map to `comboboxKeyCommand` in core, so
-  // the three bindings cannot disagree about which key does what; this only
-  // executes the returned command against React state and refs.
   const handleKeydown = useCallback(
     (e: React.KeyboardEvent<HTMLInputElement>, target: 'trigger' | 'search') => {
       const command = comboboxKeyCommand(e.key, state, target, {
@@ -350,28 +347,20 @@ export function CountryAutocomplete({
         ctrlKey: e.ctrlKey,
         altKey: e.altKey,
       });
-      if (!isComboboxKeyHandled(command)) return;
-      e.preventDefault();
-      e.stopPropagation();
-
-      switch (command.type) {
-        case 'open':
+      executeComboboxCommand(command, e, {
+        open: (query) => {
           openDropdown();
-          if (command.query !== undefined) {
-            dispatch({ type: 'setQuery', query: command.query });
+          if (query !== undefined) {
+            dispatch({ type: 'setQuery', query });
           }
-          break;
-        case 'close':
+        },
+        close: (restoreFocusToTrigger) => {
           dispatch({ type: 'close' });
-          if (command.restoreFocusToTrigger) inputRef.current?.focus();
-          break;
-        case 'move':
-          moveHighlight(command.direction);
-          break;
-        case 'select':
-          selectHighlighted();
-          break;
-      }
+          if (restoreFocusToTrigger) inputRef.current?.focus();
+        },
+        move: (direction) => moveHighlight(direction),
+        select: () => selectHighlighted(),
+      });
     },
     [state, openDropdown, moveHighlight, selectHighlighted],
   );

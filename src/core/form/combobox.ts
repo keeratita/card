@@ -202,6 +202,54 @@ export function comboboxKeyCommand(
   }
 }
 
+/** The slice of a keyboard event the combobox consume policy touches. */
+export interface ComboboxKeyEvent {
+  preventDefault(): void;
+  stopPropagation(): void;
+}
+
+/** Binding-supplied effects for each combobox command. Bindings own the
+ *  mechanics (DOM writes, state dispatch, scroll-into-view); core owns
+ *  which command fulfils which effect. */
+export interface ComboboxCommandHandlers {
+  open(query: string | undefined): void;
+  close(restoreFocusToTrigger: boolean): void;
+  move(direction: 'up' | 'down'): void;
+  select(): void;
+}
+
+/**
+ * Executes a command from `comboboxKeyCommand` against binding-supplied
+ * handlers and owns the consume policy: a handled key gets preventDefault +
+ * stopPropagation (a consumed key must not bubble to document-level
+ * handlers such as a host page's modal), an unhandled key leaves the event
+ * untouched. Returns whether the key was consumed.
+ */
+export function executeComboboxCommand(
+  command: ComboboxKeyCommand,
+  event: ComboboxKeyEvent,
+  handlers: ComboboxCommandHandlers,
+): boolean {
+  if (!isComboboxKeyHandled(command)) return false;
+  event.preventDefault();
+  event.stopPropagation();
+  switch (command.type) {
+    case 'open':
+      handlers.open(command.query);
+      break;
+    case 'close':
+      handlers.close(command.restoreFocusToTrigger);
+      break;
+    case 'move':
+      handlers.move(command.direction);
+      break;
+    case 'select':
+      handlers.select();
+      break;
+  }
+  return true;
+}
+
 export interface ComboboxFilterOptions {
   /**
    * When false (default), values match only on exact equality. When true,
