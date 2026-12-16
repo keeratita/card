@@ -31,24 +31,10 @@ export function toFormUrlEncoded(
 
 export const DEFAULT_TIMEOUT_MS = 30_000;
 
-export async function fetchWithTimeout(
-  url: string,
-  init: RequestInit,
-  timeoutMs = DEFAULT_TIMEOUT_MS,
-): Promise<Response> {
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), timeoutMs);
-  try {
-    return await fetch(url, { ...init, signal: controller.signal });
-  } finally {
-    clearTimeout(timeout);
-  }
-}
-
 /**
  * Fetches a URL and parses the JSON body under a single timeout.
- * Unlike `fetchWithTimeout`, the abort timer stays armed until the body is
- * consumed, so a stalled response body cannot hang the caller indefinitely.
+ * The abort timer stays armed until the body is consumed, so a stalled
+ * response body cannot hang the caller indefinitely.
  *
  * A non-JSON body on an error response (502 HTML from a proxy/WAF, a
  * rate-limit text page) must not erase the status: the parse failure is

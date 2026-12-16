@@ -2,7 +2,6 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import {
   toFormUrlEncoded,
   enforceHttps,
-  fetchWithTimeout,
   fetchJsonWithTimeout,
   normalizeNetworkError,
   PaymentGatewayError,
@@ -112,59 +111,6 @@ describe('Adapter Base Utilities', () => {
       expect(error.name).toBe('NetworkError');
       expect(error.code).toBe('request_timeout');
     });
-  });
-});
-
-describe('fetchWithTimeout', () => {
-  afterEach(() => {
-    vi.useRealTimers();
-    vi.unstubAllGlobals();
-  });
-
-  it('passes the abort signal through and resolves the response', async () => {
-    const fetchMock = vi.fn().mockResolvedValue({ ok: true });
-    vi.stubGlobal('fetch', fetchMock);
-
-    const response = await fetchWithTimeout('https://vault.test/tokens', {
-      method: 'POST',
-    });
-
-    expect(response.ok).toBe(true);
-    const [, init] = fetchMock.mock.calls[0];
-    expect((init as RequestInit).signal).toBeInstanceOf(AbortSignal);
-    expect((init as RequestInit).method).toBe('POST');
-  });
-
-  it('aborts the in-flight request once the timeout elapses', async () => {
-    vi.useFakeTimers();
-    // A fetch that never settles on its own — only the abort signal can end it.
-    vi.stubGlobal(
-      'fetch',
-      (_url: unknown, init: RequestInit) =>
-        new Promise((_resolve, reject) => {
-          init.signal?.addEventListener('abort', () =>
-            reject(new DOMException('The operation was aborted.', 'AbortError')),
-          );
-        }),
-    );
-
-    const pending = fetchWithTimeout('https://vault.test/tokens', {}, 1000);
-    const rejection = pending.catch((err: unknown) => err);
-    await vi.advanceTimersByTimeAsync(1001);
-
-    const error = (await rejection) as DOMException;
-    expect(error.name).toBe('AbortError');
-  });
-
-  it('clears the timer on success so the process is not held open', async () => {
-    vi.useFakeTimers();
-    const clearSpy = vi.spyOn(globalThis, 'clearTimeout');
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true }));
-
-    await fetchWithTimeout('https://vault.test/tokens', {}, 5000);
-
-    expect(clearSpy).toHaveBeenCalled();
-    clearSpy.mockRestore();
   });
 });
 

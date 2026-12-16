@@ -55,7 +55,7 @@ export interface SubmitRunnerOptions {
 
 /** The default bound on the host callback: generous enough for slow
  *  backends, short enough that a hung one cannot strand the form. */
-export const DEFAULT_SUBMIT_TIMEOUT_MS = 60_000;
+const DEFAULT_SUBMIT_TIMEOUT_MS = 60_000;
 
 export interface SubmitRunnerInput {
   values: CardFormValuesLike;

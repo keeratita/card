@@ -100,7 +100,7 @@ export const ALWAYS_OPTIONAL_FIELDS: ReadonlySet<OptionalCardField> = new Set([
   'addressLine2',
 ]);
 
-export function isOptionalCardField(value: string): value is OptionalCardField {
+function isOptionalCardField(value: string): value is OptionalCardField {
   return OPTIONAL_FIELD_SET.has(value as OptionalCardField);
 }
 
