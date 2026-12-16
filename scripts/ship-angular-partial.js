@@ -23,7 +23,6 @@ if (!fs.existsSync(path.join(compileDir, 'angular', 'index.js'))) {
   );
 }
 
-// Bundle the partially-compiled entry (ESM + CJS + dts), externalizing Angular
 execSync(
   'npx tsup .ngcompile/angular/index.js --format cjs,esm --dts ' +
     '--external @angular/core,@angular/forms --out-dir .ngbundle ' +

@@ -33,12 +33,9 @@ mkdir -p site/examples/react site/examples/angular
 # Library build — the vanilla page loads it through ../../dist paths, so
 # dist/ must sit at the site root.
 cp -R dist site/dist
-# Shared shell styles + the vanilla example (static, no bundler).
 cp -R examples/shared site/examples/shared
 cp -R examples/vanilla site/examples/vanilla
-# Framework hub page linking the three demos.
 cp examples/index.html site/examples/index.html
-# React: Vite production build (base './') — index.html + hashed assets.
 cp -R examples/react/dist/. site/examples/react/
 # Angular: application builder writes under dist/<project>/browser/.
 cp -R examples/angular/dist/angular-examples/browser/. site/examples/angular/
