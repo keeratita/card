@@ -20,6 +20,7 @@ export {
   comboboxKeyCommand,
   isComboboxKeyHandled,
   computeDropdownPlacement,
+  resolveDropdownAnchor,
   INITIAL_COMBOBOX_STATE,
   moveHighlight,
 } from './combobox';

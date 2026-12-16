@@ -33,6 +33,7 @@ import {
   comboboxKeyCommand,
   isComboboxKeyHandled,
   computeDropdownPlacement,
+  resolveDropdownAnchor,
   INITIAL_COMBOBOX_STATE,
 } from '../core/form';
 import { DROPDOWN_DEFAULT_MAX_HEIGHT, DROPDOWN_Z_INDEX } from '../core/constants';
@@ -658,18 +659,7 @@ export class CountrySelectComponent {
     const rect = trigger.getBoundingClientRect();
     const rowRect =
       trigger.closest('.ios-input-row')?.getBoundingClientRect();
-    // Panel edges align with the field row (label + trigger); the trigger's
-    // own rect is the fallback when there is no row, or a degenerate zero-
-    // width row (jsdom, hostile hosts).
-    const anchor =
-      rowRect && rowRect.width > 0
-        ? {
-            top: rect.top,
-            bottom: rect.bottom,
-            left: rowRect.left,
-            width: rowRect.width,
-          }
-        : rect;
+    const anchor = resolveDropdownAnchor(rect, rowRect);
     // Ask the shared placement math for the height of the *whole* dropdown
     // (search row + list), then hand the remainder to the list. Clamping the
     // list alone would let the search row push it past the viewport bottom.

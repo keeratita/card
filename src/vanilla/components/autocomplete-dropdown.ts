@@ -21,6 +21,7 @@ import {
   comboboxKeyCommand,
   isComboboxKeyHandled,
   computeDropdownPlacement,
+  resolveDropdownAnchor,
   INITIAL_COMBOBOX_STATE,
 } from '../../core/form';
 import {
@@ -459,24 +460,11 @@ export class AutocompleteDropdown {
     }, 10);
   }
 
-  /** Placement anchor: vertical from the trigger box, horizontal from the
-   *  field row (panel edges align with the field). Falls back to the
-   *  trigger's own rect when there is no row, or the row is degenerate
-   *  (zero width — jsdom, hostile hosts), so standalone comboboxes keep
-   *  their current geometry. */
   private placementAnchor(inputRect: DOMRect): DropdownAnchor {
     const rowRect = this.inputEl
       .closest('.ios-input-row')
       ?.getBoundingClientRect();
-    if (rowRect && rowRect.width > 0) {
-      return {
-        top: inputRect.top,
-        bottom: inputRect.bottom,
-        left: rowRect.left,
-        width: rowRect.width,
-      };
-    }
-    return inputRect;
+    return resolveDropdownAnchor(inputRect, rowRect);
   }
 
   private applyPlacement(placement: DropdownPlacement): void {

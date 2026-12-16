@@ -8,6 +8,7 @@ import {
   comboboxReduce,
   comboboxFilter,
   computeDropdownPlacement,
+  resolveDropdownAnchor,
   moveHighlight,
   INITIAL_COMBOBOX_STATE,
   ComboboxState,
@@ -292,6 +293,38 @@ describe('Core Form - combobox', () => {
     });
   });
 
+  describe('resolveDropdownAnchor', () => {
+    const triggerRect = { top: 100, bottom: 140, left: 8, width: 50 };
+
+    it('takes vertical extent from the trigger and horizontal from the row', () => {
+      const anchor = resolveDropdownAnchor(triggerRect, {
+        left: 20,
+        width: 320,
+      });
+      expect(anchor).toEqual({ top: 100, bottom: 140, left: 20, width: 320 });
+    });
+
+    it('falls back to the trigger rect when there is no row', () => {
+      expect(resolveDropdownAnchor(triggerRect)).toEqual(triggerRect);
+      expect(resolveDropdownAnchor(triggerRect, null)).toEqual(triggerRect);
+    });
+
+    it('falls back to the trigger rect for a degenerate zero-width row', () => {
+      const anchor = resolveDropdownAnchor(triggerRect, {
+        left: 20,
+        width: 0,
+      });
+      expect(anchor).toEqual(triggerRect);
+    });
+
+    it('falls back to the trigger rect for a row that carries no width', () => {
+      // DropdownAnchor.width is optional (height-only callers); a row
+      // without one must not override the trigger's geometry.
+      const anchor = resolveDropdownAnchor(triggerRect, { left: 20 });
+      expect(anchor).toEqual(triggerRect);
+    });
+  });
+
   // The bindings import the combobox core through the `core/form` barrel;
   // a missing re-export would break every binding at build time.
   describe('core/form barrel re-exports', () => {
@@ -300,6 +333,9 @@ describe('Core Form - combobox', () => {
       expect(formBarrel.comboboxFilter).toBe(comboboxFilter);
       expect(formBarrel.computeDropdownPlacement).toBe(
         computeDropdownPlacement,
+      );
+      expect(formBarrel.resolveDropdownAnchor).toBe(
+        resolveDropdownAnchor,
       );
       expect(formBarrel.moveHighlight).toBe(moveHighlight);
       expect(formBarrel.INITIAL_COMBOBOX_STATE).toBe(INITIAL_COMBOBOX_STATE);

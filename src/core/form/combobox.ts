@@ -299,6 +299,25 @@ export interface DropdownPlacementOptions {
 }
 
 /**
+ * Resolves the anchor that dropdown placement is computed from. Vertical
+ * extent comes from the trigger rect; horizontal extent comes from the
+ * field row, so panel edges align with the field (label + trigger). Falls
+ * back to the trigger's own rect when there is no row, or the row is
+ * degenerate (zero width — jsdom, hostile hosts), so standalone comboboxes
+ * keep their own geometry.
+ */
+export function resolveDropdownAnchor(
+  triggerRect: DropdownAnchor,
+  rowRect?: Pick<DropdownAnchor, 'left' | 'width'> | null,
+): DropdownAnchor {
+  const { top, bottom } = triggerRect;
+  if (rowRect && (rowRect.width ?? 0) > 0) {
+    return { top, bottom, left: rowRect.left, width: rowRect.width };
+  }
+  return { top, bottom, left: triggerRect.left, width: triggerRect.width };
+}
+
+/**
  * Computes where a dropdown should be positioned relative to its anchor:
  * below by default, flipped above when the space below can't hold it,
  * offset from the anchor by a fixed gap on either side, and clamped inside
