@@ -264,7 +264,7 @@ type CardFormPreset = 'none' | 'us' | 'billing' | 'contact';
             class="gateway-btn"
             [class.active]="selectedPreset() === 'billing'"
             (click)="setPreset('billing')"
-            title="Billing preset: adds addressLine1, addressLine2, city, state, postalCode, country"
+            title="Billing preset: adds addressLine1, city, state, postalCode, country"
           >
             billing
           </button>
@@ -575,7 +575,7 @@ export class BasicCardFormComponent {
     none: 'Basic form with only core fields (card number, expiry, CVC, cardholder name)',
     us: 'US preset: adds country and postalCode fields for US-specific forms',
     billing:
-      'Billing preset: adds full address fields (addressLine1, addressLine2, city, state, postalCode, country)',
+      'Billing preset: adds full address fields (addressLine1, city, state, postalCode, country)',
     contact:
       'Contact preset: adds email and phone fields for customer contact information',
   };
@@ -606,7 +606,6 @@ export class BasicCardFormComponent {
       if (preset === 'billing') {
         return [
           '- addressLine1 (required, billing address line 1)',
-          '- addressLine2 (optional, apartment/suite)',
           '- city (required, billing city)',
           '- state (required, billing state)',
           '- postalCode (required, billing postal code)',

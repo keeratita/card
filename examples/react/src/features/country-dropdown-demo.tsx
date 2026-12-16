@@ -86,7 +86,7 @@ export function CountryDropdownDemo() {
         </h4>
         <p style={{ margin: 0, color: 'rgba(255,214,10,0.8)', fontSize: '13px', lineHeight: '1.5' }}>
           This demo uses the <code>COUNTRIES</code> array exported from{' '}
-          <code>@keeratita/card</code>. It includes 60+ countries with flags, ISO codes, and dial codes.
+          <code>@keeratita/card</code>. It includes 244 countries with flags, ISO codes, and dial codes.
         </p>
       </div>
 

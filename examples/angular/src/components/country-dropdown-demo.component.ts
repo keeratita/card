@@ -367,7 +367,7 @@ import { COUNTRIES, type Country } from '@keeratita/card/angular';
         <h4>Using Library's Country Data</h4>
         <p>
           This demo uses the <code>COUNTRIES</code> array exported from
-          <code>@keeratita/card/angular</code>. It includes 60+ countries with
+          <code>@keeratita/card/angular</code>. It includes 244 countries with
           flags, ISO codes, and dial codes.
         </p>
       </div>
@@ -641,7 +641,7 @@ import { COUNTRIES } from '@keeratita/card/angular';
 import type { Country } from '@keeratita/card/angular';
 
 // Use COUNTRIES array in your app
-const allCountries = COUNTRIES; // 60+ countries with flags
+const allCountries = COUNTRIES;
 
 // Get country by code
 const us = COUNTRIES.find(c => c.code === 'US');
