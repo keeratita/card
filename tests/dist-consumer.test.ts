@@ -387,6 +387,7 @@ describeBuilt('published artifacts', () => {
 
     for (const rel of [
       'src/vanilla/form.ts',
+      'src/vanilla/form-fragments.ts',
       'src/vanilla/modal.ts',
       'src/vanilla/components/autocomplete-dropdown.ts',
       'src/vanilla/components/country-autocomplete.ts',
@@ -583,8 +584,9 @@ describeBuilt('published artifacts', () => {
     const strip = (tokens: Set<string>) =>
       new Set([...tokens].filter((t) => !stateToggles.has(t)));
 
-    // Vanilla: the preview region of the form template.
-    const vanillaSrc = await readFile('src/vanilla/form.ts', 'utf8');
+    // Vanilla: the preview region — the template now lives in
+    // form-fragments.ts (buildPreviewHtml), sliced to the same markers.
+    const vanillaSrc = await readFile('src/vanilla/form-fragments.ts', 'utf8');
     const start = vanillaSrc.indexOf('<div class="card-perspective"');
     const end = vanillaSrc.indexOf('<!-- Form Inputs Group -->');
     const vanillaTokens = new Set<string>();

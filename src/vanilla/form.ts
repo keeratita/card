@@ -1,4 +1,8 @@
-import { CardFormOptions, OptionalCardField } from '../core/domain/card';
+import {
+  CardFormOptions,
+  OptionalCardField,
+  Token,
+} from '../core/domain/card';
 import {
   FIELD_METADATA,
   getFieldDisplayText,
@@ -30,26 +34,27 @@ import {
 import { resolveContainer } from '../shared/dom';
 import { escapeHtml } from '../core/security';
 import { CountryAutocomplete } from './components/country-autocomplete';
+import {
+  FIELD_ERROR_ICON,
+  buildFormHtml,
+  buildPreviewHtml,
+  buildStatusPanelHtml,
+} from './form-fragments';
 
 /** The country field's token — the one optional field whose row renders an
  *  autocomplete widget (with a hidden value input) instead of a plain
  *  `.card-<field>-input`. Single source for every special-case branch. */
 const COUNTRY_FIELD = 'country';
 
-/* Warning icon for a row's error state — the visual half of the icon +
-   tooltip validation pattern (styles.scss: .field-error-icon). Purely
-   decorative (aria-hidden): the input carries aria-invalid +
-   aria-describedby to the error span, and the span doubles as the glass
-   tooltip. Emitted BEFORE the span so the CSS general-sibling hover
-   trigger works; row-country reorders it visually after the trigger. */
-const FIELD_ERROR_ICON =
-  '<span class="field-error-icon" aria-hidden="true">' +
-    '<svg viewBox="0 0 20 20" fill="none" focusable="false">' +
-    '<circle cx="10" cy="10" r="8.4" stroke="currentColor" stroke-width="1.7"/>' +
-    '<rect x="9.15" y="5.1" width="1.7" height="5.6" rx="0.85" fill="currentColor"/>' +
-    '<circle cx="10" cy="13.9" r="1.15" fill="currentColor"/>' +
-    '</svg>' +
-    '</span>';
+/** The DOM nodes a submit phase writes to, queried once per submit so the
+ *  phase methods mutate the same nodes the inline onPhase callback used to
+ *  close over. */
+interface SubmitPhaseDom {
+  errorMsg: HTMLElement | null;
+  submitBtn: HTMLButtonElement;
+  spinner: HTMLElement;
+  btnText: HTMLElement;
+}
 
 export class CardForm {
   private readonly element: HTMLElement;
@@ -126,144 +131,11 @@ export class CardForm {
     );
 
     containerWrapper.innerHTML = `
-      <div class="card-perspective" aria-hidden="true">
-        <div class="card-inner credit-card-element">
-          <div class="card-front">
-            <div class="card-header">
-              <div class="card-chip"></div>
-                <div class="card-type-label card-gateway-label">${safeCardLabelText}</div>
-            </div>
-            <div class="card-number-display card-num-preview">${escapeHtml(this.text.cardNumberPlaceholder)}</div>
-            <div class="card-footer">
-              <div class="card-meta-block">
-                <span class="card-meta-label">${escapeHtml(this.text.cardholder)}</span>
-                <span class="card-meta-value card-holder-preview">${escapeHtml(this.text.cardholderPreviewFallback)}</span>
-              </div>
-              <div class="card-meta-block">
-                <span class="card-meta-label">${escapeHtml(this.text.expires)}</span>
-                <span class="card-meta-value card-expiry-preview">${escapeHtml(this.text.expiryPlaceholder)}</span>
-              </div>
-              <div class="brand-logo card-brand-logo">
-                ${getCardLogoSvg('')}
-              </div>
-            </div>
-          </div>
+${buildPreviewHtml(this.text, safeCardLabelText)}
 
-          <!-- Back of Card -->
-          <div class="card-back">
-            <div class="card-magnetic-strip"></div>
-            <div class="card-signature-area">
-              <span class="card-meta-label">${escapeHtml(this.text.securityCode)}</span>
-              <div class="card-signature-strip">
-                <div class="card-cvc-display card-cvc-preview">${escapeHtml(this.text.cvcPlaceholder)}</div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
+${buildFormHtml(this.text, safeSubmitButtonText)}
 
-      <!-- Form Inputs Group -->
-      <div>
-        <h3 class="form-section-header">${escapeHtml(this.text.paymentMethod)}</h3>
-        <form class="payment-form-el" novalidate aria-label="Credit card payment form">
-          <div class="ios-grouped-list">
-            <!-- Card Number Row -->
-            <div class="ios-input-row row-number">
-              <label class="ios-label" for="card-number">${escapeHtml(this.text.cardNumber)}</label>
-              <input
-                type="text"
-                id="card-number"
-                class="ios-input card-number-input"
-                placeholder="${escapeHtml(this.text.cardNumberPlaceholder)}"
-                inputmode="numeric"
-                autocomplete="cc-number"
-                required
-                aria-required="true"
-                aria-invalid="false"
-                aria-describedby="card-number-error"
-              >
-              ${FIELD_ERROR_ICON}
-              <span class="field-error" id="card-number-error"></span>
-            </div>
-
-            <!-- Expiry & CVC row wrapper -->
-            <div class="ios-input-row-half">
-              <div class="ios-input-row row-expiry">
-                <label class="ios-label" for="card-expiry">${escapeHtml(this.text.expires)}</label>
-                <input
-                  type="text"
-                  id="card-expiry"
-                  class="ios-input card-expiry-input"
-                  placeholder="${escapeHtml(this.text.expiryPlaceholder)}"
-                  inputmode="numeric"
-                  autocomplete="cc-exp"
-                  required
-                  aria-required="true"
-                  aria-invalid="false"
-                  aria-describedby="card-expiry-error"
-                >
-                ${FIELD_ERROR_ICON}
-                <span class="field-error" id="card-expiry-error"></span>
-              </div>
-
-              <div class="ios-input-row row-cvc">
-                <label class="ios-label" for="card-cvc">${escapeHtml(this.text.cvc)}</label>
-                <input
-                  type="password"
-                  id="card-cvc"
-                  class="ios-input card-cvc-input"
-                  placeholder="${escapeHtml(this.text.cvcPlaceholder)}"
-                  inputmode="numeric"
-                  maxlength="4"
-                  autocomplete="cc-csc"
-                  required
-                  aria-required="true"
-                  aria-invalid="false"
-                  aria-describedby="card-cvc-error"
-                >
-                ${FIELD_ERROR_ICON}
-                <span class="field-error" id="card-cvc-error"></span>
-              </div>
-            </div>
-
-            <!-- Anchor point for optional fields. Cardholder Name is last in list. -->
-            <div class="ios-input-row row-name">
-              <label class="ios-label" for="card-name">${escapeHtml(this.text.cardholder)}</label>
-              <input
-                type="text"
-                id="card-name"
-                class="ios-input card-name-input"
-                placeholder="${escapeHtml(this.text.cardholderPlaceholder)}"
-                autocomplete="cc-name"
-                required
-                aria-required="true"
-                aria-invalid="false"
-                aria-describedby="card-name-error"
-              >
-              ${FIELD_ERROR_ICON}
-              <span class="field-error" id="card-name-error"></span>
-            </div>
-          </div>
-
-          <div class="error-text validation-error-msg" id="form-error-msg" role="alert" aria-live="assertive">${escapeHtml(this.text.validationError)}</div>
-
-          <button type="submit" class="pay-btn submit-btn card-form-submit">
-            <div class="spinner btn-spinner"></div>
-            <span class="btn-text">${safeSubmitButtonText}</span>
-          </button>
-        </form>
-      </div>
-
-      <!-- Success tokenized status -->
-      <div class="status-panel token-status" role="status" tabindex="-1">
-        <div class="status-title">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-            <polyline points="20 6 9 17 4 12"></polyline>
-          </svg>
-          ${escapeHtml(this.text.tokenizedSuccessfully)}
-        </div>
-        <div class="status-detail token-detail"></div>
-      </div>
+${buildStatusPanelHtml(this.text)}
     `;
 
     this.element.appendChild(containerWrapper);
@@ -288,7 +160,6 @@ export class CardForm {
   }
 
   private createDynamicRow(fieldKey: OptionalCardField): HTMLElement {
-    const meta = FIELD_METADATA[fieldKey];
     const row = document.createElement('div');
     row.className = `ios-input-row row-${fieldKey}`;
 
@@ -300,70 +171,10 @@ export class CardForm {
     const safeLabelText = escapeHtml(label);
 
     if (fieldKey === COUNTRY_FIELD) {
-      const container = document.createElement('div');
-      container.className = 'country-autocomplete-container';
-      container.id = `card-${fieldKey}-container`;
-
-      const hiddenInput = document.createElement('input');
-      hiddenInput.type = 'hidden';
-      hiddenInput.className = 'country-value-input';
-      hiddenInput.name = 'card-country';
-      hiddenInput.required = true;
-
-      // Set innerHTML first, then append children — otherwise the innerHTML
-      // assignment wipes out any previously appended nodes.
-      row.innerHTML = `
-        <label class="ios-label" for="card-${fieldKey}">${safeLabelText}</label>
-        ${FIELD_ERROR_ICON}
-        <span class="field-error" id="card-${fieldKey}-error"></span>
-      `;
-      row.appendChild(hiddenInput);
-      row.appendChild(container);
-
-      this.countryAutocomplete = new CountryAutocomplete({
-        container: container,
-        placeholder: placeholder,
-        searchPlaceholder: this.text.searchCountries,
-        // Additive copy overrides flow through to the dropdown's own
-        // strings (aria-labels, result-count announcements).
-        text: this.options.text,
-        onSelect: (countryCode: string, _country) => {
-          hiddenInput.value = countryCode;
-          row.classList.remove('invalid');
-          // Selecting a country resolves its error state immediately.
-          const visibleInput = container.querySelector<HTMLInputElement>(
-            '.autocomplete-input',
-          );
-          visibleInput?.setAttribute('aria-invalid', 'false');
-          const errorEl = row.querySelector<HTMLElement>(
-            '#card-country-error',
-          );
-          if (errorEl) errorEl.textContent = '';
-        }
-      });
-
-      // Associate the visible autocomplete input with the label's `for`
-      // attribute, and with the error region every other field gets — the
-      // hidden value input cannot carry aria state because it is invisible.
-      const autocompleteInput = container.querySelector(
-        '.autocomplete-input',
-      ) as HTMLInputElement | null;
-      /* istanbul ignore else -- the widget was just built into this container */
-      if (autocompleteInput) {
-        autocompleteInput.id = `card-${fieldKey}`;
-        autocompleteInput.setAttribute(
-          'aria-describedby',
-          `card-${fieldKey}-error`,
-        );
-        autocompleteInput.setAttribute('aria-invalid', 'false');
-        // The hidden value input carries `required` for native validation;
-        // the visible control is what screen readers need to hear it on.
-        autocompleteInput.setAttribute('aria-required', 'true');
-      }
-
-      return row;
+      return this.createCountryRow(row, fieldKey, safeLabelText, placeholder);
     }
 
+    const meta = FIELD_METADATA[fieldKey];
     const safePlaceholderText = escapeHtml(placeholder);
 
     // Always-optional fields (today only addressLine2) must not carry the
@@ -388,6 +199,80 @@ export class CardForm {
       ${FIELD_ERROR_ICON}
       <span class="field-error" id="card-${fieldKey}-error"></span>
     `;
+    return row;
+  }
+
+  /** The country field's row — the one optional row that renders an
+   *  autocomplete widget (with a hidden value input) instead of a plain
+   *  input: label + error icon/span, the hidden value input, and the
+   *  widget that writes the selected country code into it. */
+  private createCountryRow(
+    row: HTMLElement,
+    fieldKey: OptionalCardField,
+    safeLabelText: string,
+    placeholder: string,
+  ): HTMLElement {
+    const container = document.createElement('div');
+    container.className = 'country-autocomplete-container';
+    container.id = `card-${fieldKey}-container`;
+
+    const hiddenInput = document.createElement('input');
+    hiddenInput.type = 'hidden';
+    hiddenInput.className = 'country-value-input';
+    hiddenInput.name = 'card-country';
+    hiddenInput.required = true;
+
+    // Set innerHTML first, then append children — otherwise the innerHTML
+    // assignment wipes out any previously appended nodes.
+    row.innerHTML = `
+      <label class="ios-label" for="card-${fieldKey}">${safeLabelText}</label>
+      ${FIELD_ERROR_ICON}
+      <span class="field-error" id="card-${fieldKey}-error"></span>
+    `;
+    row.appendChild(hiddenInput);
+    row.appendChild(container);
+
+    this.countryAutocomplete = new CountryAutocomplete({
+      container: container,
+      placeholder: placeholder,
+      searchPlaceholder: this.text.searchCountries,
+      // Additive copy overrides flow through to the dropdown's own
+      // strings (aria-labels, result-count announcements).
+      text: this.options.text,
+      onSelect: (countryCode: string, _country) => {
+        hiddenInput.value = countryCode;
+        row.classList.remove('invalid');
+        // Selecting a country resolves its error state immediately.
+        const visibleInput = container.querySelector<HTMLInputElement>(
+          '.autocomplete-input',
+        );
+        visibleInput?.setAttribute('aria-invalid', 'false');
+        const errorEl = row.querySelector<HTMLElement>(
+          '#card-country-error',
+        );
+        if (errorEl) errorEl.textContent = '';
+      }
+    });
+
+    // Associate the visible autocomplete input with the label's `for`
+    // attribute, and with the error region every other field gets — the
+    // hidden value input cannot carry aria state because it is invisible.
+    const autocompleteInput = container.querySelector(
+      '.autocomplete-input',
+    ) as HTMLInputElement | null;
+    /* istanbul ignore else -- the widget was just built into this container */
+    if (autocompleteInput) {
+      autocompleteInput.id = `card-${fieldKey}`;
+      autocompleteInput.setAttribute(
+        'aria-describedby',
+        `card-${fieldKey}-error`,
+      );
+      autocompleteInput.setAttribute('aria-invalid', 'false');
+      // The hidden value input carries `required` for native validation;
+      // the visible control is what screen readers need to hear it on.
+      autocompleteInput.setAttribute('aria-required', 'true');
+    }
+
     return row;
   }
 
@@ -507,14 +392,23 @@ export class CardForm {
 
     // Focusing any other field unflips the card.
     const removeFlip = () => cardInner.classList.remove('flipped');
-    this.on(numInput, 'focus', removeFlip);
-    this.on(expInput, 'focus', removeFlip);
-    this.on(nameInput, 'focus', removeFlip);
 
-    this.on(numInput, 'blur', () => this.validateField('number'));
-    this.on(expInput, 'blur', () => this.validateField('expiry'));
-    this.on(cvcInput, 'blur', () => this.validateField('cvc'));
-    this.on(nameInput, 'blur', () => this.validateField('name'));
+    // The field-handler table: one entry per field carrying the shared
+    // focus/blur wiring — blur always validates the field under its core
+    // name. `onInput`/`onFocus` are present only where the shared
+    // behavior applies: CVC flips the card on focus instead (registered
+    // above), so its entry carries neither.
+    const fieldHandlers: Array<{
+      el: HTMLInputElement | null;
+      field: string;
+      onInput?: () => void;
+      onFocus?: () => void;
+    }> = [
+      { el: numInput, field: 'number', onFocus: removeFlip },
+      { el: expInput, field: 'expiry', onFocus: removeFlip },
+      { el: cvcInput, field: 'cvc' },
+      { el: nameInput, field: 'name', onFocus: removeFlip },
+    ];
 
     // One pass over the optional fields wires the shared behaviors: typing
     // clears the row's invalid state, focusing any field unflips the card,
@@ -524,11 +418,14 @@ export class CardForm {
         `.card-${field}-input`,
       );
       if (input) {
-        this.on(input, 'input', () => {
-          input.closest('.ios-input-row')?.classList.remove('invalid');
+        fieldHandlers.push({
+          el: input,
+          field,
+          onFocus: removeFlip,
+          onInput: () => {
+            input.closest('.ios-input-row')?.classList.remove('invalid');
+          },
         });
-        this.on(input, 'focus', removeFlip);
-        this.on(input, 'blur', () => this.validateField(field));
         return;
       }
       // The country row renders an autocomplete widget, not a
@@ -540,8 +437,16 @@ export class CardForm {
         const countryInput = this.formEl.querySelector<HTMLInputElement>(
           '.country-autocomplete-container .autocomplete-input',
         );
-        this.on(countryInput, 'blur', () => this.validateField(COUNTRY_FIELD));
+        fieldHandlers.push({ el: countryInput, field: COUNTRY_FIELD });
       }
+    });
+
+    // One iteration registers every entry through on(), so the listeners[]
+    // cleanup array owns teardown for the whole table.
+    fieldHandlers.forEach(({ el, field, onInput, onFocus }) => {
+      if (onInput) this.on(el, 'input', onInput);
+      if (onFocus) this.on(el, 'focus', onFocus);
+      this.on(el, 'blur', () => this.validateField(field));
     });
 
     this.on(this.formEl, 'submit', (e) => {
@@ -624,6 +529,15 @@ export class CardForm {
     ) as HTMLButtonElement;
     const spinner = this.formEl.querySelector('.btn-spinner') as HTMLElement;
     const btnText = this.formEl.querySelector('.btn-text') as HTMLElement;
+    // The phase methods below write these same nodes — queried once per
+    // submit, exactly where the inline onPhase callback used to close over
+    // them.
+    const phaseDom: SubmitPhaseDom = {
+      errorMsg,
+      submitBtn,
+      spinner,
+      btnText,
+    };
 
     const values: CardFormValuesLike = {
       number: this.getInput('number')?.value ?? '',
@@ -656,124 +570,17 @@ export class CardForm {
         submitTimeoutMs: this.options.submitTimeoutMs,
         onPhase: (phase) => {
           if (phase.name === 'tokenizing') {
-            if (errorMsg) {
-              errorMsg.style.display = 'none';
-            }
-            // Screen readers get the busy state; the disabled button alone
-            // drops focus silently (React sets aria-busy on the form).
-            this.formEl.setAttribute('aria-busy', 'true');
-            submitBtn.disabled = true;
-            spinner.style.display = 'block';
-            btnText.innerText = this.text.tokenizing;
+            this.applyTokenizingPhase(phaseDom);
           } else if (phase.name === 'processing') {
-            btnText.innerText = this.text.processing;
-          } else if (phase.name === 'invalid' || phase.name === 'failed') {
-            spinner.style.display = 'none';
-            submitBtn.disabled = false;
-            /* istanbul ignore next -- the constructor normalizes submitButtonText to a non-empty string */
-            btnText.innerText =
-              this.options.submitButtonText || this.text.submitDefault;
-
-            if (errorMsg) {
-              if (phase.name === 'invalid') {
-                // The typed validation_error already fired through onError
-                // (documented contract); render the summary and move focus
-                // to the first invalid field so keyboard/AT users can
-                // locate it without tabbing back through the form.
-                errorMsg.innerText = this.text.validationError;
-                errorMsg.style.display = 'block';
-                /* istanbul ignore next -- a failed submit always marks at least one field via validateField */
-                this.formEl
-                  .querySelector<HTMLElement>('[aria-invalid="true"]')
-                  ?.focus();
-              } else {
-                errorMsg.innerText =
-                  phase.error.message || this.text.paymentFailed;
-                errorMsg.style.display = 'block';
-
-                const listEl = this.formEl.querySelector(
-                  '.ios-grouped-list',
-                ) as HTMLElement;
-                if (
-                  listEl &&
-                  typeof listEl.animate === 'function' &&
-                  !prefersReducedMotion()
-                ) {
-                  listEl.animate(
-                    [
-                      { transform: 'translateX(0px)' },
-                      { transform: 'translateX(-6px)' },
-                      { transform: 'translateX(6px)' },
-                      { transform: 'translateX(-6px)' },
-                      { transform: 'translateX(6px)' },
-                      { transform: 'translateX(0px)' },
-                    ],
-                    {
-                      duration: 400,
-                      easing: 'ease-in-out',
-                    },
-                  );
-                }
-              }
-            }
+            this.applyProcessingPhase(phaseDom);
+          } else if (phase.name === 'invalid') {
+            this.applyInvalidPhase(phaseDom);
+          } else if (phase.name === 'failed') {
+            this.applyFailedPhase(phaseDom, phase.error.message);
           } else {
             // success — SubmitPhase is exhaustive, so everything that is
             // not tokenizing/processing/invalid/failed lands here.
-            spinner.style.display = 'none';
-            submitBtn.classList.add('success');
-            btnText.innerHTML = `
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
-                <polyline points="20 6 9 17 4 12"></polyline>
-              </svg>
-              ${escapeHtml(this.text.paymentSuccess)}
-            `;
-
-            const allInputs = this.formEl.querySelectorAll('input, button');
-            allInputs.forEach((el) => {
-              el.setAttribute('disabled', 'true');
-            });
-
-            const statusPanel = this.element.querySelector(
-              '.token-status',
-            ) as HTMLElement;
-            const tokenDetail = this.element.querySelector(
-              '.token-detail',
-            ) as HTMLElement;
-            if (statusPanel && tokenDetail) {
-              statusPanel.style.display = 'flex';
-
-              /* istanbul ignore next -- detectCardBrand only returns non-empty
-              literals, so the `|| 'unknown'` guard below is unreachable */
-              let detailsHtml = `
-                <strong>${escapeHtml(this.text.gateway)}:</strong> ${escapeHtml(this.options.adapter.name)}<br>
-                <strong>${escapeHtml(this.text.cardBrand)}:</strong> ${escapeHtml((detectCardBrand(fullNumber) || 'unknown').toUpperCase())}<br>
-                <strong>${escapeHtml(this.text.tokenId)}:</strong> <code>${escapeHtml(phase.token.id)}</code>
-              `;
-
-              /* istanbul ignore next -- the constructor normalizes preset ('none' default) */
-              const summary = buildSuccessSummary(
-                this.activeFields,
-                (f) => this.getInput(f)?.value || '',
-                this.options.preset || 'none',
-              );
-
-              summary.forEach((item) => {
-                detailsHtml += `<br><strong>${escapeHtml(item.label)}:</strong> ${item.value}`;
-              });
-
-              tokenDetail.innerHTML = detailsHtml;
-              // Hand focus to the summary: the submit button is disabled
-              // above, so without this the completion is unannounced and
-              // focus falls to <body>. role="status" (polite) lets AT read
-              // the outcome.
-              statusPanel.focus();
-              statusPanel.scrollIntoView(
-                reducedMotionScrollOptions({
-                  behavior: 'smooth',
-                  block: 'nearest',
-                }),
-              );
-            }
+            this.applySuccessPhase(phaseDom, fullNumber, phase.token);
           }
         },
       },
@@ -806,6 +613,154 @@ export class CardForm {
     );
     this.submitInFlight = false;
     this.formEl.setAttribute('aria-busy', 'false');
+  }
+
+  /** The tokenizing phase: hide any prior error, mark the form busy, and
+   *  put the submit button into its loading state. */
+  private applyTokenizingPhase(dom: SubmitPhaseDom): void {
+    if (dom.errorMsg) {
+      dom.errorMsg.style.display = 'none';
+    }
+    // Screen readers get the busy state; the disabled button alone
+    // drops focus silently (React sets aria-busy on the form).
+    this.formEl.setAttribute('aria-busy', 'true');
+    dom.submitBtn.disabled = true;
+    dom.spinner.style.display = 'block';
+    dom.btnText.innerText = this.text.tokenizing;
+  }
+
+  /** The processing phase: the host callback is running — swap the button
+   *  copy while the busy state stays up. */
+  private applyProcessingPhase(dom: SubmitPhaseDom): void {
+    dom.btnText.innerText = this.text.processing;
+  }
+
+  /** The invalid phase: validation failed — restore the button, render the
+   *  summary, and move focus to the first invalid field. */
+  private applyInvalidPhase(dom: SubmitPhaseDom): void {
+    dom.spinner.style.display = 'none';
+    dom.submitBtn.disabled = false;
+    /* istanbul ignore next -- the constructor normalizes submitButtonText to a non-empty string */
+    dom.btnText.innerText =
+      this.options.submitButtonText || this.text.submitDefault;
+
+    if (dom.errorMsg) {
+      // The typed validation_error already fired through onError
+      // (documented contract); render the summary and move focus
+      // to the first invalid field so keyboard/AT users can
+      // locate it without tabbing back through the form.
+      dom.errorMsg.innerText = this.text.validationError;
+      dom.errorMsg.style.display = 'block';
+      /* istanbul ignore next -- a failed submit always marks at least one field via validateField */
+      this.formEl
+        .querySelector<HTMLElement>('[aria-invalid="true"]')
+        ?.focus();
+    }
+  }
+
+  /** The failed phase: tokenization or the host callback failed — restore
+   *  the button, surface the error, and shake the grouped list. */
+  private applyFailedPhase(dom: SubmitPhaseDom, errorMessage: string): void {
+    dom.spinner.style.display = 'none';
+    dom.submitBtn.disabled = false;
+    /* istanbul ignore next -- the constructor normalizes submitButtonText to a non-empty string */
+    dom.btnText.innerText =
+      this.options.submitButtonText || this.text.submitDefault;
+
+    if (dom.errorMsg) {
+      dom.errorMsg.innerText = errorMessage || this.text.paymentFailed;
+      dom.errorMsg.style.display = 'block';
+
+      const listEl = this.formEl.querySelector(
+        '.ios-grouped-list',
+      ) as HTMLElement;
+      if (
+        listEl &&
+        typeof listEl.animate === 'function' &&
+        !prefersReducedMotion()
+      ) {
+        listEl.animate(
+          [
+            { transform: 'translateX(0px)' },
+            { transform: 'translateX(-6px)' },
+            { transform: 'translateX(6px)' },
+            { transform: 'translateX(-6px)' },
+            { transform: 'translateX(6px)' },
+            { transform: 'translateX(0px)' },
+          ],
+          {
+            duration: 400,
+            easing: 'ease-in-out',
+          },
+        );
+      }
+    }
+  }
+
+  /** The success phase: disable the form, swap the button to the success
+   *  state, and fill + announce the token status panel. `fullNumber` is
+   *  the pre-scrub digit capture (brand detection runs on it after the
+   *  scrub masks the field); `token` is the vaulted result. */
+  private applySuccessPhase(
+    dom: SubmitPhaseDom,
+    fullNumber: string,
+    token: Token,
+  ): void {
+    dom.spinner.style.display = 'none';
+    dom.submitBtn.classList.add('success');
+    dom.btnText.innerHTML = `
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
+        <polyline points="20 6 9 17 4 12"></polyline>
+      </svg>
+      ${escapeHtml(this.text.paymentSuccess)}
+    `;
+
+    const allInputs = this.formEl.querySelectorAll('input, button');
+    allInputs.forEach((el) => {
+      el.setAttribute('disabled', 'true');
+    });
+
+    const statusPanel = this.element.querySelector(
+      '.token-status',
+    ) as HTMLElement;
+    const tokenDetail = this.element.querySelector(
+      '.token-detail',
+    ) as HTMLElement;
+    if (statusPanel && tokenDetail) {
+      statusPanel.style.display = 'flex';
+
+      /* istanbul ignore next -- detectCardBrand only returns non-empty
+      literals, so the `|| 'unknown'` guard below is unreachable */
+      let detailsHtml = `
+        <strong>${escapeHtml(this.text.gateway)}:</strong> ${escapeHtml(this.options.adapter.name)}<br>
+        <strong>${escapeHtml(this.text.cardBrand)}:</strong> ${escapeHtml((detectCardBrand(fullNumber) || 'unknown').toUpperCase())}<br>
+        <strong>${escapeHtml(this.text.tokenId)}:</strong> <code>${escapeHtml(token.id)}</code>
+      `;
+
+      /* istanbul ignore next -- the constructor normalizes preset ('none' default) */
+      const summary = buildSuccessSummary(
+        this.activeFields,
+        (f) => this.getInput(f)?.value || '',
+        this.options.preset || 'none',
+      );
+
+      summary.forEach((item) => {
+        detailsHtml += `<br><strong>${escapeHtml(item.label)}:</strong> ${item.value}`;
+      });
+
+      tokenDetail.innerHTML = detailsHtml;
+      // Hand focus to the summary: the submit button is disabled
+      // above, so without this the completion is unannounced and
+      // focus falls to <body>. role="status" (polite) lets AT read
+      // the outcome.
+      statusPanel.focus();
+      statusPanel.scrollIntoView(
+        reducedMotionScrollOptions({
+          behavior: 'smooth',
+          block: 'nearest',
+        }),
+      );
+    }
   }
 
   /**
