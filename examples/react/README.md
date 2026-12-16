@@ -75,19 +75,26 @@ multi-step flow with billing address and order summary.
 
 Example of integrating custom validation logic and error handling.
 
-### 5. Component showcase (`src/features/`)
+### 5. Omise Adapter (`src/adapters/with-omise-adapter.tsx`)
+
+The same form running against the Omise vault: a `pkey_test_…` public key
+selects `OmiseAdapter`, and tokens are single-use — the demo consumes them
+immediately.
+
+### 6. Component showcase (`src/features/`)
 
 Individual feature demos: card preview, flip card, directives, and country dropdown.
 
-### 6. Themes (`src/themes/`)
+### 7. Themes (`src/themes/`)
 
 Four ways to theme the form:
 
 - **Refined Glass (`refined-glass.tsx`)** — the library's own `CardForm`,
   restyled through the token set: a `.kg-theme-light` wrapper overrides the
   `--kg-*` custom properties for its subtree (no custom component CSS).
-  This is the faithful answer to "make it match my design system" — see
-  `docs/theming.md` at the repo root for the full token reference.
+  This is the faithful answer to "make it match my design system" — the
+  token declarations in `src/vanilla/styles.scss` are the full reference;
+  the root README's Stylesheet section covers the override pattern.
 - **Dark / Corporate / Minimal** — hand-built looks over
   `useCardForm` with inline-styled inputs. They bypass the library
   stylesheet by design, showing how far you can go without it.

@@ -4,6 +4,8 @@ A lightweight, framework-agnostic TypeScript library for secure credit card form
 
 No SDK scripts or CDN tags. The library posts straight to the vault REST APIs, so you keep control of performance, accessibility, and styling.
 
+[![npm](https://img.shields.io/npm/v/@keeratita/card.svg)](https://www.npmjs.com/package/@keeratita/card) [![CI](https://github.com/keeratita/card/actions/workflows/ci.yml/badge.svg)](https://github.com/keeratita/card/actions/workflows/ci.yml) [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 **Live demo:** https://keeratita.github.io/card/ · [Vanilla demo](https://keeratita.github.io/card/examples/vanilla/index.html)
 
 ## Features
@@ -207,6 +209,10 @@ Everything below is exported from the package root and is framework-agnostic.
 | Brand      | `detectCardBrand`, `getCardNumberMaxLength`, `getExpectedCvcLength` |
 | Country    | `COUNTRIES`, `getCountryByCode`, `getAllCountryCodes`, `isValidCountryCode`, `findCountryByCode`, `filterCountries` |
 | Sanitize   | `sanitizeInput`, `escapeHtml`, `maskSensitiveValue` |
+| Form state | `parseExpiry`, `buildCard`, `computeCaretIndex`, `moveHighlight`, `buildSuccessSummary`, `restoreCaret` |
+| Combobox core | `comboboxReduce`, `comboboxFilter`, `comboboxKeyCommand`, `isComboboxKeyHandled`, `computeDropdownPlacement`, `INITIAL_COMBOBOX_STATE` |
+
+The Combobox core row is the shared state machine behind all three country-dropdown bindings — a custom binding (Vue, Svelte, …) should build on these instead of re-implementing key handling, filtering, or placement.
 
 ## Country dropdown with flags
 
@@ -287,7 +293,13 @@ Options may supply `customRender(option)` returning HTML for rich rows (use `san
 
 ## Examples
 
-- [Examples](examples/README.md) — runnable Vanilla, React and Angular demos.
+Three runnable demo apps — in [examples/](examples/README.md), deployed to the [live demo site](https://keeratita.github.io/card/):
+
+- **Vanilla** — inline form and checkout modal, a developer control panel (adapter toggle, presets, per-field toggles), and simulated gateway failures to exercise the error paths.
+- **React** — 14 `useCardForm` demos: presets, custom validation, multi-step checkout, modal checkout, live 3D preview, flip card, the Omise adapter, and four themes (including one that restyles the library through the token set).
+- **Angular** — 13 reactive-forms views: validators, presets, directives, multi-step checkout, the `CardSubmit` service, live preview, country dropdown, and hand-built themes.
+
+Demo keys are managed through a shared menu (test keys only; a mock fallback when unset) — see each app's README for running from a fresh clone.
 
 ## Data source and citation
 

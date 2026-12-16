@@ -77,11 +77,27 @@ A complete multi-step checkout flow with card details, billing address, and orde
 
 ### 6. Custom Styling & Theming (`with-custom-styling.component.ts`)
 
-`CountrySelectComponent` consumes the same `--kg-*` token layer as the stylesheet, so one wrapper class (`.kg-theme-light` / `.kg-theme-dark`) or a `:root` token override retimes the whole Angular form at once. The component stays self-contained — it renders correctly without the shared stylesheet import. Full token reference: `docs/theming.md` at the repo root.
+`CountrySelectComponent` consumes the same `--kg-*` token layer as the stylesheet, so one wrapper class (`.kg-theme-light` / `.kg-theme-dark`) or a `:root` token override retimes the whole Angular form at once. The component stays self-contained — it renders correctly without the shared stylesheet import. Full token reference: the token declarations in `src/vanilla/styles.scss`; the root README's Stylesheet section covers the override pattern. This file backs the app's three hand-built looks — Dark Theme, Corporate, and Minimal.
 
 ### 7. CardSubmit Service (`card-submit-demo.component.ts`)
 
 The injection-token based submit service: provide the gateway and host callbacks through `CARD_SUBMIT_CONFIG`, inject `CardSubmit`, and drive any reactive form from its signals (`state`, `isSubmitting`, `isSuccess`, `token`, `error`). The service owns the submit sequence — validate → build → tokenize → await host → report — so components stop hand-rolling it; `createCardFormGroup` stays exactly as it was. The demo also shows the caller-owns-values contract: after a successful vault, the component clears its own form.
+
+### 8. Omise Adapter (`with-omise-adapter.component.ts`)
+
+Integration with the Omise payment gateway: the same reactive form running against `vault.omise.co` with an `OmiseAdapter` and a `pkey_test_…` public key. Vault tokens are single-use and expire within minutes, so the demo consumes them immediately.
+
+### 9. Live Card Preview (`with-card-preview.component.ts`)
+
+Real-time card preview as users enter details.
+
+### 10. Flip Card Demo (`flip-card-demo.component.ts`)
+
+Interactive 3D flip card animation with brand detection.
+
+### 11. Country Dropdown (`country-dropdown-demo.component.ts`)
+
+Searchable country selection with flags and dial codes — the `kg-country-select` component over the shared 244-country dataset.
 
 ## Library Reference
 
