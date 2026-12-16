@@ -1,9 +1,3 @@
-/**
- * Custom Validators Example - Angular (Latest Syntax)
- *
- * This example demonstrates how to use custom validators with the card form.
- */
-
 import { Component, signal } from '@angular/core';
 import { ReactiveFormsModule } from '@angular/forms';
 import {
@@ -148,21 +142,17 @@ import { stripeAdapter } from '../shared/adapters';
         Use built-in validators or create your own custom validation logic.
       </p>
 
-      <!-- Success Message -->
       @if (token()) {
         <div class="success-msg">
           <strong>✓ Success!</strong> Token: {{ token()?.id }}
         </div>
       }
 
-      <!-- Error Message -->
       @if (error()) {
         <div class="error-msg"><strong>⚠ Error:</strong> {{ error() }}</div>
       }
 
-      <!-- Card Form -->
       <form [formGroup]="form" (ngSubmit)="onSubmit()">
-        <!-- Card Number -->
         <div class="form-group">
           <label>Card Number</label>
           <input
@@ -182,7 +172,6 @@ import { stripeAdapter } from '../shared/adapters';
           }
         </div>
 
-        <!-- Expiry -->
         <div class="form-group">
           <label>Expiry Date</label>
           <input
@@ -202,7 +191,6 @@ import { stripeAdapter } from '../shared/adapters';
           }
         </div>
 
-        <!-- CVC -->
         <div class="form-group">
           <label>CVC</label>
           <input
@@ -218,7 +206,6 @@ import { stripeAdapter } from '../shared/adapters';
           }
         </div>
 
-        <!-- Cardholder Name -->
         <div class="form-group">
           <label>Cardholder Name</label>
           <input
@@ -234,7 +221,6 @@ import { stripeAdapter } from '../shared/adapters';
           }
         </div>
 
-        <!-- Email with custom validator -->
         <div class="form-group">
           <label>Email</label>
           <input
@@ -250,7 +236,6 @@ import { stripeAdapter } from '../shared/adapters';
           }
         </div>
 
-        <!-- Postal Code with custom validator -->
         <div class="form-group">
           <label>Postal Code</label>
           <input
@@ -275,7 +260,6 @@ import { stripeAdapter } from '../shared/adapters';
         </button>
       </form>
 
-      <!-- Code Example -->
       <div class="code-section">
         <h4>Code Example</h4>
         <pre>{{ codeExample }}</pre>
@@ -317,13 +301,11 @@ const form = createCardFormGroup({ preset: 'billing', fields: ['email', 'postalC
 // - email (required, with email validation)
 // - phone (required, with phone validation)`;
 
-  // Card number input handler - formats with spacing based on card type
   onCardNumberInput(event: Event): void {
     const input = event.target as HTMLInputElement;
     input.value = formatCardNumber(input.value);
   }
 
-  // Expiry input handler - formats as MM / YY
   onExpiryInput(event: Event): void {
     const input = event.target as HTMLInputElement;
     input.value = formatExpiry(input.value);

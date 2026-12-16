@@ -1,12 +1,3 @@
-/**
- * Country Dropdown Demo Example
- *
- * This example demonstrates a searchable country dropdown with
- * flag icons and country code display using the library's COUNTRIES data.
- * The card form below uses the core library's CardForm component with
- * built-in validation for all fields including the country field.
- */
-
 import { useState, useCallback, useEffect, useRef } from 'react';
 import { COUNTRIES, type Country, StripeAdapter } from '@keeratita/card';
 import { CardForm } from '@keeratita/card/react';
@@ -40,7 +31,6 @@ export function CountryDropdownDemo() {
     setCountrySearchQuery('');
   }, []);
 
-  // Close dropdown on ESC key
   useEffect(() => {
     const handleKeydown = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && isDropdownOpen) {
@@ -52,7 +42,6 @@ export function CountryDropdownDemo() {
     return () => document.removeEventListener('keydown', handleKeydown);
   }, [isDropdownOpen]);
 
-  // Close dropdown when clicking outside
   useEffect(() => {
     const handleClick = (e: MouseEvent) => {
       if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
@@ -73,7 +62,6 @@ export function CountryDropdownDemo() {
         Interactive country selection with flags and dial codes.
       </p>
 
-      {/* Info Box */}
       <div style={{
         backgroundColor: 'rgba(255,204,0,0.08)',
         border: '1px solid rgba(255,204,0,0.25)',
@@ -90,7 +78,6 @@ export function CountryDropdownDemo() {
         </p>
       </div>
 
-      {/* Search Box */}
       <div style={{
         backgroundColor: 'rgba(255,255,255,0.03)',
         padding: '24px',
@@ -123,7 +110,6 @@ export function CountryDropdownDemo() {
           />
         </div>
 
-        {/* Filtered Country List */}
         {filteredCountries.length > 0 ? (
           <div style={{
             maxHeight: '200px',
@@ -170,7 +156,6 @@ export function CountryDropdownDemo() {
         )}
       </div>
 
-      {/* Selected Country Display */}
       {selectedCountry && (
         <div style={{
           display: 'flex',
@@ -202,7 +187,6 @@ export function CountryDropdownDemo() {
         </div>
       )}
 
-      {/* Card Form with Country Select - Uses core library CardForm with full validation */}
       <div style={{
         backgroundColor: 'rgba(255,255,255,0.03)',
         padding: '24px',

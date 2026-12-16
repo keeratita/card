@@ -1,7 +1,4 @@
 /**
- * Main App Component - Angular Examples
- *
- * This component serves as the navigation hub for all example components.
  * Shell styling (sidebar, home grid, content card) comes from the shared
  * stylesheet at examples/shared/example-shell.css — imported through
  * src/styles.scss — so all three example apps render an identical shell.

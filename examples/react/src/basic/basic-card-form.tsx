@@ -1,15 +1,3 @@
-/**
- * Basic Card Form Example
- * 
- * This example demonstrates the simplest way to integrate the card form
- * into a React application using the CardForm component.
- * 
- * Run this example:
- * 1. Build the library: npm run build
- * 2. Start a dev server in this directory
- * 3. Import and use this component in your app
- */
-
 import { useState } from 'react';
 import { CardForm } from '@keeratita/card/react';
 import { Token } from '@keeratita/card';
@@ -77,7 +65,6 @@ export function BasicCardForm() {
   );
 }
 
-// Alternative: Using the hook directly for more control
 export function BasicCardFormWithHook() {
   const [result, setResult] = useState<{ success: boolean; data?: { token: Token }; error?: string } | null>(null);
 

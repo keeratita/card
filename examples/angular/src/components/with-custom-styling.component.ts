@@ -1,17 +1,9 @@
-/**
- * Card Form with Custom Styling Example
- *
- * This example demonstrates how to customize the appearance of the card form
- * to match your application's design system.
- */
-
 import { Component, inject, signal } from '@angular/core';
 import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
 import { type Token } from '@keeratita/card';
 import { formatCardNumber, formatExpiry } from '@keeratita/card/angular';
 import { stripeAdapter } from '../shared/adapters';
 
-// Dark theme example
 @Component({
   selector: 'app-dark-theme-card-form',
   standalone: true,
@@ -167,13 +159,11 @@ export class DarkThemeCardFormComponent {
   isProcessing = signal(false);
   stripeAdapter = stripeAdapter;
 
-  // Card number input handler - formats with spacing based on card type
   onCardNumberInput(event: Event): void {
     const input = event.target as HTMLInputElement;
     input.value = formatCardNumber(input.value);
   }
 
-  // Expiry input handler - formats as MM / YY
   onExpiryInput(event: Event): void {
     const input = event.target as HTMLInputElement;
     input.value = formatExpiry(input.value);
@@ -211,7 +201,6 @@ export class DarkThemeCardFormComponent {
   }
 }
 
-// Corporate/Enterprise theme
 @Component({
   selector: 'app-corporate-card-form',
   standalone: true,
@@ -420,13 +409,11 @@ export class CorporateCardFormComponent {
   isProcessing = signal(false);
   stripeAdapter = stripeAdapter;
 
-  // Card number input handler - formats with spacing based on card type
   onCardNumberInput(event: Event): void {
     const input = event.target as HTMLInputElement;
     input.value = formatCardNumber(input.value);
   }
 
-  // Expiry input handler - formats as MM / YY
   onExpiryInput(event: Event): void {
     const input = event.target as HTMLInputElement;
     input.value = formatExpiry(input.value);
@@ -464,7 +451,6 @@ export class CorporateCardFormComponent {
   }
 }
 
-// Minimal theme
 @Component({
   selector: 'app-minimal-card-form',
   standalone: true,
@@ -629,13 +615,11 @@ export class MinimalCardFormComponent {
   isProcessing = signal(false);
   stripeAdapter = stripeAdapter;
 
-  // Card number input handler - formats with spacing based on card type
   onCardNumberInput(event: Event): void {
     const input = event.target as HTMLInputElement;
     input.value = formatCardNumber(input.value);
   }
 
-  // Expiry input handler - formats as MM / YY
   onExpiryInput(event: Event): void {
     const input = event.target as HTMLInputElement;
     input.value = formatExpiry(input.value);

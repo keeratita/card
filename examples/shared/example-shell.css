@@ -1,18 +1,13 @@
-/* ============================================================
-   Shared example shell for all @keeratita/card demos
-   (vanilla, React, and Angular examples all link this file)
-
-   Single source of truth for the design tokens, the dark-glass
-   page shell (sidebar + home card grid + content card), and the
-   Refined Glass rendering of the library card form — the library
-   paints its own atmosphere; the shell no longer restyles it.
+/* Shared example shell for all @keeratita/card demos (vanilla, React,
+   and Angular examples all link this file): the design tokens, the
+   dark-glass page shell (sidebar + home card grid + content card), and
+   the API-key settings dialog.
 
    All shell classes are prefixed .shell-* on purpose: the demo
    components use generic names (.container, .grid, .card, .header,
    .content-card, ...) internally, and unprefixed global rules here
    would leak into every demo and break their layouts. Keep the
-   prefix when editing.
-   ============================================================ */
+   prefix when editing. */
 
 :root {
   --ios-blue: #0a84ff;
@@ -63,7 +58,6 @@ html {
   background: rgba(255, 255, 255, 0.28);
 }
 
-/* --- Page shell: sidebar + main --- */
 .shell-container {
   min-height: 100vh;
   display: flex;
@@ -143,7 +137,6 @@ html {
   max-width: 800px;
 }
 
-/* --- Home: page header + categorized card grid --- */
 .shell-header {
   padding: 16px 0 48px 0;
 }
@@ -222,7 +215,6 @@ html {
   line-height: 1.5;
 }
 
-/* --- Demo viewport: translucent card holding one example --- */
 .shell-content-card {
   background-color: var(--card-bg);
   border-radius: 16px;
@@ -244,12 +236,12 @@ html {
 }
 
 /* The library's .kg-card-container paints its own Refined Glass
-   atmosphere now (padding, radius, gradient backdrop) — the demo shell
-   used to restyle it here with extra glass layers; that treatment is
-   gone so every example renders exactly what consumers get. */
+   atmosphere (padding, radius, gradient backdrop); the shell adds no
+   glass layers here, so every example renders exactly what consumers
+   get from the published stylesheet. */
 
-/* --- Demo API-key settings (sidebar gear -> modal) ---
-   One contract across all three examples: keys live under
+/* Demo API-key settings (sidebar gear -> modal). One contract across
+   all three examples: keys live under
    localStorage['@keeratita/card-demo-keys'] as { stripe, omise },
    so a key entered in any demo applies to all of them (same origin
    on GitHub Pages). Adapters resolve: saved key -> VITE_* -> mock. */

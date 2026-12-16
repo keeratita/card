@@ -1,15 +1,3 @@
-/**
- * Form with Custom Validation Example
- *
- * This example demonstrates using the useCardForm hook for built-in validation
- * and formatting. The hook handles:
- * - Luhn check for card number
- * - Expiry date validation
- * - CVC validation (3-4 digits based on brand)
- * - Auto-formatting (card number, expiry, CVC)
- * - Card brand detection
- */
-
 import { useState } from 'react';
 import { CreditCardPreview, useCardForm, FormField, Token } from '@keeratita/card/react';
 import { stripeAdapter, omiseAdapter } from '../shared/adapters';
@@ -58,7 +46,6 @@ export function FormWithCustomValidation() {
         Using useCardForm hook with built-in validation and formatting.
       </p>
 
-      {/* Configuration Panel */}
       <div style={{
         backgroundColor: 'rgba(255,255,255,0.03)',
         padding: '24px',
@@ -70,7 +57,6 @@ export function FormWithCustomValidation() {
           Configuration
         </h3>
 
-        {/* Payment Gateway Selection */}
         <div style={{ marginBottom: '16px' }}>
           <label style={{ display: 'block', marginBottom: '8px', fontWeight: 500, color: 'rgba(255,255,255,0.55)', fontSize: '14px' }}>
             Payment Gateway
@@ -112,7 +98,6 @@ export function FormWithCustomValidation() {
         </div>
       </div>
 
-      {/* Success Message */}
       {token && (
         <div style={{
           padding: '16px',
@@ -154,7 +139,6 @@ export function FormWithCustomValidation() {
       )}
 
       <div style={{ display: 'flex', gap: '24px', flexWrap: 'wrap' }}>
-        {/* Live Card Preview with Flip */}
         <div style={{ flex: '1', minWidth: '300px' }}>
           <CreditCardPreview
             number={values.number}
@@ -166,7 +150,6 @@ export function FormWithCustomValidation() {
           />
         </div>
 
-        {/* Card Form with Built-in Validation */}
         <div style={{ flex: '1', minWidth: '300px' }}>
           <form onSubmit={onFormSubmit}>
             <FormField

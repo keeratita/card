@@ -1,10 +1,3 @@
-/**
- * Country Dropdown Demo Example - Angular (Latest Syntax)
- *
- * This example demonstrates a searchable country dropdown with
- * flag icons and country code display using the library's COUNTRIES data.
- */
-
 import { Component, signal, computed, inject } from '@angular/core';
 import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
 import { COUNTRIES, type Country } from '@keeratita/card/angular';
@@ -362,7 +355,6 @@ import { COUNTRIES, type Country } from '@keeratita/card/angular';
         Interactive country selection with flags and dial codes.
       </p>
 
-      <!-- Info Box -->
       <div class="info-box">
         <h4>Using Library's Country Data</h4>
         <p>
@@ -372,7 +364,6 @@ import { COUNTRIES, type Country } from '@keeratita/card/angular';
         </p>
       </div>
 
-      <!-- Search Box -->
       <div class="form-section">
         <h3>Search Countries</h3>
         <div class="search-box">
@@ -385,7 +376,6 @@ import { COUNTRIES, type Country } from '@keeratita/card/angular';
           />
         </div>
 
-        <!-- Filtered Country List -->
         @if (filteredCountries().length > 0) {
           <div class="country-list">
             @for (country of filteredCountries(); track country.code) {
@@ -407,7 +397,6 @@ import { COUNTRIES, type Country } from '@keeratita/card/angular';
         }
       </div>
 
-      <!-- Selected Country Display -->
       @if (selectedCountry()) {
         <div class="country-display">
           <span class="demo-country-flag">{{ selectedCountry()?.emoji }}</span>
@@ -425,7 +414,6 @@ import { COUNTRIES, type Country } from '@keeratita/card/angular';
         </div>
       }
 
-      <!-- Card Form with Country Select -->
       <div class="form-section" style="margin-top: 24px;">
         <h3>Card Form with Country Select</h3>
         <form [formGroup]="form">
@@ -455,7 +443,6 @@ import { COUNTRIES, type Country } from '@keeratita/card/angular';
               class="country-select-wrapper"
               (click)="toggleCountryDropdown()"
             >
-              <!-- Trigger -->
               <div
                 class="country-select-trigger"
                 [class.open]="isCountryDropdownOpen()"
@@ -486,13 +473,11 @@ import { COUNTRIES, type Country } from '@keeratita/card/angular';
                 >
               </div>
 
-              <!-- Dropdown -->
               @if (isCountryDropdownOpen()) {
                 <div
                   class="country-select-dropdown"
                   (click)="$event.stopPropagation()"
                 >
-                  <!-- Search -->
                   <div class="country-select-search">
                     <input
                       type="text"
@@ -503,7 +488,6 @@ import { COUNTRIES, type Country } from '@keeratita/card/angular';
                     />
                   </div>
 
-                  <!-- Country List -->
                   <div class="country-select-list">
                     @if (filteredCountries().length > 0) {
                       @for (
@@ -551,7 +535,6 @@ import { COUNTRIES, type Country } from '@keeratita/card/angular';
         </form>
       </div>
 
-      <!-- Code Example -->
       <div class="code-example">
         <h4>How to use in your app:</h4>
         <pre>{{ codeExample }}</pre>
@@ -562,18 +545,14 @@ import { COUNTRIES, type Country } from '@keeratita/card/angular';
 export class CountryDropdownDemoComponent {
   fb = inject(FormBuilder);
 
-  // All countries from the library
   readonly countries = COUNTRIES;
 
-  // Search and selection state
   searchQuery = signal('');
   selectedCountry = signal<Country | null>(null);
 
-  // Country dropdown state
   isCountryDropdownOpen = signal(false);
   countrySearchQuery = signal('');
 
-  // Form with country and postal code
   form = this.fb.group({
     number: ['', Validators.required],
     name: ['', Validators.required],
@@ -594,7 +573,6 @@ export class CountryDropdownDemoComponent {
     this.countrySearchQuery.set('');
   }
 
-  // Close dropdown on ESC key
   onDocumentKeydown(event: KeyboardEvent): void {
     if (event.key === 'Escape' && this.isCountryDropdownOpen()) {
       this.isCountryDropdownOpen.set(false);
@@ -602,11 +580,9 @@ export class CountryDropdownDemoComponent {
     }
   }
 
-  // Close dropdown when clicking outside
   onDocumentClick(event: MouseEvent): void {
     // The dropdown is already handled with (click)="$event.stopPropagation()"
     // This handler is for clicks outside the component
-    // Additional check: don't close if clicking inside the dropdown or the trigger
     const target = event.target as HTMLElement;
     if (
       target.closest('.country-select-dropdown') ||
@@ -620,7 +596,6 @@ export class CountryDropdownDemoComponent {
     }
   }
 
-  // Computed for filtered countries (used by both search sections)
   filteredCountries = computed(() => {
     // Use countrySearchQuery for the inline dropdown, searchQuery for the standalone section
     const query = (
@@ -634,7 +609,6 @@ export class CountryDropdownDemoComponent {
     );
   });
 
-  // Code example for using the library's COUNTRIES data
   get codeExample(): string {
     return `// Import country data from the library
 import { COUNTRIES } from '@keeratita/card/angular';

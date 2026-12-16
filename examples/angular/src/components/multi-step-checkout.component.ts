@@ -1,10 +1,3 @@
-/**
- * Multi-Step Checkout Example - Angular (Latest Syntax)
- *
- * This example demonstrates how to implement a multi-step checkout flow
- * where the card form is shown as the final step.
- */
-
 import { Component, signal, computed, inject } from '@angular/core';
 import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
 import { createCardFormGroup, formatCardNumber, formatExpiry } from '@keeratita/card/angular';
@@ -278,7 +271,6 @@ const sampleCart: CartItem[] = [
   ],
   template: `
     <div class="container">
-      <!-- Step Indicator -->
       <div class="step-indicator">
         @for (step of steps(); track step.id; let i = $index) {
           <div class="step-item">
@@ -307,9 +299,7 @@ const sampleCart: CartItem[] = [
         }
       </div>
 
-      <!-- Content -->
       <div class="content-card">
-        <!-- Cart Step -->
         @if (currentStep() === 'cart') {
           <div>
             <h2>Your Cart</h2>
@@ -339,7 +329,6 @@ const sampleCart: CartItem[] = [
           </div>
         }
 
-        <!-- Shipping Step -->
         @if (currentStep() === 'shipping') {
           <!-- The [formGroup] wrapper is what binds the formControlName inputs
                below; without it the controls stay empty and the Continue
@@ -416,7 +405,6 @@ const sampleCart: CartItem[] = [
           </form>
         }
 
-        <!-- Payment Step -->
         @if (currentStep() === 'payment') {
           <div>
             <h2>Payment</h2>
@@ -424,7 +412,6 @@ const sampleCart: CartItem[] = [
               Complete your purchase by providing your payment details.
             </p>
 
-            <!-- Payment Gateway Selection -->
             <div class="form-group">
               <label>Payment Gateway</label>
               <div class="gateway-btn-group">
@@ -448,7 +435,6 @@ const sampleCart: CartItem[] = [
             </div>
 
             <form [formGroup]="paymentForm" (ngSubmit)="onPaymentSubmit()">
-              <!-- Card Number -->
               <div class="form-group">
                 <label>Card Number</label>
                 <input
@@ -463,7 +449,6 @@ const sampleCart: CartItem[] = [
                 }
               </div>
 
-              <!-- Expiry and CVC -->
               <div class="form-grid">
                 <div class="form-group">
                   <label>Expiry</label>
@@ -492,7 +477,6 @@ const sampleCart: CartItem[] = [
                 </div>
               </div>
 
-              <!-- Cardholder Name -->
               <div class="form-group">
                 <label>Cardholder Name</label>
                 <input
@@ -529,7 +513,6 @@ const sampleCart: CartItem[] = [
           </div>
         }
 
-        <!-- Confirmation Step -->
         @if (currentStep() === 'confirmation') {
           <div style="textAlign: 'center'; padding: '20px 0'">
             <div class="confirmation-icon">✓</div>
@@ -658,13 +641,11 @@ export class MultiStepCheckoutComponent {
     this.paymentForm.reset();
   }
 
-  // Card number input handler - formats with spacing based on card type
   onCardNumberInput(event: Event): void {
     const input = event.target as HTMLInputElement;
     input.value = formatCardNumber(input.value);
   }
 
-  // Expiry input handler - formats as MM / YY
   onExpiryInput(event: Event): void {
     const input = event.target as HTMLInputElement;
     input.value = formatExpiry(input.value);

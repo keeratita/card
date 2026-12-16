@@ -1,12 +1,3 @@
-/**
- * Flip Card Demo Example - Angular (Latest Syntax)
- *
- * This example demonstrates a flip card animation for card preview,
- * showing the front and back of a credit card with smooth transitions.
- *
- * This demo uses the library's validators for form validation.
- */
-
 import { Component, signal } from '@angular/core';
 import { ReactiveFormsModule } from '@angular/forms';
 import {
@@ -178,14 +169,12 @@ import {
       <h2>Flip Card Demo</h2>
       <p class="subtitle">Interactive card preview with flip animation.</p>
 
-      <!-- Flip Card -->
       <div class="flip-card-container">
         <div
           class="flip-card"
           [class.flipped]="isFlipped()"
           (click)="toggleFlip()"
         >
-          <!-- Front of Card -->
           <div class="flip-card-face flip-card-front">
             <div
               style="padding: 20px; height: 100%; display: flex; flex-direction: column; justify-content: space-between;"
@@ -235,7 +224,6 @@ import {
             </div>
           </div>
 
-          <!-- Back of Card -->
           <div class="flip-card-face flip-card-back">
             <div class="magnetic-strip"></div>
             <div class="cvc-display">{{ form.get('cvc')?.value || '***' }}</div>
@@ -246,7 +234,6 @@ import {
 
       <p class="flip-hint">Click on the card to flip it</p>
 
-      <!-- Card Form -->
       <div class="form-section">
         <h3>Enter Card Details</h3>
         <form [formGroup]="form">
@@ -295,7 +282,6 @@ import {
         </form>
       </div>
 
-      <!-- Info Box -->
       <div class="info-box">
         <h4>Using Library Validators</h4>
         <p>
@@ -333,13 +319,11 @@ export class FlipCardDemoComponent {
     this.isFlipped.update((v) => !v);
   }
 
-  // Card number input handler - formats with spacing based on card type
   onCardNumberInput(event: Event): void {
     const input = event.target as HTMLInputElement;
     input.value = formatCardNumber(input.value);
   }
 
-  // Expiry input handler - formats as MM / YY
   onExpiryInput(event: Event): void {
     const input = event.target as HTMLInputElement;
     input.value = formatExpiry(input.value);

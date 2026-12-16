@@ -1,10 +1,3 @@
-/**
- * Card Form with Live Preview Example - React
- * 
- * This example demonstrates how to use the CreditCardPreview component
- * alongside the useCardForm hook for a fully customized form with live preview.
- */
-
 import { useState } from 'react';
 import { CreditCardPreview, useCardForm, FormField, Token } from '@keeratita/card/react';
 import { stripeAdapter } from '../shared/adapters';
@@ -49,7 +42,6 @@ export function CardFormWithLivePreview() {
         Use the useCardForm hook for full control over the form while getting live card detection.
       </p>
 
-      {/* Success Message */}
       {token && (
         <div style={{
           padding: '16px',
@@ -63,7 +55,6 @@ export function CardFormWithLivePreview() {
         </div>
       )}
 
-      {/* Error Message */}
       {error && (
         <div style={{
           padding: '16px',
@@ -77,7 +68,6 @@ export function CardFormWithLivePreview() {
         </div>
       )}
 
-      {/* Validation Error Banner */}
       {paymentError && (
         <div style={{
           padding: '12px 16px',
@@ -93,7 +83,6 @@ export function CardFormWithLivePreview() {
       )}
 
       <div style={{ display: 'flex', gap: '24px', flexWrap: 'wrap' }}>
-        {/* Card Info Preview Section */}
         <div style={{ flex: '1', minWidth: '300px' }}>
           <h3 style={{ fontSize: '16px', fontWeight: '600', color: '#ffffff', margin: '0 0 12px 0' }}>
             Live Card Preview
@@ -109,13 +98,11 @@ export function CardFormWithLivePreview() {
           />
         </div>
 
-        {/* Card Form Section - Using FormField with validation */}
         <div style={{ flex: '1', minWidth: '300px' }}>
           <h3 style={{ fontSize: '16px', fontWeight: '600', color: '#ffffff', margin: '0 0 12px 0' }}>
             Enter Card Details
           </h3>
           <form onSubmit={onFormSubmit}>
-            {/* Card Number Field with Validation */}
             <FormField
               name="number"
               values={values}
@@ -127,7 +114,6 @@ export function CardFormWithLivePreview() {
               inputMode="numeric"
             />
 
-            {/* Expiry Field with Validation */}
             <FormField
               name="expiry"
               values={values}
@@ -139,7 +125,6 @@ export function CardFormWithLivePreview() {
               inputMode="numeric"
             />
 
-            {/* CVC Field with Validation */}
             <FormField
               name="cvc"
               values={values}
@@ -153,7 +138,6 @@ export function CardFormWithLivePreview() {
               inputMode="numeric"
             />
 
-            {/* Name Field with Validation */}
             <FormField
               name="name"
               values={values}
@@ -189,7 +173,6 @@ export function CardFormWithLivePreview() {
         </div>
       </div>
 
-      {/* Code Example */}
       <div style={{
         marginTop: '32px',
         padding: '20px',

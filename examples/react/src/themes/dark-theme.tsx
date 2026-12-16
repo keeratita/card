@@ -1,9 +1,3 @@
-/**
- * Dark Theme Example
- *
- * This example demonstrates a dark theme checkout form using the card form library.
- */
-
 import { useState } from 'react';
 import { Token } from '@keeratita/card';
 import { stripeAdapter } from '../shared/adapters';

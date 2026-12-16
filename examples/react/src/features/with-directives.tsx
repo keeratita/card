@@ -1,11 +1,3 @@
-/**
- * Directives Demo Example
- *
- * This example demonstrates how to use the library's hooks and components
- * for automatic formatting, validation, and brand detection. The library's
- * `useCardForm` hook and `FormField` component handle everything internally.
- */
-
 import { CreditCardPreview, useCardForm, FormField } from '@keeratita/card/react';
 import { stripeAdapter } from '../shared/adapters';
 
@@ -40,7 +32,6 @@ export function DirectivesDemo() {
         Using library hooks and form field components for built-in validation, formatting, and brand detection.
       </p>
 
-      {/* Brand Badge */}
       {brand && (
         <div style={{
           display: 'inline-block',
@@ -57,7 +48,6 @@ export function DirectivesDemo() {
         </div>
       )}
 
-      {/* Validation Error Banner */}
       {paymentError && (
         <div style={{
           padding: '12px 16px',
@@ -73,7 +63,6 @@ export function DirectivesDemo() {
       )}
 
       <div style={{ display: 'flex', gap: '24px', flexWrap: 'wrap' }}>
-        {/* Live Card Preview */}
         <div style={{ flex: '1', minWidth: '300px' }}>
           <CreditCardPreview
             number={values.number}
@@ -85,7 +74,6 @@ export function DirectivesDemo() {
           />
         </div>
 
-        {/* Form with Built-in Validation */}
         <div style={{ flex: '1', minWidth: '300px' }}>
           <h3 style={{ fontSize: '16px', fontWeight: '600', color: '#ffffff', margin: '0 0 16px 0' }}>
             Enter Card Details
@@ -168,7 +156,6 @@ export function DirectivesDemo() {
         </div>
       </div>
 
-      {/* Info Box */}
       <div style={{
         backgroundColor: 'rgba(255,204,0,0.08)',
         border: '1px solid rgba(255,204,0,0.25)',

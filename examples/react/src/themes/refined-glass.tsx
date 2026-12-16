@@ -1,12 +1,9 @@
 /**
- * Refined Glass Theme Example
- *
  * The library's own CardForm — no custom component CSS — restyled by a
  * single class. `.kg-theme-light` overrides the `--kg-*` token set for its
  * subtree, so the same form renders light-glass inside this dark demo
  * shell. `.kg-theme-dark` forces the dark mode; with neither class the
- * form follows `prefers-color-scheme`. See docs/theming.md for the full
- * token reference.
+ * form follows `prefers-color-scheme`.
  */
 import React from 'react';
 import { CardForm } from '@keeratita/card/react';

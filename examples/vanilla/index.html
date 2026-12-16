@@ -10,7 +10,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 
-  <!-- Load Compiled Package Stylesheet -->
+  <!-- Compiled package stylesheet: resolved from the repo's dist/ output —
+       this static example consumes the build artifacts directly. -->
   <link rel="stylesheet" href="../../dist/vanilla/styles.css">
 
   <!-- Shared example shell (tokens + sidebar/home/content-card layout),
@@ -18,7 +19,6 @@
   <link rel="stylesheet" href="../shared/example-shell.css">
 
   <style>
-    /* --- Playground configuration panel (vanilla-example only) --- */
     .config-panel {
       width: 100%;
       max-width: 800px;
@@ -139,8 +139,8 @@
       cursor: pointer;
     }
 
-    /* --- Modal trigger: styled by the library's .pay-btn rule from the
-       package stylesheet; only the demo-specific sizing lives here --- */
+    /* The trigger is styled by the library's .pay-btn rule from the
+       package stylesheet; only the demo-specific sizing lives here. */
     #trigger-modal-btn {
       max-width: 400px;
       margin: 0 auto;
@@ -168,7 +168,6 @@
 
     <main class="shell-main">
       <div class="shell-content">
-        <!-- INTRO / HOME -->
         <section class="view" id="view-home">
           <div class="shell-header">
             <h2>Card Form Examples</h2>
@@ -186,7 +185,6 @@
           </div>
         </section>
 
-        <!-- INLINE MODE -->
         <section class="view" id="view-inline" hidden>
           <div class="shell-header">
             <h2>Inline Card Form</h2>
@@ -198,7 +196,6 @@
           </div>
         </section>
 
-        <!-- MODAL MODE -->
         <section class="view" id="view-modal" hidden>
           <div class="shell-header">
             <h2>Modal Checkout</h2>
@@ -215,7 +212,6 @@
     </main>
   </div>
 
-  <!-- ES Modules script to load compiled bundle -->
   <!-- NOTE: Always use public keys (pk_..., pkey_...) — never expose secret keys (sk_..., skey_...) -->
   <div class="settings-overlay" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle" hidden>
     <div class="settings-card">
@@ -367,7 +363,7 @@
       }
     }
 
-    // Handles the async submission verify simulation
+    // Simulated backend submit: 1.5s latency with a 5% random decline.
     function onSubmitCallback(tokenPayload) {
       // Log only the token id: demos are copy-pasted into production, and
       // the raw vault response carries cardholder PII (name, expiry, last4).
@@ -476,7 +472,6 @@
       }
     }
 
-    // Navigation
     document.querySelectorAll('.shell-nav .shell-nav-button').forEach(el => {
       el.addEventListener('click', () => {
         window.location.hash = el.dataset.view;
@@ -501,14 +496,12 @@
       showView(['home', 'inline', 'modal'].includes(target) ? target : 'home');
     });
 
-    // Modal trigger
     document.getElementById('trigger-modal-btn').addEventListener('click', () => {
       if (modalInstance) {
         modalInstance.open();
       }
     });
 
-    // --- ⚙️ API Keys settings menu ---
     const settingsModal = document.getElementById('settingsModal');
     const settingsButton = document.getElementById('settingsButton');
     const stripeKeyInput = document.getElementById('stripeKeyInput');
@@ -580,7 +573,6 @@
       window.location.reload();
     });
 
-    // Initialize on page load
     showView(window.location.hash.slice(1) || 'home');
   </script>
 </body>

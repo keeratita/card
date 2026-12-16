@@ -1,9 +1,3 @@
-/**
- * Minimal Theme Example
- *
- * This example demonstrates a clean design with focus on simplicity.
- */
-
 import { useState } from 'react';
 import { Token } from '@keeratita/card';
 import { stripeAdapter } from '../shared/adapters';

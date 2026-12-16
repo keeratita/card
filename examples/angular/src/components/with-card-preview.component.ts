@@ -1,9 +1,3 @@
-/**
- * Card Form with Live Preview Example - Angular (Latest Syntax)
- *
- * This example demonstrates how to show card information as users enter their details.
- */
-
 import { Component, signal } from '@angular/core';
 import { ReactiveFormsModule } from '@angular/forms';
 import {
@@ -178,7 +172,6 @@ import { stripeAdapter } from '../shared/adapters';
       }
 
       <div class="content-grid">
-        <!-- Card Info Preview Section -->
         <div class="preview-section">
           <h3 class="section-title">Detected Card Information</h3>
           <div class="preview-box">
@@ -200,7 +193,6 @@ import { stripeAdapter } from '../shared/adapters';
           </div>
         </div>
 
-        <!-- Card Form Section -->
         <div class="form-section">
           <h3 class="section-title">Enter Card Details</h3>
           <form [formGroup]="form" (ngSubmit)="handleSubmit()">
@@ -334,7 +326,6 @@ export class CardFormWithLivePreviewComponent {
   }
 }
 
-// Alternative: Compact version
 @Component({
   selector: 'app-compact-card-preview',
   standalone: true,

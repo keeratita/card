@@ -1,15 +1,13 @@
 import React, { useState, useEffect, lazy, Suspense } from 'react';
 import { createRoot } from 'react-dom/client';
-// The library stylesheet, imported exactly as the docs instruct, so the demo
-// proves `@keeratita/card/vanilla/styles.css` resolves and styles the
-// components. This example deliberately keeps no copy of it: every component
-// rule comes from the published stylesheet.
+// Imported exactly as the docs instruct, so the demo proves
+// `@keeratita/card/vanilla/styles.css` resolves and styles the components;
+// this example keeps no copy of it — every component rule comes from the
+// published stylesheet.
 import '@keeratita/card/vanilla/styles.css';
 // Shared example shell (design tokens + sidebar/home/content-card layout) —
 // the single source of truth for the demo shell, identical across the
-// vanilla, React, and Angular examples. The library renders its own
-// Refined Glass atmosphere inside the shell; the shell no longer restyles
-// the library's preview.
+// vanilla, React, and Angular examples.
 import '../shared/example-shell.css';
 // KeySettingsMenu stays eager: it is the sidebar's API-keys menu, present
 // on every route, so a lazy chunk for it would add a request, not save bytes.
@@ -116,7 +114,6 @@ function App() {
     return () => window.removeEventListener('hashchange', handleHashChange);
   }, []);
 
-  // Update active nav button on hash change
   useEffect(() => {
     const buttons = document.querySelectorAll('.shell-nav .shell-nav-button');
     buttons.forEach(btn => {

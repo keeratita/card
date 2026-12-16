@@ -1,9 +1,3 @@
-/**
- * Modal Checkout Example
- *
- * This example demonstrates how to implement a modal-based checkout flow.
- */
-
 import React, { useState, useCallback } from 'react';
 import { Token } from '@keeratita/card';
 import { stripeAdapter, omiseAdapter } from '../shared/adapters';
@@ -142,7 +136,6 @@ export function ModalCheckout() {
         Click the button below to open the payment modal.
       </p>
 
-      {/* Configuration */}
       <div style={{
         backgroundColor: 'rgba(255,255,255,0.03)',
         padding: '16px',
@@ -186,7 +179,6 @@ export function ModalCheckout() {
         </div>
       </div>
 
-      {/* Trigger Button */}
       <button
         onClick={openModal}
         style={{
@@ -206,7 +198,6 @@ export function ModalCheckout() {
         Checkout with Card
       </button>
 
-      {/* Success Message */}
       {token && (
         <div style={{
           marginTop: '20px',
@@ -221,7 +212,6 @@ export function ModalCheckout() {
         </div>
       )}
 
-      {/* Modal */}
       <Modal isOpen={isModalOpen} onClose={closeModal} title="Secure Payment">
         {token ? (
           <div style={{ textAlign: 'center', padding: '20px' }}>

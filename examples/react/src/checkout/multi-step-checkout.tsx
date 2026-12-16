@@ -1,9 +1,3 @@
-/**
- * Multi-Step Checkout Example
- *
- * This example demonstrates a multi-step checkout flow with cart, shipping, and payment.
- */
-
 import React, { useState, useCallback } from 'react';
 import { Token } from '@keeratita/card';
 import { stripeAdapter } from '../shared/adapters';

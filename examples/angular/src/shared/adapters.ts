@@ -1,4 +1,3 @@
-// Shared adapter instances for examples
 // NOTE: Always use your public key (pk_...) — never expose secret keys (sk_...)
 
 import { StripeAdapter, OmiseAdapter } from '@keeratita/card';
@@ -21,10 +20,7 @@ const env: Partial<{
   VITE_OMISE_PUBLIC_KEY: string;
 }> = (import.meta as unknown as { env?: Record<string, string> }).env ?? {};
 
-/**
- * Stripe adapter instance
- * @see https://dashboard.stripe.com/test/apikeys
- */
+/** @see https://dashboard.stripe.com/test/apikeys */
 export const stripeAdapter = new StripeAdapter({
   publicKey:
     readDemoKey(savedKeys.stripe) ||
@@ -32,10 +28,7 @@ export const stripeAdapter = new StripeAdapter({
     'pk_test_stripe_integrated_demo_key',
 });
 
-/**
- * Omise adapter instance
- * @see https://dashboard.omise.co/test/apikeys
- */
+/** @see https://dashboard.omise.co/test/apikeys */
 export const omiseAdapter = new OmiseAdapter({
   publicKey:
     readDemoKey(savedKeys.omise) ||

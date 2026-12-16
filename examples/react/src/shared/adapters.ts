@@ -1,4 +1,3 @@
-// Shared adapter instances for examples
 // NOTE: Always use your public key (pk_...) — never expose secret keys (sk_...)
 //
 // Key resolution: the ⚙️ API Keys menu (localStorage, shared with the
@@ -11,10 +10,7 @@ import { loadDemoKeys, readDemoKey } from './demo-keys';
 
 const savedKeys = loadDemoKeys();
 
-/**
- * Stripe adapter instance
- * @see https://dashboard.stripe.com/test/apikeys
- */
+/** @see https://dashboard.stripe.com/test/apikeys */
 export const stripeAdapter = new StripeAdapter({
   publicKey:
     readDemoKey(savedKeys.stripe) ||
@@ -22,10 +18,7 @@ export const stripeAdapter = new StripeAdapter({
     'pk_test_stripe_integrated_demo_key',
 });
 
-/**
- * Omise adapter instance
- * @see https://dashboard.omise.co/test/apikeys
- */
+/** @see https://dashboard.omise.co/test/apikeys */
 export const omiseAdapter = new OmiseAdapter({
   publicKey:
     readDemoKey(savedKeys.omise) ||

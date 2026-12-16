@@ -1,9 +1,3 @@
-/**
- * Corporate Theme Example
- *
- * This example demonstrates an enterprise-style payment form with security indicators.
- */
-
 import { useState } from 'react';
 import { Token } from '@keeratita/card';
 import { stripeAdapter } from '../shared/adapters';
@@ -75,7 +69,6 @@ export function CorporateCardForm() {
       overflow: 'hidden',
       boxShadow: '0 10px 30px rgba(2, 6, 23, 0.35)'
     }}>
-      {/* Corporate header band */}
       <div style={{
         backgroundColor: '#1e3a8a',
         backgroundImage:
@@ -137,7 +130,6 @@ export function CorporateCardForm() {
         </div>
       </div>
 
-      {/* Form Body */}
       <div style={{ padding: '24px' }}>
         {token && (
           <div style={{

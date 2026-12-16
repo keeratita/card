@@ -1,9 +1,3 @@
-/**
- * Shared hook for payment state management.
- * Replaces: useState<Token> + useState<string> + handleSubmit + handleError
- * Used by: All theme and checkout examples
- */
-
 import { useState } from 'react';
 import { Token } from '@keeratita/card';
 

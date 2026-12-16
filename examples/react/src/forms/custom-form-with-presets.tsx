@@ -1,10 +1,3 @@
-/**
- * Custom Form with Presets Example
- * 
- * This example demonstrates how to use different form presets with the CardForm component.
- * Each preset automatically configures the right fields and validators.
- */
-
 import { useState } from 'react';
 import { CardForm, CreditCardPreview, Token } from '@keeratita/card/react';
 import { stripeAdapter, omiseAdapter } from '../shared/adapters';
@@ -46,7 +39,6 @@ export function CustomFormWithPresets() {
         Use the preset prop to automatically include the right fields and validators.
       </p>
 
-      {/* Configuration Panel */}
       <div style={{
         backgroundColor: 'rgba(255,255,255,0.03)',
         padding: '24px',
@@ -58,7 +50,6 @@ export function CustomFormWithPresets() {
           Configuration
         </h3>
 
-        {/* Payment Gateway Selection */}
         <div style={{ marginBottom: '16px' }}>
           <label style={{ display: 'block', marginBottom: '8px', fontWeight: 500, color: 'rgba(255,255,255,0.55)', fontSize: '14px' }}>
             Payment Gateway
@@ -99,7 +90,6 @@ export function CustomFormWithPresets() {
           </div>
         </div>
 
-        {/* Preset Selection */}
         <div style={{ marginBottom: '8px' }}>
           <label style={{ display: 'block', marginBottom: '8px', fontWeight: 500, color: 'rgba(255,255,255,0.55)', fontSize: '14px' }}>
             Form Preset
@@ -128,7 +118,6 @@ export function CustomFormWithPresets() {
         </div>
       </div>
 
-      {/* Current Preset Info */}
       <div style={{
         padding: '16px',
         backgroundColor: 'rgba(255,204,0,0.08)',
@@ -142,7 +131,6 @@ export function CustomFormWithPresets() {
         <span style={{ fontSize: '13px' }}>{presetDescriptions[selectedPreset]}</span>
       </div>
 
-      {/* Success Message */}
       {token && (
         <div style={{
           padding: '16px',
@@ -156,7 +144,6 @@ export function CustomFormWithPresets() {
         </div>
       )}
 
-      {/* Error Message */}
       {error && (
         <div style={{
           padding: '16px',
@@ -170,9 +157,7 @@ export function CustomFormWithPresets() {
         </div>
       )}
 
-      {/* Card Form with Live Preview */}
       <div style={{ display: 'flex', gap: '24px', flexWrap: 'wrap' }}>
-        {/* Card Preview */}
         <div style={{ flex: '1 1 400px', minWidth: '300px', maxWidth: '480px', margin: '0 auto' }}>
           <h3 style={{ fontSize: '16px', fontWeight: '600', color: '#ffffff', margin: '0 0 12px 0' }}>
             Card Preview
@@ -188,7 +173,6 @@ export function CustomFormWithPresets() {
           />
         </div>
 
-        {/* Card Form */}
         <div style={{ flex: '0 1 480px', minWidth: '320px', margin: '0 auto' }}>
           <h3 style={{ fontSize: '16px', fontWeight: '600', color: '#ffffff', margin: '0 0 12px 0' }}>
             Payment Form
@@ -204,7 +188,6 @@ export function CustomFormWithPresets() {
         </div>
       </div>
 
-      {/* Code Example */}
       <div style={{
         marginTop: '32px',
         padding: '20px',

@@ -1,10 +1,3 @@
-/**
- * Form with Presets Example - Angular (Latest Syntax)
- *
- * This example demonstrates how to use different form presets and
- * customize the form fields based on your requirements.
- */
-
 import {
   Component,
   signal,
@@ -236,11 +229,9 @@ import { stripeAdapter, omiseAdapter } from '../shared/adapters';
         include the right fields and validators.
       </p>
 
-      <!-- Configuration Panel -->
       <div class="config-section">
         <h3>Configuration</h3>
 
-        <!-- Payment Gateway Selection -->
         <div class="section-label">Payment Gateway</div>
         <div class="gateway-buttons">
           <button
@@ -259,7 +250,6 @@ import { stripeAdapter, omiseAdapter } from '../shared/adapters';
           </button>
         </div>
 
-        <!-- Preset Selection -->
         <div class="section-label">Form Preset</div>
         <select [value]="selectedPreset()" (change)="onPresetChange($event)">
           <option value="none">None (Core fields only)</option>
@@ -272,7 +262,6 @@ import { stripeAdapter, omiseAdapter } from '../shared/adapters';
         </p>
       </div>
 
-      <!-- Preset Info Box -->
       @if (presetInfo()) {
         <div
           class="config-section"
@@ -287,16 +276,13 @@ import { stripeAdapter, omiseAdapter } from '../shared/adapters';
         </div>
       }
 
-      <!-- Success Message -->
       @if (token()) {
         <div class="success-msg">
           <strong>✓ Success!</strong> Token: {{ token()?.id }}
         </div>
       }
 
-      <!-- Card Form - Uses createCardFormGroup with selected preset -->
       <form [formGroup]="form" (ngSubmit)="onSubmit()">
-        <!-- Card Number -->
         <div class="form-group">
           <label>Card Number</label>
           <input
@@ -313,7 +299,6 @@ import { stripeAdapter, omiseAdapter } from '../shared/adapters';
           }
         </div>
 
-        <!-- Expiry and CVC -->
         <div class="input-grid">
           <div class="form-group">
             <label>Expiry Date</label>
@@ -340,7 +325,6 @@ import { stripeAdapter, omiseAdapter } from '../shared/adapters';
           </div>
         </div>
 
-        <!-- Cardholder Name -->
         <div class="form-group">
           <label>Cardholder Name</label>
           <input
@@ -353,7 +337,6 @@ import { stripeAdapter, omiseAdapter } from '../shared/adapters';
           />
         </div>
 
-        <!-- US Preset Fields -->
         @if (selectedPreset() === 'us') {
             <kg-country-select
               [value]="form.get('country')?.value || ''"
@@ -371,7 +354,6 @@ import { stripeAdapter, omiseAdapter } from '../shared/adapters';
           </div>
         }
 
-        <!-- Billing Preset Fields -->
         @if (selectedPreset() === 'billing') {
           <div class="form-group">
             <label>Address Line 1</label>
@@ -421,7 +403,6 @@ import { stripeAdapter, omiseAdapter } from '../shared/adapters';
           </div>
         }
 
-        <!-- Contact Preset Fields -->
         @if (selectedPreset() === 'contact') {
           <div class="form-group">
             <label>Email</label>
@@ -450,7 +431,6 @@ import { stripeAdapter, omiseAdapter } from '../shared/adapters';
         </button>
       </form>
 
-      <!-- Code Example -->
       <div class="code-section">
         <h4>Code Example - Using createCardFormGroup</h4>
         <pre>{{ codeExample }}</pre>
@@ -461,26 +441,21 @@ import { stripeAdapter, omiseAdapter } from '../shared/adapters';
 export class FormWithPresetsComponent {
   fb = inject(FormBuilder);
 
-  // Signals for configuration
   selectedAdapter = signal<'stripe' | 'omise'>('stripe');
   selectedPreset = signal<CardFormPreset>('none');
 
-  // Token, error, and processing signals
   token = signal<{ id: string } | null>(null);
   error = signal<string | null>(null);
   processing = signal(false);
 
-  // Stripe and Omise adapters
   stripeAdapter = stripeAdapter;
   omiseAdapter = omiseAdapter;
 
   cdr = inject(ChangeDetectorRef);
 
-  // Form is created using createCardFormGroup helper
   // Using 'any' type to avoid type mismatch between library and example node_modules
   form: any = createCardFormGroup({ preset: 'none' });
 
-  // Update form when preset changes
   private updateForm(): void {
     // Update validators in-place rather than replacing this.form.
     // Replacing the FormGroup reference causes Angular's FormGroupDirective to
@@ -490,7 +465,6 @@ export class FormWithPresetsComponent {
     this.cdr.markForCheck();
   }
 
-  // Preset descriptions for UI
   presetDescriptions: Record<CardFormPreset, string> = {
     none: 'Core fields: Card Number, Expiry, CVC, Cardholder Name',
     us: 'Core fields + Country + Postal Code for US-specific forms',
@@ -499,14 +473,11 @@ export class FormWithPresetsComponent {
     contact: 'Core fields + Email + Phone for customer contact information',
   };
 
-  // Computed preset info display
   presetInfo = computed(() => this.presetDescriptions[this.selectedPreset()]);
 
-  // Get active fields for code example
   getPresetFields(): string {
     const preset = this.selectedPreset();
 
-    // Core fields are always included
     const coreFields = [
       '- number (required, with credit card validation)',
       '- expiry (required, with MM/YY format validation)',
@@ -514,7 +485,6 @@ export class FormWithPresetsComponent {
       '- name (required, cardholder name)',
     ];
 
-    // Preset-specific fields defined as arrays
     const presetFieldsMap: Record<CardFormPreset, string[]> = {
       none: [],
       us: [
@@ -561,19 +531,16 @@ export class FormWithPresetsComponent {
     this.form.get('country')?.markAsTouched();
   }
 
-  // Card number input handler - formats with spacing based on card type
   onCardNumberInput(event: Event): void {
     const input = event.target as HTMLInputElement;
     input.value = formatCardNumber(input.value);
   }
 
-  // Expiry input handler - formats as MM / YY
   onExpiryInput(event: Event): void {
     const input = event.target as HTMLInputElement;
     input.value = formatExpiry(input.value);
   }
 
-  // Code example showing createCardFormGroup usage
   get codeExample(): string {
     return `// Import the helper function
 import { createCardFormGroup } from '@keeratita/card/angular';
@@ -590,7 +557,6 @@ ${this.getPresetFields()}`;
   async onSubmit(): Promise<void> {
     const formValue = this.form.value;
 
-    // Check if form is valid
     if (!formValue || this.form.invalid) {
       this.form.markAllAsTouched();
       this.error.set('Please fill in all required fields.');
@@ -602,14 +568,12 @@ ${this.getPresetFields()}`;
     this.token.set(null);
 
     try {
-      // Extract card data from form
       const card = {
         number: formValue.number || '',
         expMonth: formValue.expiry?.split('/')?.[0]?.trim() || '',
         expYear: formValue.expiry?.split('/')?.[1]?.trim() || '',
         cvc: formValue.cvc || '',
         name: formValue.name || '',
-        // Include optional fields if they exist in the form
         ...(formValue.country && { country: formValue.country }),
         ...(formValue.postalCode && { postalCode: formValue.postalCode }),
         ...(formValue.email && { email: formValue.email }),
@@ -620,7 +584,6 @@ ${this.getPresetFields()}`;
         ...(formValue.state && { state: formValue.state }),
       };
 
-      // Tokenize with the selected adapter
       const adapter = this.getActiveAdapter();
       const result = await adapter.tokenize(card);
       this.token.set(result);

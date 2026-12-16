@@ -1,10 +1,3 @@
-/**
- * Card Form with Omise Adapter Example - Angular (Latest Syntax)
- *
- * This example demonstrates how to integrate the card form with Omise payment gateway.
- * Omise is a popular payment gateway in Southeast Asia.
- */
-
 import { Component, inject, signal } from '@angular/core';
 import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
 import { type Token } from '@keeratita/card';
@@ -230,13 +223,11 @@ async function handleSubmit(data) {
   console.log('Token:', token.id);
 }`;
 
-  // Card number input handler - formats with spacing based on card type
   onCardNumberInput(event: Event): void {
     const input = event.target as HTMLInputElement;
     input.value = formatCardNumber(input.value);
   }
 
-  // Expiry input handler - formats as MM / YY
   onExpiryInput(event: Event): void {
     const input = event.target as HTMLInputElement;
     input.value = formatExpiry(input.value);
@@ -274,7 +265,6 @@ async function handleSubmit(data) {
   }
 }
 
-// Alternative: Using with Stripe adapter
 @Component({
   selector: 'app-card-form-with-stripe',
   standalone: true,
@@ -480,13 +470,11 @@ async function handleSubmit(data) {
   console.log('Token:', token.id);
 }`;
 
-  // Card number input handler - formats with spacing based on card type
   onCardNumberInput(event: Event): void {
     const input = event.target as HTMLInputElement;
     input.value = formatCardNumber(input.value);
   }
 
-  // Expiry input handler - formats as MM / YY
   onExpiryInput(event: Event): void {
     const input = event.target as HTMLInputElement;
     input.value = formatExpiry(input.value);

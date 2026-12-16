@@ -1,13 +1,3 @@
-/**
- * Flip Card Demo Example
- *
- * This example demonstrates a flip card animation for card preview,
- * showing the front and back of a credit card with smooth transitions.
- *
- * Uses the library's `useCardForm` hook and `FormField` component
- * for built-in validation, formatting, and brand detection.
- */
-
 import { CreditCardPreview, useCardForm, FormField, Token } from '@keeratita/card/react';
 import { stripeAdapter } from '../shared/adapters';
 
@@ -42,7 +32,6 @@ export function FlipCardDemo() {
         Interactive card preview with flip animation and live validation.
       </p>
 
-      {/* Validation Error Banner */}
       {paymentError && (
         <div style={{
           padding: '12px 16px',
@@ -58,7 +47,6 @@ export function FlipCardDemo() {
       )}
 
       <div style={{ display: 'flex', gap: '24px', flexWrap: 'wrap' }}>
-        {/* Live Card Preview with Flip */}
         <div style={{ flex: '1', minWidth: '320px' }}>
           <CreditCardPreview
             number={values.number}
@@ -70,7 +58,6 @@ export function FlipCardDemo() {
           />
         </div>
 
-        {/* Card Form with Built-in Validation */}
         <div style={{ flex: '1', minWidth: '320px' }}>
           <h3 style={{ fontSize: '16px', fontWeight: '600', color: '#ffffff', margin: '0 0 16px 0' }}>
             Enter Card Details

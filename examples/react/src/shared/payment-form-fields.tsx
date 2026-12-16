@@ -1,6 +1,6 @@
 /**
- * Shared payment form fields component.
- * Eliminates ~100 lines of duplicate form input markup across 4+ theme files.
+ * Payment form fields shared by the theme demos: the standard
+ * card/expiry/CVC/name inputs, wired to a `useCardForm` instance.
  *
  * Usage (inside a useCardForm hook):
  * ```tsx

@@ -1,17 +1,3 @@
-/**
- * Directives Demo Example - Angular (Latest Syntax)
- *
- * This example demonstrates how to use individual directives for
- * custom form layouts and field-by-field control.
- *
- * The directives (CardNumberDirective, CardExpiryDirective, CardCvcDirective)
- * are available from @keeratita/card/angular for use in your own components.
- *
- * Note: This example uses the library's validators for form validation.
- * The directives can be imported and used in your own projects for
- * automatic input formatting (card number spacing, expiry MM/YY format, CVC masking).
- */
-
 import { Component, signal } from '@angular/core';
 import { ReactiveFormsModule } from '@angular/forms';
 import {
@@ -185,27 +171,22 @@ import { stripeAdapter } from '../shared/adapters';
       <h2>Directives Demo</h2>
       <p class="subtitle">Use individual directives for custom form layouts.</p>
 
-      <!-- Info Box -->
       <div class="info-box">
         <strong>ℹ️ How to use the directives:</strong>
         <pre>{{ directiveUsage }}</pre>
       </div>
 
-      <!-- Success Message -->
       @if (token()) {
         <div class="success-msg">
           <strong>✓ Success!</strong> Token: {{ token()?.id }}
         </div>
       }
 
-      <!-- Error Message -->
       @if (error()) {
         <div class="error-msg"><strong>⚠ Error:</strong> {{ error() }}</div>
       }
 
-      <!-- Custom Form Layout -->
       <form [formGroup]="form" (ngSubmit)="onSubmit()">
-        <!-- Card Number Field -->
         <div class="form-group">
           <label>Card Number</label>
           <input
@@ -222,9 +203,7 @@ import { stripeAdapter } from '../shared/adapters';
           }
         </div>
 
-        <!-- Expiry and CVC Row -->
         <div class="input-grid">
-          <!-- Expiry Field -->
           <div class="form-group">
             <label>Expiry Date</label>
             <input
@@ -238,7 +217,6 @@ import { stripeAdapter } from '../shared/adapters';
             />
           </div>
 
-          <!-- CVC Field -->
           <div class="form-group">
             <label>CVC</label>
             <input
@@ -252,7 +230,6 @@ import { stripeAdapter } from '../shared/adapters';
           </div>
         </div>
 
-        <!-- Cardholder Name Field -->
         <div class="form-group">
           <label>Cardholder Name</label>
           <input
@@ -274,7 +251,6 @@ import { stripeAdapter } from '../shared/adapters';
         </button>
       </form>
 
-      <!-- Code Example -->
       <div class="code-section">
         <h4>Code Example</h4>
         <pre>{{ codeExample }}</pre>
@@ -375,13 +351,11 @@ export class MyComponent {
   });
 }`;
 
-  // Card number input handler - formats with spacing based on card type
   onCardNumberInput(event: Event): void {
     const input = event.target as HTMLInputElement;
     input.value = formatCardNumber(input.value);
   }
 
-  // Expiry input handler - formats as MM / YY
   onExpiryInput(event: Event): void {
     const input = event.target as HTMLInputElement;
     input.value = formatExpiry(input.value);

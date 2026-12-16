@@ -1,9 +1,3 @@
-/**
- * Card Form with Omise Adapter Example
- *
- * This example demonstrates how to integrate the card form with Omise payment gateway.
- */
-
 import { useState } from 'react';
 import { CreditCardPreview, useCardForm, FormField, Token } from '@keeratita/card/react';
 import { omiseAdapter } from '../shared/adapters';
@@ -49,7 +43,6 @@ export function CardFormWithOmiseAdapter() {
         Secure payment integration using Omise payment gateway.
       </p>
 
-      {/* Info Box */}
       <div style={{
         padding: '16px',
         backgroundColor: 'rgba(255,255,255,0.03)',
@@ -63,7 +56,6 @@ export function CardFormWithOmiseAdapter() {
         supporting credit cards, debit cards, and various local payment methods.
       </div>
 
-      {/* Success Message */}
       {token && (
         <div style={{
           padding: '16px',
@@ -77,7 +69,6 @@ export function CardFormWithOmiseAdapter() {
         </div>
       )}
 
-      {/* Error / Payment Error */}
       {error && (
         <div style={{
           padding: '16px',
@@ -106,7 +97,6 @@ export function CardFormWithOmiseAdapter() {
       )}
 
       <div style={{ display: 'flex', gap: '24px', flexWrap: 'wrap' }}>
-        {/* Live Card Preview with Flip */}
         <div style={{ flex: '1', minWidth: '300px' }}>
           <CreditCardPreview
             number={values.number}
@@ -118,7 +108,6 @@ export function CardFormWithOmiseAdapter() {
           />
         </div>
 
-        {/* Card Form with Built-in Validation */}
         <div style={{ flex: '1', minWidth: '300px' }}>
           <form onSubmit={onFormSubmit}>
             <FormField
