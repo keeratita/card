@@ -37,6 +37,7 @@ import {
   INITIAL_COMBOBOX_STATE,
 } from '../core/form';
 import { DROPDOWN_DEFAULT_MAX_HEIGHT, DROPDOWN_Z_INDEX } from '../core/constants';
+import { createRafCoalescer } from '../shared/raf-coalesce';
 import type { ComboboxAction, ComboboxState } from '../core/form';
 
 // Unique DOM-id namespace per instance, so multiple country selects on one
@@ -611,18 +612,15 @@ export class CountrySelectComponent {
     );
   }
 
-  /** rAF-coalesced reposition (scroll/resize while open). */
-  private repositionQueued = false;
+  /** rAF-coalesced reposition for the always-attached window host
+   *  listeners; the open re-check drops a frame queued before a close. */
+  private readonly repositionCoalescer = createRafCoalescer(() => {
+    if (this.isOpen()) this.updateDropdownPosition();
+  });
 
   private scheduleReposition(): void {
-    if (!this.isOpen() || this.repositionQueued) return;
-    this.repositionQueued = true;
-    requestAnimationFrame(() => {
-      this.repositionQueued = false;
-      if (this.isOpen()) {
-        this.updateDropdownPosition();
-      }
-    });
+    if (!this.isOpen()) return;
+    this.repositionCoalescer();
   }
 
   onWindowResize(): void {

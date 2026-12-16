@@ -18,6 +18,7 @@ import {
   INITIAL_COMBOBOX_STATE,
 } from '../core/form';
 import { getCountryByCode } from '../data/countries';
+import { createRafCoalescer } from '../shared/raf-coalesce';
 import { DROPDOWN_DEFAULT_MAX_HEIGHT, DROPDOWN_Z_INDEX } from '../core/constants';
 import { useCardFormText } from './text-context';
 
@@ -260,16 +261,8 @@ export function CountryAutocomplete({
   useEffect(() => {
     if (!isOpen) return;
 
-    let ticking = false;
-    const handleScroll = () => {
-      if (!ticking) {
-        requestAnimationFrame(() => {
-          updatePosition();
-          ticking = false;
-        });
-        ticking = true;
-      }
-    };
+    const coalesceReposition = createRafCoalescer(updatePosition);
+    const handleScroll = () => coalesceReposition();
     const handleResize = () => updatePosition();
 
     window.addEventListener('scroll', handleScroll, {

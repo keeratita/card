@@ -15,6 +15,7 @@
  */
 
 import { reducedMotionScrollOptions } from '../../shared/reduced-motion';
+import { createRafCoalescer } from '../../shared/raf-coalesce';
 import {
   comboboxFilter,
   comboboxReduce,
@@ -113,7 +114,9 @@ export class AutocompleteDropdown {
   private windowScrollHandler: () => void;
   private resultsClickHandler: (e: MouseEvent) => void;
   private resultsMouseMoveHandler: (e: MouseEvent) => void;
-  private repositionQueued = false;
+  private repositionCoalescer = createRafCoalescer(() =>
+    this.repositionDropdown(),
+  );
 
   private get isOpen(): boolean {
     return this.state.isOpen;
@@ -174,17 +177,16 @@ export class AutocompleteDropdown {
 
   private onWindowScroll(): void {
     // The dropdown is position:fixed; a page/list scroll detaches it from
-    // the trigger, so reposition (rAF-coalesced, like the React binding).
+    // the trigger, so reposition it (rAF-coalesced).
     this.scheduleReposition();
   }
 
   private scheduleReposition(): void {
-    if (!this.isOpen || this.repositionQueued) return;
-    this.repositionQueued = true;
-    requestAnimationFrame(() => {
-      this.repositionQueued = false;
-      this.repositionDropdown();
-    });
+    // No open check: the window handlers only exist while the dropdown is
+    // open (open() attaches them, close()/destroy() detach), and
+    // repositionDropdown() self-guards the rAF-race case — a frame queued
+    // before a close.
+    this.repositionCoalescer();
   }
 
   private onResultsClick(e: MouseEvent): void {
