@@ -1,4 +1,4 @@
-import React, { useState, useEffect, lazy, Suspense } from 'react';
+import React, { useState, useEffect, useMemo, lazy, Suspense, Component } from 'react';
 import { createRoot } from 'react-dom/client';
 // Imported exactly as the docs instruct, so the demo proves
 // `@keeratita/card/vanilla/styles.css` resolves and styles the components;
@@ -16,22 +16,27 @@ import { KeySettingsMenu } from './src/shared/key-settings';
 // Each demo view is its own chunk: the module — and, through it, the
 // library bindings it imports — is fetched the first time the route is
 // opened. Every view module has a default export, so lazy() points straight
-// at the dynamic import.
-const examples = {
-  basic: lazy(() => import('./src/basic/basic-card-form')),
-  presets: lazy(() => import('./src/forms/custom-form-with-presets')),
-  validators: lazy(() => import('./src/forms/form-with-custom-validation')),
-  checkout: lazy(() => import('./src/checkout/multi-step-checkout')),
-  modal: lazy(() => import('./src/checkout/modal-checkout')),
-  preview: lazy(() => import('./src/features/with-card-preview')),
-  omise: lazy(() => import('./src/adapters/with-omise-adapter')),
-  directives: lazy(() => import('./src/features/with-directives')),
-  'dark-theme': lazy(() => import('./src/themes/dark-theme')),
-  corporate: lazy(() => import('./src/themes/corporate')),
-  minimal: lazy(() => import('./src/themes/minimal-theme')),
-  'refined-glass': lazy(() => import('./src/themes/refined-glass')),
-  'flip-card': lazy(() => import('./src/features/flip-card-demo')),
-  'country-dropdown': lazy(() => import('./src/features/country-dropdown-demo')),
+// at the dynamic import. These are import factories, not lazy components:
+// React.lazy caches a rejected payload on the component it wraps, so
+// remounting the same lazy instance after a failed import re-throws the
+// cached rejection instead of re-fetching. App rebuilds the lazy component
+// from the factory whenever the view or the retry counter changes, which
+// re-invokes import() and genuinely retries the chunk fetch.
+const exampleFactories = {
+  basic: () => import('./src/basic/basic-card-form'),
+  presets: () => import('./src/forms/custom-form-with-presets'),
+  validators: () => import('./src/forms/form-with-custom-validation'),
+  checkout: () => import('./src/checkout/multi-step-checkout'),
+  modal: () => import('./src/checkout/modal-checkout'),
+  preview: () => import('./src/features/with-card-preview'),
+  omise: () => import('./src/adapters/with-omise-adapter'),
+  directives: () => import('./src/features/with-directives'),
+  'dark-theme': () => import('./src/themes/dark-theme'),
+  corporate: () => import('./src/themes/corporate'),
+  minimal: () => import('./src/themes/minimal-theme'),
+  'refined-glass': () => import('./src/themes/refined-glass'),
+  'flip-card': () => import('./src/features/flip-card-demo'),
+  'country-dropdown': () => import('./src/features/country-dropdown-demo'),
 };
 
 const exampleGroups = [
@@ -103,8 +108,83 @@ function ViewFallback() {
   );
 }
 
+// Shown where a failed view would render: same min-height/centering
+// conventions as ViewFallback so the content card does not jump. Retry calls
+// back into App, which rebuilds the lazy component (fresh import attempt) and
+// remounts the boundary (fresh error state).
+function ViewError({ onRetry }) {
+  return (
+    <div
+      role="status"
+      style={{
+        minHeight: 384,
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: 12,
+        color: 'var(--text-secondary)',
+        fontSize: 13,
+      }}
+    >
+      <span>Example failed to load.</span>
+      <button
+        type="button"
+        onClick={onRetry}
+        style={{
+          padding: '8px 16px',
+          borderRadius: 8,
+          border: '1px solid var(--border-color)',
+          backgroundColor: 'transparent',
+          color: 'var(--text-secondary)',
+          fontSize: 13,
+          fontWeight: 600,
+          fontFamily: 'inherit',
+          cursor: 'pointer',
+        }}
+      >
+        Retry
+      </button>
+    </div>
+  );
+}
+
+// Catches render errors thrown by the lazy view — React.lazy re-throws a
+// rejected chunk import (stale tab across a redeploy: content-hashed chunk
+// 404; flaky mobile network) during render, which would otherwise unmount
+// the root and blank the whole demo hub. App keys this boundary on
+// (view, retry counter) so navigation or a Retry remounts it with the
+// error state cleared.
+class ViewErrorBoundary extends Component {
+  constructor(props) {
+    super(props);
+    this.state = { hasError: false };
+  }
+
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+
+  componentDidCatch(error) {
+    // Surface the underlying failure (e.g. the 404 URL of a stale hashed
+    // chunk) for debugging; recovery is the Retry path, not this log.
+    console.error('Example view chunk failed to load:', error);
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return <ViewError onRetry={this.props.onRetry} />;
+    }
+    return this.props.children;
+  }
+}
+
 function App() {
   const [currentView, setCurrentView] = useState(() => window.location.hash.slice(1) || 'home');
+  // Bumped by ViewError's Retry: the useMemo below rebuilds the lazy
+  // component (fresh import attempt) and the boundary key remounts the
+  // boundary, clearing its caught-error state.
+  const [retryNonce, setRetryNonce] = useState(0);
 
   useEffect(() => {
     const handleHashChange = () => {
@@ -123,6 +203,14 @@ function App() {
       else btn.removeAttribute('aria-current');
     });
   }, [currentView]);
+
+  // Rebuilt whenever the view or the retry counter changes: a fresh lazy
+  // component per attempt, so Retry re-invokes the import factory instead
+  // of re-throwing React's cached rejection for the failed chunk.
+  const ExampleComponent = useMemo(
+    () => lazy(exampleFactories[currentView] || exampleFactories.basic),
+    [currentView, retryNonce],
+  );
 
   if (currentView === 'home') {
     return (
@@ -164,14 +252,17 @@ function App() {
     );
   }
 
-  const ExampleComponent = examples[currentView] || examples.basic;
-
   return (
     <div className="shell-content">
       <div className="shell-content-card">
-        <Suspense fallback={<ViewFallback />}>
-          <ExampleComponent />
-        </Suspense>
+        <ViewErrorBoundary
+          key={`${currentView}:${retryNonce}`}
+          onRetry={() => setRetryNonce((n) => n + 1)}
+        >
+          <Suspense fallback={<ViewFallback />}>
+            <ExampleComponent />
+          </Suspense>
+        </ViewErrorBoundary>
       </div>
     </div>
   );

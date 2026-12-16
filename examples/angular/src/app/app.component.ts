@@ -174,6 +174,40 @@ const viewLoaders: Record<
                 >
                   Loading example…
                 </div>
+              } @else if (viewError()) {
+                <div
+                  role="status"
+                  aria-live="polite"
+                  style="
+                    min-height: 24rem;
+                    display: flex;
+                    flex-direction: column;
+                    align-items: center;
+                    justify-content: center;
+                    gap: 0.75rem;
+                    color: var(--text-secondary);
+                    font-size: 13px;
+                  "
+                >
+                  <span>Example failed to load.</span>
+                  <button
+                    type="button"
+                    (click)="retryView()"
+                    style="
+                      padding: 8px 16px;
+                      border-radius: 8px;
+                      border: 1px solid var(--border-color);
+                      background-color: transparent;
+                      color: var(--text-secondary);
+                      font-size: 13px;
+                      font-weight: 600;
+                      font-family: inherit;
+                      cursor: pointer;
+                    "
+                  >
+                    Retry
+                  </button>
+                </div>
               } @else if (viewComponent(); as view) {
                 <ng-container [ngComponentOutlet]="view" />
               }
@@ -196,6 +230,9 @@ export class AppComponent {
   // card until the demo is ready to mount.
   viewComponent = signal<Type<any> | null>(null);
   viewLoading = signal(false);
+  // True when the active view's chunk import rejected: the template swaps
+  // the placeholder for an error message + Retry until a later load wins.
+  viewError = signal(false);
 
   // Navigation generation: a chunk resolving after a later navigation must
   // not publish its component over the newer view's.
@@ -203,20 +240,45 @@ export class AppComponent {
 
   constructor() {
     effect(() => {
-      const view = this.currentView();
-      const generation = ++this.loadGeneration;
-      this.viewComponent.set(null);
-      if (view === 'home') {
-        this.viewLoading.set(false);
-        return;
-      }
-      this.viewLoading.set(true);
-      viewLoaders[view]().then((component) => {
+      this.loadView(this.currentView());
+    });
+  }
+
+  // Single entry point for (re)loading a view: bumps the generation so any
+  // in-flight outcome from an earlier attempt is ignored, clears the
+  // previous view's component and error, then invokes the loader.
+  private loadView(view: ExampleView) {
+    const generation = ++this.loadGeneration;
+    this.viewComponent.set(null);
+    this.viewError.set(false);
+    if (view === 'home') {
+      this.viewLoading.set(false);
+      return;
+    }
+    this.viewLoading.set(true);
+    viewLoaders[view]()
+      .then((component) => {
         if (generation !== this.loadGeneration) return;
         this.viewComponent.set(component);
         this.viewLoading.set(false);
+      })
+      .catch(() => {
+        // Chunk import rejected (e.g. content-hashed chunk 404 after a
+        // redeploy, or a flaky network): without this the placeholder would
+        // hang on "Loading example…" forever with an unhandled rejection.
+        // The generation guard keeps a stale failure from clobbering a
+        // newer view's state.
+        if (generation !== this.loadGeneration) return;
+        this.viewLoading.set(false);
+        this.viewError.set(true);
       });
-    });
+  }
+
+  // Error-placeholder Retry: re-invokes the loader for the current view
+  // (dynamic import re-attempts the fetch). The generation bump in loadView
+  // makes any late resolution from the failed attempt harmless.
+  retryView() {
+    this.loadView(this.currentView());
   }
 
   navItems = signal([
