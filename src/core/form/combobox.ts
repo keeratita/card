@@ -297,6 +297,29 @@ export function comboboxFilter<T extends ComboboxItem>(
   return [...startsWith, ...contains];
 }
 
+/** Copy functions for the result-count live region. Each binding supplies
+ *  its own text surface: the generic vanilla widget announces
+ *  "options found", the country bindings announce countries. */
+export interface ComboboxStatusCopy {
+  /** Copy announced when the filter matches nothing. */
+  noResults(): string;
+  /** Copy announcing a non-zero result count. */
+  found(count: number): string;
+}
+
+/**
+ * Text for the polite live region announcing filter results: the
+ * no-results copy when nothing matches, otherwise the result-count
+ * announcement. Pure — the open/closed gating stays with the bindings
+ * (vanilla and Angular announce only while the list is open).
+ */
+export function comboboxStatusText(
+  count: number,
+  copy: ComboboxStatusCopy,
+): string {
+  return count === 0 ? copy.noResults() : copy.found(count);
+}
+
 /**
  * Margin left above an above-placement dropdown, so its top edge does not
  * touch the top of the viewport. Load-bearing for all three bindings —

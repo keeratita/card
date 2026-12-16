@@ -32,6 +32,7 @@ import {
   comboboxReduce,
   comboboxKeyCommand,
   executeComboboxCommand,
+  comboboxStatusText,
   computeDropdownPlacement,
   resolveDropdownAnchor,
   INITIAL_COMBOBOX_STATE,
@@ -39,6 +40,11 @@ import {
 import { DROPDOWN_DEFAULT_MAX_HEIGHT, DROPDOWN_Z_INDEX } from '../core/constants';
 import { createRafCoalescer } from '../shared/raf-coalesce';
 import { nextDomId } from '../shared/dom';
+import {
+  isOutsideClick,
+  focusWasInsideList,
+} from '../shared/outside-click';
+import { VISUALLY_HIDDEN_CSS } from '../shared/visually-hidden';
 import type { ComboboxAction, ComboboxState } from '../core/form';
 
 /** Angular component for searchable country dropdown with flag emojis. */
@@ -418,7 +424,7 @@ import type { ComboboxAction, ComboboxState } from '../core/form';
                  library stylesheet must not render the live-region text. -->
             <div
               class="visually-hidden country-select-status"
-              style="position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0"
+              [attr.style]="visuallyHiddenStyle"
               role="status"
               aria-live="polite"
             >
@@ -515,6 +521,12 @@ export class CountrySelectComponent {
   /** Popover stacking, shared with the other two bindings through core. */
   readonly dropdownZIndex = DROPDOWN_Z_INDEX;
 
+  /** Inline SR-only recipe for the result-count live region (single source
+   *  of truth: src/shared/visually-hidden.ts) — bound as the `style`
+   *  attribute so the announcement stays hidden even in apps that do not
+   *  import the library stylesheet. */
+  readonly visuallyHiddenStyle = VISUALLY_HIDDEN_CSS;
+
   // Selected country computed from value input — O(1) through the data
   // module's lazy index; the render path must not scan the country list.
   selectedCountry = computed(() => {
@@ -560,10 +572,10 @@ export class CountrySelectComponent {
   /** Text for the polite live region (result count / no-results feedback). */
   readonly listStatus = computed(() => {
     if (!this.isOpen()) return '';
-    const count = this.filteredCountries().length;
-    return count === 0
-      ? this.noResultsText()
-      : this.resolvedText().countriesFound(count);
+    return comboboxStatusText(this.filteredCountries().length, {
+      noResults: () => this.noResultsText(),
+      found: (count) => this.resolvedText().countriesFound(count),
+    });
   });
 
   /**
@@ -723,11 +735,16 @@ export class CountrySelectComponent {
   onDocumentClick(event: MouseEvent): void {
     if (!this.isOpen()) return;
     const host = this.hostElement.nativeElement as HTMLElement;
-    if (!host.contains(event.target as Node)) {
+    // The dropdown renders inside the host, so the host alone is the
+    // protected region.
+    if (isOutsideClick(event.target as Node, [host])) {
       // Focus inside the list would be dropped to <body> when the list
       // unmounts, so return it to the trigger — the same rule the vanilla and
       // React bindings apply on every close path.
-      const focusWasInside = host.contains(document.activeElement);
+      const focusWasInside = focusWasInsideList(
+        [host],
+        document.activeElement,
+      );
       this.dispatch({ type: 'close' });
       if (focusWasInside) this.focusTrigger();
     }

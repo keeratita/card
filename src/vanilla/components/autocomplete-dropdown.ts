@@ -18,10 +18,16 @@ import { reducedMotionScrollOptions } from '../../shared/reduced-motion';
 import { createRafCoalescer } from '../../shared/raf-coalesce';
 import { nextDomId, resolveContainer } from '../../shared/dom';
 import {
+  isOutsideClick,
+  focusWasInsideList,
+} from '../../shared/outside-click';
+import { VISUALLY_HIDDEN_CSS } from '../../shared/visually-hidden';
+import {
   comboboxFilter,
   comboboxReduce,
   comboboxKeyCommand,
   executeComboboxCommand,
+  comboboxStatusText,
   computeDropdownPlacement,
   resolveDropdownAnchor,
   INITIAL_COMBOBOX_STATE,
@@ -158,11 +164,10 @@ export class AutocompleteDropdown {
   private onDocumentClick(e: MouseEvent): void {
     // The listener attaches on open and detaches on close, so it only ever
     // runs while the dropdown is open; close() guards its own state reset.
-    const target = e.target as Node;
-    // Only close if clicking outside both container and dropdown
+    // Only close if clicking outside both container and dropdown (the
+    // dropdown is appended to document.body, outside the container).
     if (
-      !this.container.contains(target) &&
-      !this.dropdownEl.contains(target)
+      isOutsideClick(e.target as Node, [this.container, this.dropdownEl])
     ) {
       this.close();
     }
@@ -267,10 +272,7 @@ export class AutocompleteDropdown {
     // library stylesheet must not render the live-region text.
     this.statusEl = document.createElement('div');
     this.statusEl.className = 'autocomplete-status visually-hidden';
-    this.statusEl.setAttribute(
-      'style',
-      'position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0',
-    );
+    this.statusEl.setAttribute('style', VISUALLY_HIDDEN_CSS);
     this.statusEl.setAttribute('role', 'status');
     this.statusEl.setAttribute('aria-live', 'polite');
 
@@ -488,7 +490,9 @@ export class AutocompleteDropdown {
     // If focus is inside the dropdown (search box, clicked row), return it
     // to the trigger so keyboard users keep their place in the tab order —
     // clicking elsewhere leaves focus where the user put it.
-    if (this.dropdownEl.contains(document.activeElement)) {
+    if (
+      focusWasInsideList([this.dropdownEl], document.activeElement)
+    ) {
       this.inputEl.focus();
     }
   }
@@ -572,10 +576,13 @@ export class AutocompleteDropdown {
   /** Announce the result count (or the no-results copy) to screen readers. */
   private updateStatus(): void {
     if (!this.isOpen) return;
-    this.statusEl.textContent =
-      this.filteredOptions.length === 0
-        ? this.noResultsText
-        : this.text.optionsFound(this.filteredOptions.length);
+    this.statusEl.textContent = comboboxStatusText(
+      this.filteredOptions.length,
+      {
+        noResults: () => this.noResultsText,
+        found: (count) => this.text.optionsFound(count),
+      },
+    );
   }
 
   private createResultElement(

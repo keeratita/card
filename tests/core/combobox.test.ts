@@ -7,6 +7,7 @@ import {
 import {
   comboboxReduce,
   comboboxFilter,
+  comboboxStatusText,
   computeDropdownPlacement,
   resolveDropdownAnchor,
   executeComboboxCommand,
@@ -402,12 +403,28 @@ describe('Core Form - combobox', () => {
     });
   });
 
+  describe('comboboxStatusText', () => {
+    const copy = {
+      noResults: () => 'No countries found',
+      found: (count: number) => `${count} countries found`,
+    };
+
+    it('announces the no-results copy when nothing matches', () => {
+      expect(comboboxStatusText(0, copy)).toBe('No countries found');
+    });
+
+    it('announces the result count when something matches', () => {
+      expect(comboboxStatusText(7, copy)).toBe('7 countries found');
+    });
+  });
+
   // The bindings import the combobox core through the `core/form` barrel;
   // a missing re-export would break every binding at build time.
   describe('core/form barrel re-exports', () => {
     it('exposes the combobox API consumers rely on', () => {
       expect(formBarrel.comboboxReduce).toBe(comboboxReduce);
       expect(formBarrel.comboboxFilter).toBe(comboboxFilter);
+      expect(formBarrel.comboboxStatusText).toBe(comboboxStatusText);
       expect(formBarrel.computeDropdownPlacement).toBe(
         computeDropdownPlacement,
       );

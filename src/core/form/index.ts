@@ -22,6 +22,7 @@ export {
   executeComboboxCommand,
   computeDropdownPlacement,
   resolveDropdownAnchor,
+  comboboxStatusText,
   INITIAL_COMBOBOX_STATE,
   moveHighlight,
 } from './combobox';
@@ -35,6 +36,7 @@ export type {
   ComboboxFilterOptions,
   ComboboxKeyEvent,
   ComboboxCommandHandlers,
+  ComboboxStatusCopy,
   DropdownAnchor,
   DropdownPlacement,
   DropdownPlacementOptions,

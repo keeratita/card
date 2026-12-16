@@ -6,19 +6,24 @@ import React, {
   useEffect,
   useCallback,
   useMemo,
-  type CSSProperties,
 } from 'react';
 import {
   filterCountries,
   comboboxReduce,
   comboboxKeyCommand,
   executeComboboxCommand,
+  comboboxStatusText,
   computeDropdownPlacement,
   resolveDropdownAnchor,
   INITIAL_COMBOBOX_STATE,
 } from '../core/form';
 import { getCountryByCode } from '../data/countries';
 import { createRafCoalescer } from '../shared/raf-coalesce';
+import {
+  isOutsideClick,
+  focusWasInsideList,
+} from '../shared/outside-click';
+import { VISUALLY_HIDDEN_STYLE } from '../shared/visually-hidden';
 import { DROPDOWN_DEFAULT_MAX_HEIGHT, DROPDOWN_Z_INDEX } from '../core/constants';
 import { useCardFormText } from './text-context';
 
@@ -34,25 +39,6 @@ export interface CountryAutocompleteProps {
   /** Id of the error element to associate with the trigger input. */
   describedBy?: string;
 }
-
-/**
- * Screen-reader-only helper, inlined because the React entry ships no
- * stylesheet of its own: the shared `.visually-hidden` class lives in
- * `@keeratita/card/vanilla/styles.css`, and a consumer that does not import
- * it would otherwise see the live-region text rendered on the page.
- */
-const SR_ONLY_STYLE: CSSProperties = {
-  position: 'absolute',
-  width: '1px',
-  height: '1px',
-  margin: '-1px',
-  padding: 0,
-  overflow: 'hidden',
-  clip: 'rect(0 0 0 0)',
-  clipPath: 'inset(50%)',
-  whiteSpace: 'nowrap',
-  border: 0,
-};
 
 /**
  * Combobox state is driven by the shared, framework-agnostic reducer
@@ -164,13 +150,12 @@ export function CountryAutocomplete({
   // Handle click outside to close dropdown (Fallback for jsdom/older browsers)
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
-      if (
-        containerRef.current &&
-        !containerRef.current.contains(event.target as Node)
-      ) {
-        // Same rule as the other bindings: if focus was inside the list, it
-        // must land back on the trigger instead of <body>.
-        const focusWasInside = containerRef.current.contains(
+      // The dropdown lives inside the container, so the container alone is
+      // the protected region. Same rule as the other bindings: if focus was
+      // inside the list, it must land back on the trigger instead of <body>.
+      if (isOutsideClick(event.target as Node, [containerRef.current])) {
+        const focusWasInside = focusWasInsideList(
+          [containerRef.current],
           document.activeElement,
         );
         dispatch({ type: 'close' });
@@ -192,7 +177,8 @@ export function CountryAutocomplete({
         // Same rule as the key-map path and click-outside: focus that sat
         // inside the list (e.g. on a highlighted row reached by Tab) must
         // land back on the trigger instead of dropping to <body>.
-        const focusWasInside = containerRef.current?.contains(
+        const focusWasInside = focusWasInsideList(
+          [containerRef.current],
           document.activeElement,
         );
         dispatch({ type: 'close' });
@@ -373,10 +359,10 @@ export function CountryAutocomplete({
   const activeOptionId = highlightedCountry
     ? `${uid}-option-${highlightedCountry.code}`
     : undefined;
-  const statusText =
-    filteredCountries.length === 0
-      ? text.noCountriesFound(query)
-      : text.countriesFound(filteredCountries.length);
+  const statusText = comboboxStatusText(filteredCountries.length, {
+    noResults: () => text.noCountriesFound(query),
+    found: (count) => text.countriesFound(count),
+  });
 
   return (
     <div
@@ -498,7 +484,7 @@ export function CountryAutocomplete({
               role='status'
               aria-live='polite'
               className='visually-hidden country-autocomplete-status'
-              style={SR_ONLY_STYLE}
+              style={VISUALLY_HIDDEN_STYLE}
             >
               {statusText}
             </div>
