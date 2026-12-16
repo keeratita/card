@@ -10,18 +10,10 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import {
-  CardFormPreset,
-  OptionalCardField,
-} from '../core/domain/card';
-import {
-  FIELD_METADATA,
-  getFieldDisplayText,
-  ALWAYS_OPTIONAL_FIELDS,
-} from '../core/domain/optional-fields';
+import { CardFormPreset } from '../core/domain/card';
+import { getFieldDisplayText } from '../core/domain/optional-fields';
 import { COUNTRIES, getCountryByCode } from '../data/countries';
 import type { Country } from '../data/countries';
-import { escapeHtml } from '../core/security';
 import {
   resolveCardFormText,
   type CardFormText,
@@ -46,6 +38,10 @@ import {
 } from '../shared/outside-click';
 import { VISUALLY_HIDDEN_CSS } from '../shared/visually-hidden';
 import type { ComboboxAction, ComboboxState } from '../core/form';
+
+// Re-exported from its new home so existing deep imports of this module keep
+// resolving; the declaration itself lives in optional-field-html.ts.
+export { renderOptionalFieldHtml } from './optional-field-html';
 
 /** Angular component for searchable country dropdown with flag emojis. */
 @Component({
@@ -815,44 +811,4 @@ export class CountrySelectComponent {
       },
     });
   }
-}
-
-/**
- * Render optional fields as HTML strings.
- * @deprecated Prefer using the Angular directives/components over raw HTML
- * injection; they escape values and integrate with reactive forms.
- */
-export function renderOptionalFieldHtml(
-  field: OptionalCardField,
-  preset: CardFormPreset,
-  controlName: string,
-  value: string = '',
-  invalid: boolean = false,
-): string {
-  const meta = FIELD_METADATA[field];
-  if (!meta) return '';
-
-  const { label, placeholder } = getFieldDisplayText(field, preset);
-  const invalidClass = invalid ? ' invalid' : '';
-
-  if (field === 'country') {
-    const options = COUNTRIES
-      .map((c) => `<option value="${escapeHtml(c.code)}" ${c.code === value ? 'selected' : ''}>${escapeHtml(c.emoji)} ${escapeHtml(c.name)}</option>`)
-      .join('\n        ');
-
-    return `<div class="ios-input-row row-${escapeHtml(field)}${invalidClass}">
-      <label class="ios-label" for="${escapeHtml(controlName)}">${escapeHtml(label)}</label>
-      <select id="${escapeHtml(controlName)}" name="${escapeHtml(controlName)}" class="ios-input card-country-input" autocomplete="country" required>
-        <option value="" disabled>${escapeHtml(placeholder)}</option>
-        ${options}
-      </select>
-    </div>`;
-  }
-
-  const required = ALWAYS_OPTIONAL_FIELDS.has(field) ? '' : 'required';
-
-  return `<div class="ios-input-row row-${escapeHtml(field)}${invalidClass}">
-    <label class="ios-label" for="${escapeHtml(controlName)}">${escapeHtml(label)}</label>
-    <input type="${escapeHtml(meta.type)}" id="${escapeHtml(controlName)}" name="${escapeHtml(controlName)}" class="ios-input" placeholder="${escapeHtml(placeholder)}" value="${escapeHtml(value)}" autocomplete="${escapeHtml(meta.autocomplete)}" ${required} />
-  </div>`;
 }
