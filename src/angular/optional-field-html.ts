@@ -1,7 +1,6 @@
-// Home of the deprecated raw-HTML helper, split out of components.ts so that
-// module carries only CountrySelectComponent. Part of the public ./angular
-// surface via index.ts; components.ts re-exports it for existing deep
-// imports of that module.
+// Home of the deprecated raw-HTML helper. Part of the public ./angular
+// surface via the index star export; components.ts re-exports it for
+// existing deep imports of that module.
 import { CardFormPreset, OptionalCardField } from '../core/domain/card';
 import {
   FIELD_METADATA,

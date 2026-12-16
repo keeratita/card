@@ -447,13 +447,7 @@ export class AutocompleteDropdown {
 
   /** Clears the search input and restores the full option list. */
   private resetFilterState(): void {
-    const searchInput = this.dropdownEl.querySelector(
-      '.autocomplete-search-input',
-    ) as HTMLInputElement;
-    if (searchInput) {
-      searchInput.value = '';
-    }
-
+    this.searchInputEl.value = '';
     this.filteredOptions = [...this.options];
   }
 

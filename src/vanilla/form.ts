@@ -627,14 +627,20 @@ ${buildStatusPanelHtml(this.text)}
     dom.btnText.innerText = this.text.processing;
   }
 
-  /** The invalid phase: validation failed — restore the button, render the
-   *  summary, and move focus to the first invalid field. */
-  private applyInvalidPhase(dom: SubmitPhaseDom): void {
+  /** Returns the submit button to its idle state: hides the spinner,
+   *  re-enables the button, and restores the default copy. */
+  private restoreSubmitButton(dom: SubmitPhaseDom): void {
     dom.spinner.style.display = 'none';
     dom.submitBtn.disabled = false;
     /* istanbul ignore next -- the constructor normalizes submitButtonText to a non-empty string */
     dom.btnText.innerText =
       this.options.submitButtonText || this.text.submitDefault;
+  }
+
+  /** The invalid phase: validation failed — restore the button, render the
+   *  summary, and move focus to the first invalid field. */
+  private applyInvalidPhase(dom: SubmitPhaseDom): void {
+    this.restoreSubmitButton(dom);
 
     if (dom.errorMsg) {
       // The typed validation_error already fired through onError
@@ -653,11 +659,7 @@ ${buildStatusPanelHtml(this.text)}
   /** The failed phase: tokenization or the host callback failed — restore
    *  the button, surface the error, and shake the grouped list. */
   private applyFailedPhase(dom: SubmitPhaseDom, errorMessage: string): void {
-    dom.spinner.style.display = 'none';
-    dom.submitBtn.disabled = false;
-    /* istanbul ignore next -- the constructor normalizes submitButtonText to a non-empty string */
-    dom.btnText.innerText =
-      this.options.submitButtonText || this.text.submitDefault;
+    this.restoreSubmitButton(dom);
 
     if (dom.errorMsg) {
       dom.errorMsg.innerText = errorMessage || this.text.paymentFailed;
