@@ -290,21 +290,34 @@ describe('Vanilla CardForm — extracted seams', () => {
         expect(submitBtn.disabled).toBe(false);
         expect(innerText('.btn-text')).toBe('Pay Now');
 
-        // The shake runs on the grouped list (no reduced-motion preference
-        // in this harness).
+        // Behavioral contract only: the shake runs once on the grouped list
+        // (no reduced-motion preference in this harness). Exact frames,
+        // amplitude, duration, and easing are decorative — pinning them fails
+        // on any design tweak without a behavior regression. What must hold:
+        // the animation starts and ends at rest, and the displacement
+        // alternates sign — a shake, not a directional slide.
         expect(animateSpy).toHaveBeenCalledTimes(1);
-        expect(animateSpy).toHaveBeenCalledWith(
-          [
-            { transform: 'translateX(0px)' },
-            { transform: 'translateX(-6px)' },
-            { transform: 'translateX(6px)' },
-            { transform: 'translateX(-6px)' },
-            { transform: 'translateX(6px)' },
-            { transform: 'translateX(0px)' },
-          ],
-          { duration: 400, easing: 'ease-in-out' },
-        );
         expect(shakeTarget).toBe(document.querySelector('.ios-grouped-list'));
+        const [frames] = animateSpy.mock.calls[0] as unknown as [
+          Array<{ transform?: string }>,
+        ];
+        const displacements = frames.map((frame) => {
+          const match = frame.transform?.match(/(-?\d+(?:\.\d+)?)px/);
+          if (!match) {
+            throw new Error(
+              `shake frame carries no px displacement: ${frame.transform}`,
+            );
+          }
+          return Number(match[1]);
+        });
+        expect(displacements[0]).toBe(0);
+        expect(displacements[displacements.length - 1]).toBe(0);
+        const moving = displacements.filter((d) => d !== 0);
+        expect(moving.length).toBeGreaterThan(1);
+        for (let i = 1; i < moving.length; i++) {
+          // Sign alternation: each excursion crosses back over zero.
+          expect(Math.sign(moving[i])).toBe(-Math.sign(moving[i - 1]));
+        }
       } finally {
         Element.prototype.animate = originalAnimate;
       }

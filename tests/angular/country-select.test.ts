@@ -293,6 +293,68 @@ describe('Angular Components - CountrySelectComponent', () => {
         ).not.toBeNull();
       }
     });
+
+    // Consume-policy contract through the real binding: executeComboboxCommand
+    // owns preventDefault + stopPropagation for handled keys and leaves
+    // unhandled keys untouched. The core tests exercise the policy with fake
+    // events; these pin it through the wrapper's actual keydown listener.
+    it('consumes a handled key while open (preventDefault + stopPropagation)', () => {
+      createComponent();
+      openDropdown();
+      const trigger = fixture.nativeElement.querySelector(
+        '.country-select-trigger',
+      ) as HTMLElement;
+      const event = new KeyboardEvent('keydown', {
+        key: 'ArrowDown',
+        bubbles: true,
+        cancelable: true,
+      });
+      // A consumed key must not reach document-level handlers (e.g. a host
+      // page's modal keyboard handler).
+      const documentKeydown = vi.fn();
+      document.addEventListener('keydown', documentKeydown);
+      try {
+        trigger.dispatchEvent(event);
+      } finally {
+        document.removeEventListener('keydown', documentKeydown);
+      }
+      fixture.detectChanges();
+
+      expect(event.defaultPrevented).toBe(true);
+      expect(documentKeydown).not.toHaveBeenCalled();
+      // The command actually ran: the first row is now highlighted.
+      expect(
+        fixture.nativeElement.querySelector('.country-select-item.highlighted'),
+      ).not.toBeNull();
+    });
+
+    it('leaves an unhandled key untouched while open', () => {
+      createComponent();
+      openDropdown();
+      const trigger = fixture.nativeElement.querySelector(
+        '.country-select-trigger',
+      ) as HTMLElement;
+      const event = new KeyboardEvent('keydown', {
+        key: 'Tab',
+        bubbles: true,
+        cancelable: true,
+      });
+      // An unhandled key keeps its native behavior and keeps bubbling.
+      const documentKeydown = vi.fn();
+      document.addEventListener('keydown', documentKeydown);
+      try {
+        trigger.dispatchEvent(event);
+      } finally {
+        document.removeEventListener('keydown', documentKeydown);
+      }
+      fixture.detectChanges();
+
+      expect(event.defaultPrevented).toBe(false);
+      expect(documentKeydown).toHaveBeenCalledTimes(1);
+      expect(
+        fixture.nativeElement.querySelector('.country-select-item.highlighted'),
+      ).toBeNull();
+    });
   });
 
   describe('search', () => {

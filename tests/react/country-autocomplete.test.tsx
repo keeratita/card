@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
 import { CountryAutocomplete } from '../../src/react/country-autocomplete';
 import { COUNTRIES } from '../../src/data/countries';
 
@@ -556,6 +556,54 @@ describe('CountryAutocomplete Component', () => {
         (document.querySelector('.country-autocomplete-search') as HTMLInputElement).value,
       ).toBe('Japan');
       expect(document.querySelector('[data-code="JP"]')).not.toBeNull();
+    });
+
+    // Consume-policy contract through the real binding: executeComboboxCommand
+    // owns preventDefault + stopPropagation for handled keys and leaves
+    // unhandled keys untouched. The core tests exercise the policy with fake
+    // events; these pin it through the binding's actual keydown listeners.
+    // The events are dispatched natively (cancelable + bubbling) so the
+    // assertion reads defaultPrevented off the real event object.
+    it('consumes a handled key while open (preventDefault)', () => {
+      const { container } = render(
+        <CountryAutocomplete value="" onChange={mockOnChange} />
+      );
+
+      const mainInput = container.querySelector('.country-autocomplete-input') as HTMLInputElement;
+      fireEvent.click(mainInput);
+
+      const event = new KeyboardEvent('keydown', {
+        key: 'ArrowDown',
+        bubbles: true,
+        cancelable: true,
+      });
+      act(() => {
+        mainInput.dispatchEvent(event);
+      });
+
+      expect(event.defaultPrevented).toBe(true);
+      expect(document.querySelector('[data-index="0"].highlighted')).not.toBeNull();
+    });
+
+    it('leaves an unhandled key untouched while open', () => {
+      const { container } = render(
+        <CountryAutocomplete value="" onChange={mockOnChange} />
+      );
+
+      const mainInput = container.querySelector('.country-autocomplete-input') as HTMLInputElement;
+      fireEvent.click(mainInput);
+
+      const event = new KeyboardEvent('keydown', {
+        key: 'Tab',
+        bubbles: true,
+        cancelable: true,
+      });
+      act(() => {
+        mainInput.dispatchEvent(event);
+      });
+
+      expect(event.defaultPrevented).toBe(false);
+      expect(document.querySelector('.country-autocomplete-item.highlighted')).toBeNull();
     });
   });
 

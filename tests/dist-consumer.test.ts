@@ -392,6 +392,7 @@ describeBuilt('published artifacts', () => {
       'src/vanilla/modal.ts',
       'src/vanilla/components/autocomplete-dropdown.ts',
       'src/vanilla/components/country-autocomplete.ts',
+      'src/vanilla/components/dropdown-builders.ts',
     ]) {
       const s = await readFile(rel, 'utf8');
       for (const m of s.matchAll(/class="([^"]*)"/g)) addAll(m[1], rel);

@@ -604,6 +604,62 @@ describe('AutocompleteDropdown Public API', () => {
       ) as HTMLInputElement;
       expect(search.getAttribute('aria-activedescendant')).toBe('');
     });
+
+    // Consume-policy contract through the real binding: executeComboboxCommand
+    // owns preventDefault + stopPropagation for handled keys and leaves
+    // unhandled keys untouched. The core tests exercise the policy with fake
+    // events; these pin it through the binding's actual keydown listeners.
+    it('consumes a handled key while open (preventDefault + stopPropagation)', () => {
+      openDropdown();
+      const search = document.querySelector(
+        '.autocomplete-search-input',
+      ) as HTMLInputElement;
+      const event = new KeyboardEvent('keydown', {
+        key: 'ArrowDown',
+        bubbles: true,
+        cancelable: true,
+      });
+      // A consumed key must not reach document-level handlers (e.g. a host
+      // page's modal keyboard handler).
+      const documentKeydown = vi.fn();
+      document.addEventListener('keydown', documentKeydown);
+      try {
+        search.dispatchEvent(event);
+      } finally {
+        document.removeEventListener('keydown', documentKeydown);
+      }
+      expect(event.defaultPrevented).toBe(true);
+      expect(documentKeydown).not.toHaveBeenCalled();
+      // The command actually ran: the first row is now highlighted.
+      expect(
+        document.querySelector('.autocomplete-result.highlighted'),
+      ).not.toBeNull();
+    });
+
+    it('leaves an unhandled key untouched while open', () => {
+      openDropdown();
+      const search = document.querySelector(
+        '.autocomplete-search-input',
+      ) as HTMLInputElement;
+      const event = new KeyboardEvent('keydown', {
+        key: 'Tab',
+        bubbles: true,
+        cancelable: true,
+      });
+      // An unhandled key keeps its native behavior and keeps bubbling.
+      const documentKeydown = vi.fn();
+      document.addEventListener('keydown', documentKeydown);
+      try {
+        search.dispatchEvent(event);
+      } finally {
+        document.removeEventListener('keydown', documentKeydown);
+      }
+      expect(event.defaultPrevented).toBe(false);
+      expect(documentKeydown).toHaveBeenCalledTimes(1);
+      expect(
+        document.querySelector('.autocomplete-result.highlighted'),
+      ).toBeNull();
+    });
   });
 
   describe('Open/close contract', () => {

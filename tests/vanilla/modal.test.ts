@@ -3,6 +3,22 @@ import { CardModal, closeAllModals } from '../../src/vanilla/modal';
 import { CardForm } from '../../src/vanilla/form';
 import type { PaymentGateway } from '../../src/core/domain/card';
 
+// File-level drain for close-teardown timers: closeAllModals() closes open
+// modals, and each close() schedules the instance's real teardown timer
+// (fade duration + 100ms grace). A timer still pending when the file's
+// jsdom environment is torn down fires against a dead window and surfaces
+// as an unhandled ReferenceError that fails the coverage ratchet. The
+// drain sits at the FILE TOP LEVEL — outside every describe — so it runs
+// after the file's last test: the later top-level describes in this file
+// schedule teardown timers from their own afterEach hooks, and a
+// describe-scoped afterAll would run before those suites and miss their
+// strays. The 250ms drain exceeds the 100ms grace (plus jsdom's
+// zero-duration fade) so every stray timer fires while the environment is
+// still alive.
+afterAll(() => {
+  return new Promise((resolve) => setTimeout(resolve, 250));
+});
+
 describe('Vanilla CardModal', () => {
   let mockAdapter: PaymentGateway;
 
@@ -51,17 +67,6 @@ describe('Vanilla CardModal', () => {
     document.body.innerHTML = '';
     document.body.style.overflow = '';
     document.removeEventListener('keydown', () => {});
-  });
-
-  // closeAllModals() closes open modals, and each close() schedules the
-  // instance's real teardown timer (fade duration + 100ms grace). A timer
-  // still pending when the file's jsdom environment is torn down fires
-  // against a dead window and surfaces as an unhandled ReferenceError that
-  // fails the coverage ratchet. The drain exceeds the 100ms grace (plus
-  // jsdom's zero-duration fade) so every stray timer fires while the
-  // environment is still alive.
-  afterAll(() => {
-    return new Promise((resolve) => setTimeout(resolve, 250));
   });
 
   describe('Constructor', () => {
