@@ -50,6 +50,7 @@
     "test": "vitest run",
     "test:dist": "vitest run tests/dist-consumer.test.ts",
     "lint": "eslint src",
+    "verify": "npm run lint && npm run build && vitest run --coverage && npm run test:dist",
     "prepare": "husky",
     "demo": "npx http-server . -p 3000 -c-1 --cors & sleep 2 && open http://localhost:3000/examples/vanilla/index.html",
     "demo:react": "npm run build && npm run dev -w @keeratita/card-react-examples",

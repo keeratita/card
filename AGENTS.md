@@ -52,6 +52,7 @@ Source layout rule: **code lives in `src/`, tests in `tests/`, mirroring the sam
 | `npm run dev` | Watch mode for tsup + sass |
 | `npm test` | Run all Vitest tests (jsdom environment) |
 | `npm run test:dist` | Consumer suite against the **built** `dist` artifacts (run after `npm run build`; skips itself when `dist/` is missing) |
+| `npm run verify` | The quality gate: lint → build → coverage-pinned test suite → dist-consumer check — the exact sequence CI runs, and the single source of truth for it |
 | `npm run lint` | ESLint (flat config, typescript-eslint) over `src` |
 | `npm run release` | Tag + GitHub release via release-it (bumps version) |
 | `npm run deploy` | Build then `npm publish --access public` |
@@ -178,6 +179,8 @@ Before considering a change complete:
 3. `npm run build` — dist artifacts build cleanly and entry-point exports resolve.
 4. `npm run test:dist` — the built artifacts (all four entries, both stylesheets,
    the shipped Angular component) behave like the source they were built from.
+   Items 1–4 are bundled as `npm run verify` — the same sequence CI runs, with
+   item 2's suite under the 100% coverage ratchet (`vitest run --coverage`).
 5. If examples/tests touch rendering, sanity-check via `npm run demo` where feasible.
 6. `npm audit --omit=dev` — stays clean (the shipped package has no runtime deps). A dev-only finding may be
    accepted per [Dependencies & `npm audit` posture](#dependencies--npm-audit-posture); never fix one with
