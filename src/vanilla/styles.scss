@@ -1,10 +1,6 @@
-/* iOS 17 Translucent Credit Card Styling — Refined Glass.
-   A clean, professional, minimal take on the liquid-glass identity:
-   opaque-leaning surfaces, one accent, a bounded blur budget, and
-   AA contrast throughout. Every visual value routes through a custom
-   property; consuming rules keep the pre-theme literal as their var()
-   fallback, and themes override tokens on a scope class — never
-   individual rules. */
+/* Every visual value routes through a custom property; consuming rules
+   keep the pre-theme literal as their var() fallback, and themes override
+   tokens on a scope class — never individual rules. */
 
 /* Dark and light token sets live in mixins so the automatic media block
    and the forced theme classes cannot drift apart. The light set only
@@ -12,19 +8,19 @@
 @mixin kg-tokens-dark {
   color-scheme: dark;
 
-  /* palette — contrast verified against the dark surface (#191c23): */
+  /* Contrast verified against the dark surface (#191c23): */
   --kg-accent: #0a84ff;                 /* 4.7:1 — rings, borders, highlights */
-  --kg-cta-bg: #0062cc;                 /* white on top = 5.8:1 (old button 3.65 ✗) */
+  --kg-cta-bg: #0062cc;                 /* white on top = 5.8:1 */
   --kg-cta-fg: #ffffff;
   --kg-danger: #ff453a;                 /* 5.0:1 */
   --kg-danger-soft: rgba(255, 69, 58, 0.1);
   --kg-success: #30d158;                /* 8.4:1 */
-  --kg-success-fg: #08290f;             /* on --kg-success = 7.8:1 (white was 2.0 ✗) */
+  --kg-success-fg: #08290f;             /* on --kg-success = 7.8:1 */
   --kg-success-soft: rgba(48, 209, 88, 0.1);
   --kg-success-border: rgba(48, 209, 88, 0.25);
   --kg-text: #ffffff;
   --kg-text-muted: rgba(255, 255, 255, 0.55); /* 6.0:1 */
-  --kg-text-faint: rgba(255, 255, 255, 0.58);  /* 6.5:1 — placeholder (old 0.2 was 1.9 ✗) */
+  --kg-text-faint: rgba(255, 255, 255, 0.58);  /* 6.5:1 — placeholder */
   --kg-border: rgba(255, 255, 255, 0.08);
   --kg-border-strong: rgba(255, 255, 255, 0.14);
   --kg-hover-border: rgba(255, 255, 255, 0.25);
@@ -37,9 +33,8 @@
   --kg-scrollbar-hover: rgba(255, 255, 255, 0.3);
   --kg-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='rgba(255, 255, 255, 0.5)' d='M2.5 4.5L6 8l3.5-3.5' stroke='rgba(255, 255, 255, 0.5)' stroke-width='1.5' fill='none'/%3E%3C/svg%3E");
 
-  /* surfaces & atmosphere — the container paints its own backdrop so the
-     glass reads on any host page, and the card faces stay legible on any
-     page without a blur filter. */
+  /* The container paints its own backdrop so the glass reads on any host
+     page, and the card faces stay legible on any page without a blur filter. */
   --kg-atmosphere: linear-gradient(165deg, #171a21 0%, #10131a 100%);
   --kg-surface: rgba(255, 255, 255, 0.04);
   --kg-surface-raised: rgba(255, 255, 255, 0.06);
@@ -65,26 +60,23 @@
   --kg-signature: rgba(255, 255, 255, 0.05);
   --kg-signature-alt: rgba(255, 255, 255, 0.1);
 
-  /* effects — blur budget: real backdrop-filter only on the modal overlay
-     and the dropdown panels. Everything else reads as glass through
-     gradients and alpha alone. */
+  /* Blur budget: real backdrop-filter only on the modal overlay, the
+     dropdown panels, and the token-gated card face (--kg-blur-face).
+     Everything else reads as glass through gradients and alpha alone. */
   --kg-blur-panel: 20px;
   --kg-blur-overlay: 20px;
   --kg-shadow-card: 0 20px 40px rgba(0, 0, 0, 0.5);
   --kg-shadow-panel: 0 20px 40px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(255, 255, 255, 0.05);
 
-  /* geometry */
   --kg-radius-card: 20px;
   --kg-radius-panel: 14px;
   --kg-radius-modal: 24px;
   --kg-radius-container: 24px;
   --kg-radius-pill: 9999px;
 
-  /* type */
   --kg-font: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
   --kg-font-mono: "Courier New", Courier, monospace;
 
-  /* motion */
   --kg-duration-fast: 0.2s;
   --kg-duration-modal: 0.3s;
   --kg-duration-flip: 0.45s;
@@ -166,8 +158,7 @@
   --kg-saturate-face: 160%;
 
   /* Panel frost tuning — mode-agnostic like the face dials: the saturate
-     that keeps backdrop color alive through the panel blur. Replaces the
-     hardcoded 190% in the panel mixin and the Angular dropdown. */
+     that keeps backdrop color alive through the panel blur. */
   --kg-saturate-panel: 190%;
 
   /* CTA sheen sweep duration — the hover highlight travels across the pill.
@@ -294,8 +285,8 @@ $border-color: var(--kg-border, rgba(255, 255, 255, 0.08));
   gap: 24px;
   box-sizing: border-box;
   // Atmosphere: glass needs something behind it — the container paints its
-  // own backdrop so the form is legible on any host page (the old sheet
-  // silently assumed a dark host: ~1:1 contrast on white).
+  // own backdrop so the form is legible on any host page (a transparent
+  // container on a white host reads as ~1:1 contrast).
   background: var(--kg-atmosphere, linear-gradient(165deg, #171a21 0%, #10131a 100%));
   border-radius: var(--kg-radius-container, 24px);
   padding: 24px;
@@ -311,7 +302,6 @@ $border-color: var(--kg-border, rgba(255, 255, 255, 0.08));
   }
 }
 
-/* --- VIRTUAL CREDIT CARD (LIQUID GLASS) --- */
 .card-perspective {
   perspective: 1000px;
   width: 100%;
@@ -464,8 +454,7 @@ $border-color: var(--kg-border, rgba(255, 255, 255, 0.08));
 /* Card-face text rides the theme tokens, never hardcoded white: the face is
    dark in dark mode and light in light mode, so fixed white text vanished on
    the light face. Adaptive tokens keep every label and value legible on
-   both — labels muted, values at full contrast (the number already used
-   $text-primary; this brings the rest in line). */
+   both — labels muted, values at full contrast. */
 .card-meta-label {
   font-size: 12px;
   text-transform: uppercase;
@@ -510,8 +499,7 @@ $border-color: var(--kg-border, rgba(255, 255, 255, 0.08));
   flex-direction: column;
   gap: 4px;
 
-  // Aligns the back-face SECURITY CODE label with the strip below it (was an
-  // inline style in both bindings).
+  // Aligns the back-face SECURITY CODE label with the strip below it.
   .card-meta-label {
     margin-left: 4px;
   }
@@ -539,8 +527,6 @@ $border-color: var(--kg-border, rgba(255, 255, 255, 0.08));
   border-radius: 2px;
   letter-spacing: 1px;
 }
-
-/* --- FORM SECTION (iOS STYLE GROUPED LIST) --- */
 
 .ios-grouped-list {
   background-color: $card-bg;
@@ -729,7 +715,6 @@ $border-color: var(--kg-border, rgba(255, 255, 255, 0.08));
   opacity: 1;
 }
 
-// Country dropdown specific styles
 .card-country-input {
   padding: 0;
   background: none;
@@ -741,12 +726,10 @@ $border-color: var(--kg-border, rgba(255, 255, 255, 0.08));
   cursor: pointer;
   width: 100%;
 
-  // Hide default dropdown arrow on some browsers
   -webkit-appearance: none;
   -moz-appearance: none;
   appearance: none;
 
-  // Custom dropdown arrow
   background-image: var(--kg-chevron);
   background-repeat: no-repeat;
   background-position: right 8px center;
@@ -760,17 +743,14 @@ $border-color: var(--kg-border, rgba(255, 255, 255, 0.08));
     padding: 8px 12px;
   }
 
-  // Hover state
   &:hover {
     background-color: var(--kg-hover, rgba(255, 255, 255, 0.08));
   }
 
-  // Focus state
   &:focus {
     background-color: var(--kg-hover, rgba(255, 255, 255, 0.08));
   }
 
-  // Disabled state
   &:disabled {
     opacity: 0.5;
     cursor: not-allowed;
@@ -782,9 +762,8 @@ $border-color: var(--kg-border, rgba(255, 255, 255, 0.08));
   width: 100%;
   position: relative;
 
-  // Label widths for the half-width rows (Expiry & CVC). The bindings used
-  // to carry inline overrides here (55px/50px) that beat this sheet — they
-  // are gone, so both bindings render from this single source.
+  // Label widths for the half-width rows (Expiry & CVC): both bindings
+  // render from this single source, with no inline overrides.
   .ios-label {
     width: 52px;
     font-size: 13px;
@@ -848,8 +827,7 @@ $border-color: var(--kg-border, rgba(255, 255, 255, 0.08));
   margin-right: 16px;
 }
 
-/* --- FIELD VALIDATION: ICON + TOOLTIP ---------------------------------
-   Inline error text is replaced by a warning icon and a glass tooltip.
+/* Inline error text is replaced by a warning icon and a glass tooltip.
    The icon is purely visual (aria-hidden): the input keeps carrying
    aria-invalid + aria-describedby to the .field-error span, and the
    message text is unchanged — the screen-reader contract is intact.
@@ -936,7 +914,7 @@ $border-color: var(--kg-border, rgba(255, 255, 255, 0.08));
 .pay-btn {
   width: 100%;
   background-color: var(--kg-cta-bg, #0062cc);
-  /* Glass rim + sheen on the solid accent (Phase F): the fill stays solid —
+  /* Glass rim + sheen on the solid accent: the fill stays solid —
      AA contrast is computed on it (white on #0062cc = 5.8:1) — while the
      edge and surface carry the material. Worst-case sheen lightening (the
      0.10-white band over the blue) still measures ~4.8:1. The alphas are
@@ -991,7 +969,7 @@ $border-color: var(--kg-border, rgba(255, 255, 255, 0.08));
   }
 }
 
-/* Hover sheen sweep (Phase F): light travels across the pill as a
+/* Hover sheen sweep: light travels across the pill as a
    pseudo-element transform. It sits above the label by paint order — a
    translucent white band over white glyphs changes nothing legible — and
    the accent glow is kept as the outer lift (it doesn't duplicate the rim). */
@@ -1010,8 +988,7 @@ $border-color: var(--kg-border, rgba(255, 255, 255, 0.08));
 }
 
 .pay-btn .btn-text svg {
-  // Success checkmark alignment inside the label (was an inline style in
-  // both bindings' button markup).
+  // Success checkmark alignment inside the label.
   vertical-align: middle;
   margin-right: 4px;
 }
@@ -1088,7 +1065,6 @@ $border-color: var(--kg-border, rgba(255, 255, 255, 0.08));
   }
 }
 
-/* --- MODAL OVERLAY AND CONTENT (PORTED FROM DEMO HTML) --- */
 .modal-overlay {
   position: fixed;
   top: 0; left: 0; right: 0; bottom: 0;
@@ -1159,7 +1135,6 @@ $border-color: var(--kg-border, rgba(255, 255, 255, 0.08));
   }
 }
 
-/* --- AUTOCOMPLETE DROPDOWN (iOS GLASSMORPHISM) --- */
 .autocomplete-dropdown-wrapper {
   position: relative;
   width: 100%;
@@ -1286,7 +1261,6 @@ $border-color: var(--kg-border, rgba(255, 255, 255, 0.08));
   position: relative;
 }
 
-/* React CountryAutocomplete component styles */
 .country-autocomplete-wrapper {
   position: relative;
   width: 100%;
@@ -1450,11 +1424,10 @@ $border-color: var(--kg-border, rgba(255, 255, 255, 0.08));
   }
 }
 
-/* --- KEYBOARD FOCUS (WCAG 2.4.7 / 2.4.11) --- */
 /* The controls above set outline: none; restore a visible focus ring for
    keyboard navigation without changing the glass aesthetic for mouse users.
    The ring is an outline, so it stays visible over the error-state border
-   colors (the FormField input was missing from this list entirely). */
+   colors. */
 .ios-input:focus-visible,
 .form-field__input:focus-visible,
 .card-country-input:focus-visible,
@@ -1480,7 +1453,6 @@ $border-color: var(--kg-border, rgba(255, 255, 255, 0.08));
   outline-offset: -2px;
 }
 
-/* --- REDUCED MOTION (WCAG 2.3.3) --- */
 @media (prefers-reduced-motion: reduce) {
   /* The flip becomes a cross-fade: both faces stay in place and opacity
      carries the state change. (A rotation without its transition is a
