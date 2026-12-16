@@ -7,23 +7,12 @@
  * src/styles.scss — so all three example apps render an identical shell.
  */
 
-import { Component, signal } from '@angular/core';
-import { BasicCardFormComponent } from '../components/basic-card-form.component';
-import { FormWithPresetsComponent } from '../components/form-with-presets.component';
-import { DirectivesDemoComponent } from '../components/directives-demo.component';
-import { CustomValidatorsComponent } from '../components/custom-validators.component';
-import { MultiStepCheckoutComponent } from '../components/multi-step-checkout.component';
-import { CardFormWithOmiseComponent } from '../components/with-omise-adapter.component';
-import { CardFormWithLivePreviewComponent } from '../components/with-card-preview.component';
+import { Component, signal, effect, type Type } from '@angular/core';
+import { NgComponentOutlet } from '@angular/common';
 import {
-  DarkThemeCardFormComponent,
-  CorporateCardFormComponent,
-  MinimalCardFormComponent,
-} from '../components/with-custom-styling.component';
-import { FlipCardDemoComponent } from '../components/flip-card-demo.component';
-import { CountryDropdownDemoComponent } from '../components/country-dropdown-demo.component';
-import { CardSubmitDemoComponent } from '../components/card-submit-demo.component';
-import { KeySettingsComponent, KeySettingsOverlayComponent } from '../components/key-settings.component';
+  KeySettingsComponent,
+  KeySettingsOverlayComponent,
+} from '../components/key-settings.component';
 
 type ExampleView =
   | 'home'
@@ -47,23 +36,73 @@ interface ExampleEntry {
   description: string;
 }
 
+// One dynamic import per view: each demo module — and, through it, the
+// library bindings it needs — is fetched the first time the view is opened,
+// so the initial bundle carries only the shell and the key-settings menu.
+// The three theme views share one module, hence one chunk between them.
+const viewLoaders: Record<
+  Exclude<ExampleView, 'home'>,
+  () => Promise<Type<any>>
+> = {
+  basic: () =>
+    import('../components/basic-card-form.component').then(
+      (m) => m.BasicCardFormComponent,
+    ),
+  presets: () =>
+    import('../components/form-with-presets.component').then(
+      (m) => m.FormWithPresetsComponent,
+    ),
+  directives: () =>
+    import('../components/directives-demo.component').then(
+      (m) => m.DirectivesDemoComponent,
+    ),
+  validators: () =>
+    import('../components/custom-validators.component').then(
+      (m) => m.CustomValidatorsComponent,
+    ),
+  checkout: () =>
+    import('../components/multi-step-checkout.component').then(
+      (m) => m.MultiStepCheckoutComponent,
+    ),
+  omise: () =>
+    import('../components/with-omise-adapter.component').then(
+      (m) => m.CardFormWithOmiseComponent,
+    ),
+  preview: () =>
+    import('../components/with-card-preview.component').then(
+      (m) => m.CardFormWithLivePreviewComponent,
+    ),
+  'card-submit': () =>
+    import('../components/card-submit-demo.component').then(
+      (m) => m.CardSubmitDemoComponent,
+    ),
+  'dark-theme': () =>
+    import('../components/with-custom-styling.component').then(
+      (m) => m.DarkThemeCardFormComponent,
+    ),
+  corporate: () =>
+    import('../components/with-custom-styling.component').then(
+      (m) => m.CorporateCardFormComponent,
+    ),
+  minimal: () =>
+    import('../components/with-custom-styling.component').then(
+      (m) => m.MinimalCardFormComponent,
+    ),
+  'flip-card': () =>
+    import('../components/flip-card-demo.component').then(
+      (m) => m.FlipCardDemoComponent,
+    ),
+  'country-dropdown': () =>
+    import('../components/country-dropdown-demo.component').then(
+      (m) => m.CountryDropdownDemoComponent,
+    ),
+};
+
 @Component({
   selector: 'app-root',
   standalone: true,
   imports: [
-    BasicCardFormComponent,
-    FormWithPresetsComponent,
-    DirectivesDemoComponent,
-    CustomValidatorsComponent,
-    MultiStepCheckoutComponent,
-    CardFormWithOmiseComponent,
-    CardFormWithLivePreviewComponent,
-    DarkThemeCardFormComponent,
-    CorporateCardFormComponent,
-    MinimalCardFormComponent,
-    FlipCardDemoComponent,
-    CountryDropdownDemoComponent,
-    CardSubmitDemoComponent,
+    NgComponentOutlet,
     KeySettingsComponent,
     KeySettingsOverlayComponent,
   ],
@@ -123,46 +162,23 @@ interface ExampleEntry {
         @if (currentView() !== 'home') {
           <div class="shell-content">
             <div class="shell-content-card">
-              @switch (currentView()) {
-                @case ('basic') {
-                  <app-basic-card-form />
-                }
-                @case ('presets') {
-                  <app-form-with-presets />
-                }
-                @case ('directives') {
-                  <app-directives-demo />
-                }
-                @case ('validators') {
-                  <app-custom-validators />
-                }
-                @case ('checkout') {
-                  <app-multi-step-checkout />
-                }
-                @case ('omise') {
-                  <app-card-form-with-omise />
-                }
-                @case ('preview') {
-                  <app-card-form-with-live-preview />
-                }
-                @case ('card-submit') {
-                  <app-card-submit-demo />
-                }
-                @case ('dark-theme') {
-                  <app-dark-theme-card-form />
-                }
-                @case ('corporate') {
-                  <app-corporate-card-form />
-                }
-                @case ('minimal') {
-                  <app-minimal-card-form />
-                }
-                @case ('flip-card') {
-                  <app-flip-card-demo />
-                }
-                @case ('country-dropdown') {
-                  <app-country-dropdown-demo />
-                }
+              @if (viewLoading()) {
+                <div
+                  role="status"
+                  aria-live="polite"
+                  style="
+                    min-height: 24rem;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    color: var(--text-secondary);
+                    font-size: 13px;
+                  "
+                >
+                  Loading example…
+                </div>
+              } @else if (viewComponent(); as view) {
+                <ng-container [ngComponentOutlet]="view" />
               }
             </div>
           </div>
@@ -177,6 +193,34 @@ interface ExampleEntry {
 })
 export class AppComponent {
   currentView = signal<ExampleView>('home');
+
+  // Lazily resolved component for the active view: null while its chunk is
+  // in flight (or on the home view), so the placeholder owns the content
+  // card until the demo is ready to mount.
+  viewComponent = signal<Type<any> | null>(null);
+  viewLoading = signal(false);
+
+  // Navigation generation: a chunk resolving after a later navigation must
+  // not publish its component over the newer view's.
+  private loadGeneration = 0;
+
+  constructor() {
+    effect(() => {
+      const view = this.currentView();
+      const generation = ++this.loadGeneration;
+      this.viewComponent.set(null);
+      if (view === 'home') {
+        this.viewLoading.set(false);
+        return;
+      }
+      this.viewLoading.set(true);
+      viewLoaders[view]().then((component) => {
+        if (generation !== this.loadGeneration) return;
+        this.viewComponent.set(component);
+        this.viewLoading.set(false);
+      });
+    });
+  }
 
   navItems = signal([
     { id: 'home' as const, label: 'Intro' },
