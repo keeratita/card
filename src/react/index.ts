@@ -5,11 +5,11 @@ export type {
   CardFormSuccessSummary,
 } from './useCardForm';
 
-// Main components (backward compatible)
+// Main components
 export { CardForm, CreditCardPreview } from './components';
 export type { CardFormProps, CreditCardPreviewProps } from './components';
 
-// Extracted reusable form field components
+// Reusable form field components
 export { CardNumberInput } from './components/card-number-input';
 export type { CardNumberInputProps } from './components/card-number-input';
 

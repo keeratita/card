@@ -10,7 +10,6 @@ import {
 } from '../../src/angular/directives';
 import { handleCardNumberInput, handleExpiryInput, handleCvcInput } from '../../src/angular/directive-helpers';
 
-// Mock directive helpers first
 vi.mock('../../src/angular/directive-helpers', () => ({
   handleCardNumberInput: vi.fn(),
   handleExpiryInput: vi.fn(),

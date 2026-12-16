@@ -150,8 +150,8 @@ describe('Angular Directive Helpers', () => {
 
       handleExpiryInput(inputEl);
 
-      // The autofill/paste shape must survive as "12 / 25" — the old path
-      // truncated "122025" to "12 / 20", corrupting the year.
+      // The autofill/paste shape must survive as "12 / 25" — the input
+      // path reduces the 4-digit year before display formatting.
       expect(inputEl.value).toBe('12 / 25');
     });
 

@@ -43,9 +43,6 @@ export function creditCardValidator(): ValidatorFn {
  * Delegates to the core `validateField('expiry')` table like every sibling:
  * parseExpiry owns the accepted shapes (MMYY, MM/YYYY, separators, raw
  * digits), so the same value gets the same verdict in all three bindings.
- * The hand-rolled slash-aware parser that used to live here rejected shapes
- * core accepts ("12//25") and rejected MMYYYY that core's own parseExpiry
- * supports — the comment justifying the split had it backwards.
  */
 export function expiryValidator(): ValidatorFn {
   return coreFieldValidator('expiry', 'expiryInvalid');

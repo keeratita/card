@@ -54,7 +54,6 @@ export function FormFieldsGroup({
         <h3 className="form-section-header">{headerLabel}</h3>
       )}
       <div className="ios-grouped-list">
-        {/* Card Number */}
         <CardNumberInput
           value={values.number}
           error={errors.number}
@@ -62,7 +61,6 @@ export function FormFieldsGroup({
           onBlur={handleBlur}
         />
 
-        {/* Expiry & CVC side by side */}
         <div className="ios-input-row-half">
           <ExpiryInput
             value={values.expiry}
@@ -81,7 +79,6 @@ export function FormFieldsGroup({
           />
         </div>
 
-        {/* Optional Fields */}
         {activeFields.map((field) => {
           const meta = FIELD_METADATA[field];
           if (!meta) return null;
@@ -145,7 +142,6 @@ export function FormFieldsGroup({
           );
         })}
 
-        {/* Cardholder Name */}
         <div className={`ios-input-row row-name ${errors.name ? 'invalid' : ''}`}>
           <label className="ios-label" htmlFor="card-name">
             {text.cardholder}

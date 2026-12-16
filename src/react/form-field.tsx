@@ -91,7 +91,6 @@ export function FormField({
   const fieldInputMode = customInputMode || config.inputMode;
   const fieldAutoComplete = autoComplete || config.autoComplete;
 
-  // Determine max length based on field type
   const fieldMaxLength = maxLength ?? (name === 'cvc' ? MAX_CVC_LENGTH : undefined);
 
   // Handle CVC-specific focus/blur for card flip

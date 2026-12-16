@@ -411,7 +411,7 @@ describe('Angular Components - CountrySelectComponent', () => {
       // The trigger is a disclosure button in *both* states — the same
       // contract the React and vanilla bindings implement. (The search input
       // owns the combobox role while the list is open; asserting 'combobox'
-      // here would lock in the drift the unification removed.)
+      // here would lock in per-binding drift.)
       expect(trigger.getAttribute('role')).toBe('button');
       expect(trigger.getAttribute('aria-haspopup')).toBe('listbox');
       expect(trigger.getAttribute('aria-expanded')).toBe('false');
@@ -598,7 +598,7 @@ describe('Angular Components - CountrySelectComponent', () => {
       openDropdown();
 
       // Vertical still comes from the trigger (+ the 8px anchor gap);
-      // horizontal now mirrors the trigger's box instead of the row's.
+      // horizontal mirrors the trigger's box instead of the row's.
       expect(dropdownStyle('top')).toBe('148px');
       expect(dropdownStyle('left')).toBe('24px');
       expect(dropdownStyle('width')).toBe('320px');
@@ -693,11 +693,10 @@ describe('Angular Components - CountrySelectComponent', () => {
 });
 
 describe('Angular Components - CountrySelectComponent dark theme', () => {
-  // Regression guard for the light-theme island: the component originally
-  // shipped hardcoded light styles (#fff surface, #0366d6 focus, #cf222e
-  // invalid), which read as a white box in the dark demos. The dark-first
-  // restyle mirrors the React .country-autocomplete tokens; if a future
-  // edit reintroduces light tokens, fail here rather than in a screenshot.
+  // Regression guard: the component must stay on the dark-first token set
+  // shared with the React .country-autocomplete tokens. If a future edit
+  // reintroduces light tokens (#fff surface, #0366d6 focus, #cf222e
+  // invalid), fail here rather than in a screenshot.
   function componentStyles(): string {
     const fixture = TestBed.createComponent(CountrySelectComponent);
     fixture.detectChanges(); // force JIT compilation of ɵcmp
@@ -717,9 +716,8 @@ describe('Angular Components - CountrySelectComponent dark theme', () => {
     expect(css).toContain('#0a84ff'); // focus/selection accent
     expect(css).toContain('#ff453a'); // invalid accent
     expect(css).toContain('rgba(255, 255, 255, 0.05)'); // input fill
-    // The hairline unified with the stylesheet's --kg-border (0.08) when
-    // the component joined the token layer; the old 0.1 was trigger-only
-    // drift.
+    // The hairline is unified with the stylesheet's --kg-border (0.08); a
+    // trigger-only value (0.1) would be drift.
     expect(css).toContain('rgba(255, 255, 255, 0.08)'); // border hairline
   });
 

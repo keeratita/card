@@ -8,13 +8,11 @@ import { MAX_EXPIRY_DISPLAY_LENGTH } from '../core/constants';
 
 /**
  * Bindings-support module: the input-mutation sequence the DOM-driven
- * bindings (vanilla, Angular directives) run on input events. The
- * per-binding drift this replaces — one binding guarding the write and
- * the other not, one enforcing maxLength and the other not — collapses
- * into one tested path: read the raw value, format it, write only when
- * it changed (so a programmatic re-entry cannot loop), then apply the
- * field-specific bounds. Core keeps the pure caret-index math; the DOM
- * application lives here.
+ * bindings (vanilla, Angular directives) run on input events — one tested
+ * path instead of per-binding copies: read the raw value, format it, write
+ * only when it changed (so a programmatic re-entry cannot loop), then
+ * apply the field-specific bounds. Core keeps the pure caret-index math;
+ * the DOM application lives here.
  */
 
 /**

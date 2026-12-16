@@ -7,12 +7,11 @@ import type {
 } from '../../src/core/domain/card';
 import { ApiValidationError } from '../../src/core/adapters/base';
 
-/* Direct tests for the seams extracted out of CardForm's oversized
-   methods: createCountryRow (the country branch of createDynamicRow),
-   the per-phase submit methods (the old inline onPhase callback), and
-   the field-handler table (the old per-field listener registrations).
-   The private seams are driven through the public surface — constructor
-   + submit events — exactly like the consumer sees them. */
+/* Direct tests for CardForm's private seams: createCountryRow (the
+   country branch of createDynamicRow), the per-phase submit methods, and
+   the field-handler table. The private seams are driven through the
+   public surface — constructor + submit events — exactly like the
+   consumer sees them. */
 
 describe('Vanilla CardForm — extracted seams', () => {
   let adapter: PaymentGateway;
@@ -140,8 +139,8 @@ describe('Vanilla CardForm — extracted seams', () => {
 
       fire(cvc, 'focus');
       expect(card.classList.contains('flipped')).toBe(true);
-      // Parity with the pre-table wiring: the country entry has no focus
-      // handler, so focusing its visible input leaves the card flipped.
+      // The country entry has no focus handler, so focusing its visible
+      // input leaves the card flipped.
       fire(visible, 'focus');
       expect(card.classList.contains('flipped')).toBe(true);
     });
@@ -391,7 +390,6 @@ describe('Vanilla CardForm — extracted seams', () => {
         email.closest('.ios-input-row')!.classList.contains('invalid'),
       ).toBe(false);
 
-      // Blur validates.
       email.value = 'not-an-email';
       fire(email, 'blur');
       expect(

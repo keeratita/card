@@ -50,7 +50,6 @@ describe('CountryAutocomplete Component', () => {
         />
       );
 
-      // Open the dropdown first
       const input = container.querySelector('.country-autocomplete-input') as HTMLInputElement;
       fireEvent.click(input);
 
@@ -157,11 +156,9 @@ describe('CountryAutocomplete Component', () => {
         </>
       );
 
-      // Open the dropdown
       const input = container.querySelector('.country-autocomplete-input') as HTMLInputElement;
       fireEvent.click(input);
 
-      // Click outside
       const outside = document.getElementById('outside');
       if (outside) {
         fireEvent.mouseDown(outside);
@@ -180,14 +177,11 @@ describe('CountryAutocomplete Component', () => {
         <CountryAutocomplete value="" onChange={mockOnChange} />
       );
 
-      // Open the dropdown
       const input = container.querySelector('.country-autocomplete-input') as HTMLInputElement;
       fireEvent.click(input);
 
-      // Press ESC on the document
       fireEvent.keyDown(document, { key: 'Escape' });
 
-      // The dropdown should be closed
       expect(document.querySelector('.country-autocomplete-dropdown')).toBeNull();
     });
 
@@ -196,11 +190,9 @@ describe('CountryAutocomplete Component', () => {
         <CountryAutocomplete value="" onChange={mockOnChange} />
       );
 
-      // Open the dropdown
       const input = container.querySelector('.country-autocomplete-input') as HTMLInputElement;
       fireEvent.click(input);
 
-      // Focus the search input and press ESC
       const searchInput = document.querySelector('.country-autocomplete-search') as HTMLInputElement;
       if (searchInput) {
         fireEvent.focus(searchInput);
@@ -219,15 +211,12 @@ describe('CountryAutocomplete Component', () => {
         <CountryAutocomplete value="" onChange={mockOnChange} />
       );
 
-      // Open the dropdown
       const input = container.querySelector('.country-autocomplete-input') as HTMLInputElement;
       fireEvent.click(input);
 
-      // Get the list before filtering to verify it exists
       const list = document.querySelector('.country-autocomplete-list');
       expect(list).not.toBeNull();
 
-      // Type in search input
       if (list) {
         const searchInput = document.querySelector('.country-autocomplete-search') as HTMLInputElement;
         if (searchInput) {
@@ -235,15 +224,10 @@ describe('CountryAutocomplete Component', () => {
         }
       }
 
-      // After filtering, Japan should be visible
       const japanItem = document.querySelector('[data-code="JP"]');
       expect(japanItem).toBeDefined();
 
-      // US should not be visible (not in first 20 of filtered results when searching "Japan")
-      // Actually US won't be in the filtered results at all
       const usItem = document.querySelector('[data-code="US"]');
-      // US won't appear in filtered results for "Japan" search
-      // But the list should still have items
       expect(list).toBeDefined();
     });
 
@@ -252,17 +236,14 @@ describe('CountryAutocomplete Component', () => {
         <CountryAutocomplete value="" onChange={mockOnChange} />
       );
 
-      // Open the dropdown
       const mainInput = container.querySelector('.country-autocomplete-input') as HTMLInputElement;
       fireEvent.click(mainInput);
 
-      // Type in search input
       const searchInput = document.querySelector('.country-autocomplete-search') as HTMLInputElement;
       if (searchInput) {
         fireEvent.input(searchInput, { target: { value: 'GB' } });
       }
 
-      // Should show United Kingdom
       const ukItem = document.querySelector('[data-code="GB"]');
       expect(ukItem).toBeDefined();
     });
@@ -272,11 +253,9 @@ describe('CountryAutocomplete Component', () => {
         <CountryAutocomplete value="US" onChange={mockOnChange} />
       );
 
-      // Open the dropdown
       const mainInput = container.querySelector('.country-autocomplete-input') as HTMLInputElement;
       fireEvent.click(mainInput);
 
-      // Type in search
       const searchInput = document.querySelector('.country-autocomplete-search') as HTMLInputElement;
       if (searchInput) {
         fireEvent.input(searchInput, { target: { value: 'Japan' } });
@@ -299,16 +278,13 @@ describe('CountryAutocomplete Component', () => {
         <CountryAutocomplete value="" onChange={mockOnChange} />
       );
 
-      // Open the dropdown
       const mainInput = container.querySelector('.country-autocomplete-input') as HTMLInputElement;
       fireEvent.click(mainInput);
 
-      // Get the list and find the country item
       const list = document.querySelector('.country-autocomplete-list');
       expect(list).toBeDefined();
 
       if (list) {
-        // Get the first country item (Afghanistan, code "AF")
         const firstItem = list.querySelector('.country-autocomplete-item');
         expect(firstItem).toBeDefined();
         if (firstItem) {
@@ -316,7 +292,6 @@ describe('CountryAutocomplete Component', () => {
         }
       }
 
-      // onChange should have been called with the first country code
       expect(mockOnChange).toHaveBeenCalled();
     });
 
@@ -325,19 +300,13 @@ describe('CountryAutocomplete Component', () => {
         <CountryAutocomplete value="" onChange={mockOnChange} />
       );
 
-      // Open the dropdown
       const mainInput = container.querySelector('.country-autocomplete-input') as HTMLInputElement;
       fireEvent.click(mainInput);
 
-      // Get the list and find Japan
       const list = document.querySelector('.country-autocomplete-list');
       expect(list).toBeDefined();
 
       if (list) {
-        // Japan is at index 96 in the full list, but not in the first 20 visible items
-        // So we need to search by data-code attribute which should work regardless of visibility
-        // Actually, JP is not in the first 20 items (AF, AX, AL, DZ, AS, AD, AO, AI, AQ, AG, AR, AM, AW, AU, AT, AZ, BS, BH, BD, BB)
-        // Let's use a country that IS in the first 20 items instead
         const afItem = list.querySelector('[data-code="AF"]');
         if (afItem) {
           fireEvent.click(afItem);
@@ -354,24 +323,19 @@ describe('CountryAutocomplete Component', () => {
         <CountryAutocomplete value="" onChange={mockOnChange} />
       );
 
-      // Open the dropdown
       const mainInput = container.querySelector('.country-autocomplete-input') as HTMLInputElement;
       fireEvent.click(mainInput);
 
-      // Click on a country using the list - use a country that's in the first 20
       const list = document.querySelector('.country-autocomplete-list');
       if (list) {
-        const countryItem = list.querySelector('[data-code="AU"]'); // Australia is in the first 20
+        const countryItem = list.querySelector('[data-code="AU"]');
         if (countryItem) {
           fireEvent.click(countryItem);
         }
       }
 
-      // Verify onChange was called with the correct country code
       expect(mockOnChange).toHaveBeenCalledWith('AU');
 
-      // Now render a new instance with the updated value to verify display text
-      // (simulating what the parent component would do)
       const { container: newContainer } = render(
         <CountryAutocomplete value="AU" onChange={mockOnChange} />
       );
@@ -385,20 +349,17 @@ describe('CountryAutocomplete Component', () => {
         <CountryAutocomplete value="" onChange={mockOnChange} />
       );
 
-      // Open the dropdown
       const mainInput = container.querySelector('.country-autocomplete-input') as HTMLInputElement;
       fireEvent.click(mainInput);
 
-      // Click on a country using the list
       const list = document.querySelector('.country-autocomplete-list');
       if (list) {
-        const countryItem = list.querySelector('[data-code="AT"]'); // Austria is in the first 20
+        const countryItem = list.querySelector('[data-code="AT"]');
         if (countryItem) {
           fireEvent.click(countryItem);
         }
       }
 
-      // Dropdown should be closed after selection
       expect(document.querySelector('.country-autocomplete-dropdown')).toBeNull();
     });
   });
@@ -409,14 +370,11 @@ describe('CountryAutocomplete Component', () => {
         <CountryAutocomplete value="" onChange={mockOnChange} />
       );
 
-      // Open the dropdown
       const mainInput = container.querySelector('.country-autocomplete-input') as HTMLInputElement;
       fireEvent.click(mainInput);
 
-      // Press ArrowDown
       fireEvent.keyDown(mainInput, { key: 'ArrowDown' });
 
-      // First item must actually carry the highlight class
       const firstItem = document.querySelector('[data-index="0"].highlighted');
       expect(firstItem).not.toBeNull();
     });
@@ -426,11 +384,9 @@ describe('CountryAutocomplete Component', () => {
         <CountryAutocomplete value="" onChange={mockOnChange} />
       );
 
-      // Open the dropdown
       const mainInput = container.querySelector('.country-autocomplete-input') as HTMLInputElement;
       fireEvent.click(mainInput);
 
-      // Press ArrowDown to go to first item
       fireEvent.keyDown(mainInput, { key: 'ArrowDown' });
       // Press ArrowUp to wrap to the last rendered row
       fireEvent.keyDown(mainInput, { key: 'ArrowUp' });
@@ -494,14 +450,11 @@ describe('CountryAutocomplete Component', () => {
         <CountryAutocomplete value="" onChange={mockOnChange} />
       );
 
-      // Open the dropdown
       const mainInput = container.querySelector('.country-autocomplete-input') as HTMLInputElement;
       fireEvent.click(mainInput);
 
-      // Navigate to first item
       fireEvent.keyDown(mainInput, { key: 'ArrowDown' });
 
-      // Press Enter
       fireEvent.keyDown(mainInput, { key: 'Enter' });
 
       expect(mockOnChange).toHaveBeenCalledWith('AF'); // First country alphabetically
@@ -519,7 +472,7 @@ describe('CountryAutocomplete Component', () => {
       fireEvent.keyDown(searchInput, { key: 'ArrowDown' });
       fireEvent.keyDown(searchInput, { key: 'Enter' });
 
-      // Wrong-row regressions (originalOptions vs filtered) land here.
+      // Wrong-row regressions (unfiltered list instead of filtered) land here.
       expect(mockOnChange).toHaveBeenCalledWith('TH');
     });
 
@@ -530,7 +483,6 @@ describe('CountryAutocomplete Component', () => {
 
       const mainInput = container.querySelector('.country-autocomplete-input') as HTMLInputElement;
 
-      // Press ArrowDown when closed
       fireEvent.keyDown(mainInput, { key: 'ArrowDown' });
 
       const dropdown = document.querySelector('.country-autocomplete-dropdown');
@@ -544,7 +496,6 @@ describe('CountryAutocomplete Component', () => {
 
       const mainInput = container.querySelector('.country-autocomplete-input') as HTMLInputElement;
 
-      // Press Enter when closed
       fireEvent.keyDown(mainInput, { key: 'Enter' });
 
       const dropdown = document.querySelector('.country-autocomplete-dropdown');
@@ -558,7 +509,6 @@ describe('CountryAutocomplete Component', () => {
 
       const mainInput = container.querySelector('.country-autocomplete-input') as HTMLInputElement;
 
-      // Press Space when closed
       fireEvent.keyDown(mainInput, { key: ' ' });
 
       const dropdown = document.querySelector('.country-autocomplete-dropdown');
@@ -620,9 +570,8 @@ describe('CountryAutocomplete Component', () => {
 
       const rows = [...document.querySelectorAll('.country-autocomplete-item')];
       expect(rows.length).toBeGreaterThan(1);
-      // The list lazily renders a page at a time, so aria-setsize reports the
-      // full filtered count (>= rendered rows) while aria-posinset is the
-      // row's position within it.
+      // aria-setsize reports the full filtered count while aria-posinset is
+      // the row's position within it.
       const sizes = rows.map((r) => Number(r.getAttribute('aria-setsize')));
       expect(Math.min(...sizes)).toBeGreaterThanOrEqual(rows.length);
       expect(new Set(sizes).size).toBe(1);
@@ -729,7 +678,6 @@ describe('CountryAutocomplete Component', () => {
         <CountryAutocomplete value="US" onChange={mockOnChange} />
       );
 
-      // Open the dropdown
       const mainInput = container.querySelector('.country-autocomplete-input') as HTMLInputElement;
       fireEvent.click(mainInput);
 
@@ -744,14 +692,13 @@ describe('CountryAutocomplete Component', () => {
         <CountryAutocomplete value="" onChange={mockOnChange} />
       );
 
-      // Open the dropdown
       const mainInput = container.querySelector('.country-autocomplete-input') as HTMLInputElement;
       fireEvent.click(mainInput);
 
       const items = document.querySelectorAll('.country-autocomplete-item');
-      // The list size equals the data, not a page size: the windowing and
-      // its scroll/load-more machinery are gone (one less state channel to
-      // keep in sync, and the highlighted row is always in the DOM).
+      // The list size equals the data, not a page size: there is no windowing
+      // or scroll/load-more layer (one less state channel to keep in sync,
+      // and the highlighted row is always in the DOM).
       expect(items.length).toBe(COUNTRIES.length);
       expect(
         document.querySelector('.country-autocomplete-loading'),
@@ -798,7 +745,6 @@ describe('CountryAutocomplete Component', () => {
         <CountryAutocomplete value="" onChange={mockOnChange} />
       );
 
-      // Closed: the disclosure trigger reports collapsed.
       const input = container.querySelector('.country-autocomplete-input');
       expect(input?.getAttribute('aria-expanded')).toBe('false');
 
@@ -846,7 +792,6 @@ describe('CountryAutocomplete Component', () => {
       const mainInput = container.querySelector('.country-autocomplete-input') as HTMLInputElement;
       fireEvent.click(mainInput);
 
-      // AF is in the first 20 items, so we can check it
       const afItem = document.querySelector('[data-code="AF"]');
       expect(afItem?.getAttribute('aria-selected')).toBe('true');
 
@@ -905,8 +850,6 @@ describe('CountryAutocomplete Component', () => {
     });
 
     it('should display value without requiring onChange handler for basic rendering', () => {
-      // The component renders with a value prop and displays it correctly
-      // The tests use mock onChange handlers which satisfy React's requirements
       const { container } = render(
         <CountryAutocomplete value="US" onChange={mockOnChange} />
       );
@@ -1097,7 +1040,6 @@ describe('CountryAutocomplete Component', () => {
 
       fireEvent.click(triggers[1]);
 
-      // Exactly one dropdown remains, and it belongs to the second widget.
       const open = container.querySelectorAll('.country-autocomplete-dropdown');
       expect(open).toHaveLength(1);
       const popovers = container.querySelectorAll('[popover]');

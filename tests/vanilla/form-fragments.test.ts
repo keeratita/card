@@ -8,7 +8,7 @@ import {
 import { getCardLogoSvg } from '../../src/core/domain/card-brand-logos';
 import { resolveCardFormText } from '../../src/lang/text';
 
-/* Direct tests for the extracted template builders — pure string
+/* Direct tests for the template builders — pure string
    functions, no DOM: CardForm's render() concatenates exactly these
    blocks, so asserting on their output pins the rendered markup. */
 

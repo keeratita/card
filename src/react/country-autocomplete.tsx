@@ -292,7 +292,6 @@ export function CountryAutocomplete({
   const popoverRef = useRef<HTMLDivElement | null>(null);
   const { dropdownPosition, updatePosition } = useDropdownPosition(inputRef);
 
-  // Filter countries based on search term
   const filteredCountries = useMemo(
     () => filterCountries(query),
     [query],
@@ -313,7 +312,6 @@ export function CountryAutocomplete({
 
   useEscapeClose(containerRef, inputRef, dispatch, isOpen);
 
-  // Use CSS transform for positioning to prevent layout thrashing and blinking
   const getDropdownStyle = useCallback(() => {
     if (!dropdownPosition) return {};
     return {
@@ -335,7 +333,6 @@ export function CountryAutocomplete({
     };
   }, [dropdownPosition]);
 
-  // Open dropdown
   const openDropdown = useCallback(() => {
     if (isOpen) return; // re-clicking an already-open trigger keeps the filter
     updatePosition();

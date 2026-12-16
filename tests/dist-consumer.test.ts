@@ -301,12 +301,13 @@ describeBuilt('published artifacts', () => {
     }
   });
 
-  // ── Stylesheet ↔ binding contract ─────────────────────────────────────
-  // This replaced a hand-picked list of 11 classes while the bindings emit
-  // ~120: a theme rewrite that dropped a selector shipped an unstyled
-  // library with every suite green. The contract is derived now — static
-  // scan of every emitter + the mounted forms for dynamic tokens — checked
-  // against the shipped CSS plus the Angular component's inline styles.
+  // Stylesheet ↔ binding contract: every class a binding emits must be
+  // styled or a documented hook. A hand-picked list cannot cover the ~120
+  // classes the bindings emit — a theme rewrite that dropped a selector
+  // would ship an unstyled library with every suite green. The contract is
+  // derived: static scan of every emitter + the mounted forms for dynamic
+  // tokens — checked against the shipped CSS plus the Angular component's
+  // inline styles.
   const HOOK_CLASSES = new Set([
     // JS/test lookup hooks and composition partners — no visual rules by
     // design (their styled partner class sits on the same element, e.g.
@@ -584,7 +585,7 @@ describeBuilt('published artifacts', () => {
     const strip = (tokens: Set<string>) =>
       new Set([...tokens].filter((t) => !stateToggles.has(t)));
 
-    // Vanilla: the preview region — the template now lives in
+    // Vanilla: the preview region — the template lives in
     // form-fragments.ts (buildPreviewHtml), sliced to the same markers.
     const vanillaSrc = await readFile('src/vanilla/form-fragments.ts', 'utf8');
     const start = vanillaSrc.indexOf('<div class="card-perspective"');

@@ -56,7 +56,7 @@ export function validateCardFields(card: Card): ValidationError[] {
 }
 
 /** Validate card fields and throw a structured error if any field is invalid.
- * The error includes all validation failures for better UX.
+ * The error includes all validation failures.
  */
 export function validateCardFieldsStrict(card: Card): void {
   const errors = validateCardFields(card);
@@ -64,7 +64,7 @@ export function validateCardFieldsStrict(card: Card): void {
     const detailedError = new ApiValidationError(
       errors.map((e) => e.message).join(' '),
       // Single stable code — the per-field codes live in `raw` as a structured
-      // array. Comma-joined pseudo-codes fragmented consumer branching and
+      // array. Comma-joined pseudo-codes fragment consumer branching and
       // error-tracker grouping.
       undefined,
       errors,

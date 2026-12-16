@@ -11,8 +11,8 @@ import {
  */
 @Directive({
   selector: '[kgCardNumber]',
-  // Explicitly standalone — see CountrySelectComponent note: esbuild-emitted
-  // decorators require the flag for consumer AOT builds.
+  // Explicitly standalone: esbuild-emitted decorators require the flag for
+  // consumer AOT builds.
   standalone: true,
   host: {
     '(input)': 'onInput()',

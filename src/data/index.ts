@@ -1,8 +1,6 @@
 /**
- * Data module
- * 
- * This module contains static data used by the card form, including
- * country information with flags.
+ * Static country data (codes, names, flag emojis, dial codes), re-exported
+ * for consumers and the framework bindings.
  */
 
 export * from './countries';

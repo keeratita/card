@@ -247,11 +247,7 @@ export function useCardForm(params: UseCardFormParams) {
           adapter: params.adapter,
           onSubmit: params.onSubmit,
           onError: params.onError,
-          // The pipeline's own copy (validation summary, payment-failed
-          // fallback) honors the same overrides the hook renders with.
           text: params.text,
-          // The host await is bounded — a hung onSubmit surfaces as a
-          // failed phase instead of stranding the form.
           submitTimeoutMs: params.submitTimeoutMs,
           onPhase: (phase) => {
             if (phase.name === 'tokenizing') {

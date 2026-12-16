@@ -151,10 +151,7 @@ export class CardSubmit {
         adapter: config.adapter,
         onSubmit: config.onSubmit,
         onError: config.onError,
-        // The pipeline's own copy honors the config's text overrides.
         text: config.text,
-        // The host await is bounded — a hung onSubmit surfaces as a
-        // failed phase instead of stranding the service.
         submitTimeoutMs: config.submitTimeoutMs,
         onPhase: (phase: SubmitPhase) => {
           if (phase.name === 'tokenizing') {

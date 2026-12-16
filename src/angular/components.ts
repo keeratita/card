@@ -39,17 +39,13 @@ import {
 import { VISUALLY_HIDDEN_CSS } from '../shared/visually-hidden';
 import type { ComboboxAction, ComboboxState } from '../core/form';
 
-// Re-exported from its new home so existing deep imports of this module keep
-// resolving; the declaration itself lives in optional-field-html.ts.
+// Re-exported so existing deep imports of this module keep resolving; the
+// declaration itself lives in optional-field-html.ts.
 export { renderOptionalFieldHtml } from './optional-field-html';
 
 /** Angular component for searchable country dropdown with flag emojis. */
 @Component({
   selector: 'kg-country-select',
-  // Standalone is stated explicitly rather than inherited from the v19+
-  // default: the published entry is ngtsc partial output (see
-  // scripts/ship-angular-partial.js), and consumers compile that with their own
-  // toolchain, so the metadata should not depend on a compiler default version.
   host: {
     '(document:click)': 'onDocumentClick($event)',
     '(window:resize)': 'onWindowResize()',
@@ -147,9 +143,9 @@ export { renderOptionalFieldHtml } from './optional-field-html';
          static-flow position is the graceful fallback. */
       position: fixed;
       /* Tier 1 recipe in lockstep with the kg-glass-panel mixin: fallbacks
-         aligned with the token defaults (the old 40px/0.95 literals predated
-         Refined Glass), the uniform border replaced by the directional edge
-         stack, and the saturate routed through --kg-saturate-panel. */
+         aligned with the token defaults, the directional edge stack in
+         place of a uniform border, and the saturate routed through
+         --kg-saturate-panel. */
       background: var(--kg-panel, rgba(16, 18, 24, 0.92));
       backdrop-filter: blur(var(--kg-blur-panel, 20px)) saturate(var(--kg-saturate-panel, 190%));
       -webkit-backdrop-filter: blur(var(--kg-blur-panel, 20px)) saturate(var(--kg-saturate-panel, 190%));
@@ -476,7 +472,7 @@ export class CountrySelectComponent {
 
   /** Layout facts of the dropdown (kept in sync with the styles block). */
   private static readonly LIST_MAX_HEIGHT = DROPDOWN_DEFAULT_MAX_HEIGHT;
-  /** Minimum usable list height before the dropdown is simply unusable. */
+  /** Minimum usable list height before the dropdown is unusable. */
   private static readonly LIST_MIN_HEIGHT = 96;
   /** Distance from the trigger to the list top: dropdown offset + search row. */
   private static readonly SEARCH_ROW_OFFSET = 68;
@@ -531,7 +527,6 @@ export class CountrySelectComponent {
     return getCountryByCode(value) || null;
   });
 
-  // Filtered countries based on search query
   filteredCountries = computed(() => {
     return filterCountries(this.searchQuery());
   });
@@ -598,8 +593,6 @@ export class CountrySelectComponent {
     if (this.isOpen()) return;
     this.dispatch({ type: 'open' });
 
-    // Position the fixed dropdown under its trigger and clamp the list to
-    // the viewport below it, so it never renders off-screen.
     this.updateDropdownPosition();
 
     // Focus the search input once the open state has rendered. A
@@ -766,7 +759,6 @@ export class CountrySelectComponent {
     this.triggerElement()?.focus();
   }
 
-  // Keyboard navigation
   onKeydown(event: KeyboardEvent): void {
     // The wrapper hosts keydown for both the trigger and the search input,
     // so the target is derived from what actually has focus.

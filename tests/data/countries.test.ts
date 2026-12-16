@@ -26,7 +26,6 @@ describe('Countries Data Module', () => {
       expect(COUNTRIES.length).toBe(244);
     });
 
-    // Spot-check countries across different regions
     const spotCheckCountries = [
       { code: 'US', name: 'United States' },
       { code: 'TH', name: 'Thailand' },

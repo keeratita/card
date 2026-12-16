@@ -61,8 +61,8 @@ describe('Payment Gateway Adapters', () => {
     });
 
     it('should reject restricted keys (rk_) and non-publishable keys', () => {
-      // Restricted keys are secrets: the old sk_-only denylist let them
-      // through into the consumer's bundle.
+      // Restricted keys are secrets: an sk_-only denylist would miss them
+      // and let them into the consumer's bundle.
       expect(() => new StripeAdapter({ publicKey: 'rk_live_restricted_key' })).toThrow(
         /secret/i,
       );
@@ -319,10 +319,11 @@ describe('Payment Gateway Adapters', () => {
     });
   });
 
-  // These guards run inside the adapters' tokenize() but were never actually
-  // exercised: jsdom's location is always http://localhost (which enforceHttps
-  // exempts), and every tokenize test used a valid card so the strict
-  // validator never fired. Both are security-relevant, so assert them here.
+  // These guards run inside the adapters' tokenize() but the rest of the
+  // suite never exercises them: jsdom's location is always
+  // http://localhost (which enforceHttps exempts), and every tokenize test
+  // uses a valid card so the strict validator never fires. Both are
+  // security-relevant, so assert them here.
   describe('tokenize() security guards', () => {
     const validCard: Card = {
       number: '4111 1111 1111 1111',

@@ -1,8 +1,7 @@
 /**
- * CountryAutocomplete - A country-specific autocomplete dropdown
- * 
- * Extends the base AutocompleteDropdown component with country-specific
- * functionality and iOS-styled rendering with flag emojis.
+ * Country binding for AutocompleteDropdown: maps COUNTRIES into the
+ * widget's option shape (flag emoji icon + country-name label) and
+ * delegates the public methods to the wrapped instance.
  */
 
 import { AutocompleteDropdown, AutocompleteOption } from './autocomplete-dropdown';
@@ -38,7 +37,6 @@ export class CountryAutocomplete {
       icon: country.emoji,
     }));
 
-    // Create the base autocomplete with custom onSelect.
     // `includeValuePrefixMatch: false` pins the country field to the same
     // filter semantics as the React/Angular bindings: names match
     // starts-with/contains, ISO codes match exactly — typing "T" must not
@@ -63,7 +61,6 @@ export class CountryAutocomplete {
     });
   }
 
-  // Public methods that delegate to the underlying autocomplete
   public setValue(countryCode: string): void {
     this.autocomplete.setValue(countryCode);
   }

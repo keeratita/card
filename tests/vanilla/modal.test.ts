@@ -36,7 +36,6 @@ describe('Vanilla CardModal', () => {
       tokenize: async () => ({ id: 'tok_1', gateway: 'stripe', raw: {} })
     };
 
-    // Reset DOM and modal registry before each test
     document.body.innerHTML = '';
     document.body.style.overflow = '';
     document.removeEventListener('keydown', () => {});
@@ -48,7 +47,6 @@ describe('Vanilla CardModal', () => {
   });
 
   afterEach(() => {
-    // Close all tracked modals to clean up registry
     closeAllModals();
     document.body.innerHTML = '';
     document.body.style.overflow = '';
@@ -249,7 +247,6 @@ describe('Vanilla CardModal', () => {
 
       modal.open();
 
-      // Should still be active (no duplicate effects)
       expect(overlay.classList.contains('active')).toBe(activeBefore);
       expect(document.body.style.overflow).toBe('hidden');
     });
@@ -257,18 +254,14 @@ describe('Vanilla CardModal', () => {
     it('should close modal when pressing Escape key', () => {
       modal.open();
       
-      // Get the overlay element
       const overlay = document.querySelector('.modal-overlay');
       
-      // Verify modal is open
       expect(document.body.style.overflow).toBe('hidden');
       expect(overlay?.classList.contains('active')).toBe(true);
       
-      // Dispatch escape key event
       const escapeEvent = new KeyboardEvent('keydown', { key: 'Escape' });
       document.dispatchEvent(escapeEvent);
       
-      // Modal should close on escape
       expect(overlay?.classList.contains('active')).toBe(false);
     });
   });
@@ -300,9 +293,7 @@ describe('Vanilla CardModal', () => {
     });
 
     it('should be a no-op if not active (count unchanged)', () => {
-      // Create a new modal instance that was never opened
       const modal2 = new CardModal({ adapter: mockAdapter });
-      // Close should not throw and should leave state unchanged
       expect(() => modal2.close()).not.toThrow();
     });
 
@@ -485,13 +476,11 @@ describe('Vanilla CardModal', () => {
       expect(document.body.style.overflow).toBe('hidden');
       expect(overlay.classList.contains('active')).toBe(true);
 
-      // Open a second modal — state should still be active + hidden
       modal2.open();
       expect(document.body.style.overflow).toBe('hidden');
       // Note: second modal also appends to body, so we now have two overlays
       const overlays = document.querySelectorAll('.modal-overlay');
       expect(overlays.length).toBe(2);
-      // The overlay from modal2 should also be active
       expect(overlays[1].classList.contains('active')).toBe(true);
 
       // Close first modal — second should remain open
@@ -570,8 +559,8 @@ describe('Vanilla CardModal', () => {
       const overlay = document.querySelector('.modal-overlay') as HTMLDivElement;
 
       fillAndSubmitModalForm();
-      // Past the 1.5s close delay — but the host callback is still pending,
-      // so the interception must await it instead of closing.
+      // Time passes (2s) with the host callback still pending — the
+      // interception must await it instead of closing.
       await vi.advanceTimersByTimeAsync(2000);
       expect(onSubmit).toHaveBeenCalledTimes(1);
       expect(overlay.classList.contains('active')).toBe(true);
@@ -580,7 +569,7 @@ describe('Vanilla CardModal', () => {
       resolveHost();
       await vi.advanceTimersByTimeAsync(1500);
       // No auto-close: the success panel stays on screen until the shopper
-      // dismisses it (the old 1.5s timer flashed the outcome by unread).
+      // dismisses it — a timer-driven close would flash the outcome past them.
       expect(overlay.classList.contains('active')).toBe(true);
 
       // Once the submit is idle, a user-initiated dismiss works.
@@ -724,8 +713,8 @@ describe('Vanilla CardModal — focus trap (coverage)', () => {
 
   it('focuses the first form input on open, not the close button', () => {
     // Capture the rAF callbacks so we control when autofocus runs. The
-    // close button precedes the form in the DOM — focusing it made the
-    // first Enter press dismiss the checkout.
+    // close button precedes the form in the DOM — focusing it would let
+    // the first Enter press dismiss the checkout.
     const rafCalls: FrameRequestCallback[] = [];
     vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => {
       rafCalls.push(cb);

@@ -5,9 +5,9 @@ import {
 } from '../../src/shared/visually-hidden';
 
 describe('shared/visually-hidden', () => {
-  // The byte-exact recipe the vanilla and Angular bindings inlined before
-  // the refactor: any change here changes rendered DOM output in every
-  // binding, so treat edits as deliberate behavior changes.
+  // The byte-exact recipe the vanilla and Angular bindings inline: any
+  // change here changes rendered DOM output in every binding, so treat
+  // edits as deliberate behavior changes.
   const LEGACY_CSS =
     'position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0';
 

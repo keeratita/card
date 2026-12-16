@@ -170,14 +170,14 @@ export function updateCardFormGroup(
 
   // Re-apply required + specific validators for newly active fields
   activeOptionalFields.forEach((field) => {
-    if (ALWAYS_OPTIONAL_FIELDS.has(field)) return; // always optional
+    if (ALWAYS_OPTIONAL_FIELDS.has(field)) return;
     const specificValidator = OPTIONAL_FIELD_VALIDATORS[field];
     const validators = [Validators.required];
     if (specificValidator) validators.push(specificValidator());
     group.controls[field].setValidators(validators);
   });
 
-  // Update validity for all changed controls
+  // Update validity for all optional fields
   allOptionalFields.forEach((field) => {
     group.controls[field].updateValueAndValidity({ emitEvent: false });
   });

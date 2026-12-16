@@ -10,7 +10,6 @@ import {
   countryValidator,
 } from '../../src/angular/validators';
 
-// Mock AbstractControl for testing
 interface MockAbstractControl {
   value: unknown;
   root: { get(path: string): MockAbstractControl | null } | null;
@@ -83,9 +82,8 @@ describe('Angular Validators', () => {
     });
 
     it('should accept MMYYYY shapes now that core owns the parsing rule', () => {
-      // Was { expiryInvalid } under the hand-rolled parser; the core table
-      // delegates to parseExpiry, which accepts MM/YYYY — the same verdict
-      // vanilla/React give the same value.
+      // The core table delegates to parseExpiry, which accepts MM/YYYY —
+      // the same verdict vanilla/React give the same value.
       const validator = expiryValidator();
       expect(
         validator({
@@ -158,8 +156,7 @@ describe('Angular Validators', () => {
       };
 
       const result = validator(control);
-      // The old slash-aware parser rejected malformed formats like "12//25";
-      // parseExpiry now owns the shapes — the digits define the date.
+      // parseExpiry owns the accepted shapes — the digits define the date.
       expect(result).toBeNull();
     });
 
@@ -452,9 +449,9 @@ describe('Angular Validators', () => {
   });
 
   // The factory maps an unknown field name to core's "non-empty passes"
-  // fallback, so these two validators had no invalid-value coverage at all:
-  // a mistyped field or swapped legacy key would keep every test green while
-  // accepting garbage. Pin the exact invalid descriptor for each.
+  // fallback, so a mistyped field or swapped legacy key would keep every
+  // test green while accepting garbage. Pin the exact invalid descriptor
+  // for each.
   describe('factory invalid descriptors', () => {
     it('rejects a whitespace-only cardholder name with legacy + core keys', () => {
       const validator = cardholderNameValidator();

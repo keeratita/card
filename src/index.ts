@@ -36,7 +36,6 @@ export {
   formatCvc,
 } from './core/formatters/card-formatter';
 
-// Additional formatters (listed in the README's API reference).
 export {
   formatPhone,
   reformatExpiryDate,

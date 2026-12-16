@@ -87,12 +87,11 @@ export function formatCvc(value: string, cardNumber: string): string {
 // Brand length ranges for the public pre-gate (isCardLengthValid /
 // validateCardNumberLength). Mins are the networks' minimum lengths; maxes
 // follow the documented network maxima — Visa, Mastercard (the 2221–2727
-// BIN range extended to 19 digits in 2017), and JCB now span up to 19;
-// Diners spans 14–16; Amex is fixed at 15; Discover keeps its pinned
-// 16–17. The looser validateCardNumber/luhnCheck gate accepts 13–19 for
-// every brand, so this pre-gate must not reject PANs the library's own
-// formatter and validators accept (the 19-digit Visa contradiction the
-// audit found).
+// BIN range extended to 19 digits in 2017), and JCB span up to 19; Diners
+// spans 14–16; Amex is fixed at 15; Discover keeps its pinned 16–17. The
+// looser validateCardNumber/luhnCheck gate accepts 13–19 for every brand,
+// so this pre-gate must not reject PANs the library's own formatter and
+// validators accept.
 const BRAND_LENGTH_RANGES: Record<string, [min: number, max: number]> = {
   amex: [AMEX_CARD_NUMBER_LENGTH, AMEX_CARD_NUMBER_LENGTH],
   discover: [16, 17],

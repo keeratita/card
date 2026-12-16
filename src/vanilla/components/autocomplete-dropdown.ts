@@ -1,17 +1,8 @@
 /**
- * AutocompleteDropdown - A reusable, iOS-styled autocomplete dropdown component
- *
- * Features:
- * - Searchable/filterable dropdown list
- * - iOS glassmorphism styling
- * - Keyboard navigation (↑ ↓ Enter Escape)
- * - Icon/emoji support per option
- * - Click outside to close
- * - Extensible for custom rendering
- *
- * All decision logic (open/close state, filtering, highlight navigation,
- * viewport placement) comes from the shared, framework-agnostic combobox
- * core in `src/core/form/combobox.ts`. This class is a thin DOM binder.
+ * Thin DOM binder for the autocomplete widget: all decision logic
+ * (open/close state, filtering, highlight navigation, viewport placement)
+ * comes from the shared, framework-agnostic combobox core in
+ * `src/core/form/combobox.ts`.
  */
 
 import { reducedMotionScrollOptions } from '../../shared/reduced-motion';
@@ -86,7 +77,6 @@ export interface AutocompleteDropdownConfig {
   searchAriaLabel?: string;
 }
 
-// Use a reasonable max z-index instead of the fragile Integer.MAX_VALUE
 // Estimated search input height inside the dropdown
 const SEARCH_INPUT_HEIGHT = 50;
 
@@ -239,39 +229,33 @@ export class AutocompleteDropdown {
     });
     this.statusEl = buildStatusRegion();
 
-    // Assemble dropdown
     this.dropdownEl.appendChild(this.searchInputEl);
     this.dropdownEl.appendChild(this.resultsEl);
     this.dropdownEl.appendChild(this.statusEl);
 
-    // Assemble wrapper
     wrapper.appendChild(this.inputEl);
 
-    // Append to container
     this.container.appendChild(wrapper);
 
     // Append dropdown to body to escape all parent overflow constraints
     document.body.appendChild(this.dropdownEl);
 
-    // Initial render of results
     this.renderResults();
   }
 
   private bindEvents(): void {
-    // Input click - open the dropdown (no-op while open, so clicking the
-    // visible field to refocus never wipes an active filter).
+    // open() is a no-op while open, so clicking the visible field to refocus
+    // never wipes an active filter.
     this.inputEl.addEventListener('click', (e) => {
       e.preventDefault();
       e.stopPropagation();
       this.open();
     });
 
-    // Input keydown - handle navigation
     this.inputEl.addEventListener('keydown', (e) => {
       this.handleInputKeydown(e);
     });
 
-    // Search input - filter results
     const searchInput = this.dropdownEl.querySelector(
       '.autocomplete-search-input',
     ) as HTMLInputElement;
@@ -280,7 +264,6 @@ export class AutocompleteDropdown {
       this.filterOptions(target.value);
     });
 
-    // Search input keydown - handle navigation
     searchInput.addEventListener('keydown', (e) => {
       this.handleSearchKeydown(e);
     });
@@ -289,7 +272,6 @@ export class AutocompleteDropdown {
     // repositioning) attach on open and detach on close — a closed dropdown
     // holds no global listeners. Element-scoped listeners stay bound here.
 
-    // Handle result clicks
     this.resultsEl.addEventListener('click', this.resultsClickHandler);
 
     // Handle result hover for keyboard-like navigation; leaving the list
@@ -334,7 +316,7 @@ export class AutocompleteDropdown {
     this.handleKeydown(e, 'search');
   }
 
-/**
+  /**
    * Opens the dropdown, resetting the filter (the previous query must not
    * persist) and highlighting the current selection so reopening shows
    * where it sits in the list. `initialQuery` pre-filters (used by trigger
@@ -376,7 +358,6 @@ export class AutocompleteDropdown {
       highlight: initialQuery ? -1 : this.getSelectedIndex(),
     });
 
-    // Reset the search box to match the (re)set query.
     this.searchInputEl.value = initialQuery;
     this.applyFilter(initialQuery);
     this.renderResults();
@@ -431,7 +412,6 @@ export class AutocompleteDropdown {
     if (!this.isOpen) return;
 
     const inputRect = this.inputEl.getBoundingClientRect();
-    // Use the actual rendered height of the dropdown if available, otherwise estimate
     const actualHeight = this.dropdownEl.offsetHeight;
     const dropdownHeight =
       actualHeight > 0 ? actualHeight : this.maxHeight + SEARCH_INPUT_HEIGHT;
@@ -467,7 +447,6 @@ export class AutocompleteDropdown {
 
   /** Clears the search input and restores the full option list. */
   private resetFilterState(): void {
-    // Clear the search input
     const searchInput = this.dropdownEl.querySelector(
       '.autocomplete-search-input',
     ) as HTMLInputElement;
@@ -475,7 +454,6 @@ export class AutocompleteDropdown {
       searchInput.value = '';
     }
 
-    // Always reset to all options (don't keep filtered results)
     this.filteredOptions = [...this.options];
   }
 
@@ -712,7 +690,6 @@ export class AutocompleteDropdown {
     this.inputEl.focus();
   }
 
-  // Public methods for external control
   public setValue(value: string): void {
     const option = this.options.find((o) => o.value === value);
     if (option) {
@@ -767,16 +744,13 @@ export class AutocompleteDropdown {
   }
 
   public destroy(): void {
-    // Remove global event listeners to prevent memory leaks
     this.detachGlobalListeners();
     this.resultsEl.removeEventListener('click', this.resultsClickHandler);
     this.resultsEl.removeEventListener('mousemove', this.resultsMouseMoveHandler);
 
-    // Remove the dropdown from body
     if (this.dropdownEl && this.dropdownEl.parentNode) {
       this.dropdownEl.remove();
     }
-    // Remove the wrapper from container
     const wrapper = this.container.querySelector(
       '.autocomplete-dropdown-wrapper',
     );

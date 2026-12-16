@@ -14,11 +14,9 @@ describe('AutocompleteDropdown Public API', () => {
   let onSelectMock: (value: string, option: TestOption) => void;
   
   beforeEach(() => {
-    // Create container element
     container = document.createElement('div');
     document.body.appendChild(container);
     
-    // Setup test options
     testOptions = [
       { value: 'apple', label: 'Apple' },
       { value: 'banana', label: 'Banana', icon: '🍌' },
@@ -27,15 +25,12 @@ describe('AutocompleteDropdown Public API', () => {
       { value: 'elderberry', label: 'Elderberry' }
     ];
     
-    // Setup mock callback
     onSelectMock = vi.fn();
   });
   
   afterEach(() => {
-    // Clean up
     document.body.removeChild(container);
     container.innerHTML = '';
-    // Clean up any dropdown elements in body
     const dropdowns = document.querySelectorAll('.autocomplete-dropdown-wrapper');
     dropdowns.forEach(d => d.remove());
     const dropdownEls = document.querySelectorAll('.autocomplete-dropdown');
@@ -106,7 +101,6 @@ describe('AutocompleteDropdown Public API', () => {
       
       dropdown.updateOptions(newOptions);
       
-      // Verify the internal options are updated
       expect(dropdown['options']).toEqual(newOptions);
     });
 
@@ -127,7 +121,6 @@ describe('AutocompleteDropdown Public API', () => {
     });
 
     it('destroy should be callable without errors', () => {
-      // Destroy should not throw
       expect(() => dropdown.destroy()).not.toThrow();
     });
   });
@@ -185,8 +178,8 @@ describe('AutocompleteDropdown Public API', () => {
     });
 
     it('should call onSelect when setValue is called with valid value', () => {
-      // Note: onSelect is called on user selection, not setValue
-      // This test verifies the mock is set up correctly
+      // onSelect fires on user selection — neither construction nor
+      // setValue should have called it.
       expect(onSelectMock).not.toHaveBeenCalled();
     });
   });
@@ -328,10 +321,8 @@ describe('AutocompleteDropdown Public API', () => {
     it('should reset the search input and show all options when reopened after filtering', () => {
       const input = container.querySelector<HTMLInputElement>('.autocomplete-input')!;
 
-      // Open the dropdown
       input.click();
 
-      // Type in the search input to filter down to a single result
       const searchInput = document.querySelector<HTMLInputElement>('.autocomplete-search-input')!;
       searchInput.value = 'apple';
       searchInput.dispatchEvent(new Event('input', { bubbles: true }));
@@ -339,17 +330,13 @@ describe('AutocompleteDropdown Public API', () => {
       let results = document.querySelectorAll('.autocomplete-result');
       expect(results.length).toBe(1);
 
-      // Select the filtered option (Enter)
       searchInput.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
 
-      // Reopen the dropdown
       input.click();
 
-      // The search input must be empty again
       const reopenedSearch = document.querySelector<HTMLInputElement>('.autocomplete-search-input')!;
       expect(reopenedSearch.value).toBe('');
 
-      // All options must be shown again (not the stale filtered list)
       results = document.querySelectorAll('.autocomplete-result');
       expect(results.length).toBe(testOptions.length);
     });
@@ -364,10 +351,8 @@ describe('AutocompleteDropdown Public API', () => {
 
       expect(document.querySelectorAll('.autocomplete-result').length).toBe(1);
 
-      // Close via Escape
       searchInput.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
 
-      // Reopen
       input.click();
 
       const reopenedSearch = document.querySelector<HTMLInputElement>('.autocomplete-search-input')!;
@@ -382,7 +367,6 @@ describe('AutocompleteDropdown Public API', () => {
       const input = container.querySelector<HTMLInputElement>('.autocomplete-input')!;
       input.click();
 
-      // Exactly one option must be highlighted, and it must be the selection
       const highlighted = document.querySelectorAll('.autocomplete-result.highlighted');
       expect(highlighted.length).toBe(1);
       expect(highlighted[0].textContent).toContain('Cherry');
@@ -398,7 +382,6 @@ describe('AutocompleteDropdown Public API', () => {
       const results = () => document.querySelectorAll('.autocomplete-result');
       expect(results()[0].getAttribute('aria-selected')).toBe('true');
 
-      // Change the value programmatically while open, then navigate.
       dropdown.setValue('banana');
       const searchInput = document.querySelector<HTMLInputElement>('.autocomplete-search-input')!;
       searchInput.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
@@ -513,7 +496,6 @@ describe('AutocompleteDropdown Public API', () => {
       const dropdownEl = document.querySelector<HTMLElement>('.autocomplete-dropdown')!;
       const firstTop = dropdownEl.style.top;
 
-      // Close and reopen
       input.click();
       input.click();
 
@@ -524,7 +506,6 @@ describe('AutocompleteDropdown Public API', () => {
 
   describe('Keyboard Navigation', () => {
     beforeEach(() => {
-      // Instance created fresh per test; openDropdown happens per test.
       new AutocompleteDropdown({
         container,
         options: testOptions,
@@ -755,8 +736,8 @@ describe('AutocompleteDropdown Public API', () => {
   });
 
   describe('Filter semantics', () => {
-    // The generic widget keeps its original behavior: values match on
-    // prefix/contains as well as labels.
+    // The generic widget's contract: values match on prefix/contains as
+    // well as labels.
     it('matches on option values by default (generic behavior)', () => {
       const dropdown = new AutocompleteDropdown({
         container,
@@ -993,7 +974,7 @@ describe('AutocompleteDropdown — positioning & pointer guards (coverage)', () 
     internal.selectOption(-1);
     expect(onSelect).not.toHaveBeenCalled();
 
-    // Closing an already-closed dropdown is a guarded no-op (462).
+    // Closing an already-closed dropdown is a guarded no-op.
     internal.close();
     expect(() => internal.close()).not.toThrow();
   });

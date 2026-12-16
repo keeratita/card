@@ -13,11 +13,11 @@ import {
 } from '../../lang/text';
 
 /**
- * The submit pipeline — one owner for the sequence every binding used to
- * hand-roll: validate → build → tokenize → await the host callback →
- * scrub → report. Bindings render the phases (DOM state, React state,
- * Angular signals); they never re-implement the order, and the
- * security-critical scrub hook runs exactly once, in exactly one place.
+ * The submit pipeline — the single owner of the sequence: validate →
+ * build → tokenize → await the host callback → scrub → report. Bindings
+ * render the phases (DOM state, React state, Angular signals); they never
+ * re-implement the order, and the security-critical scrub hook runs
+ * exactly once, in exactly one place.
  *
  * Re-entrancy guarding stays with the binding (it must be synchronous and
  * owns the state container); everything after the gate is here.
@@ -74,7 +74,6 @@ export async function runSubmit(
   options: SubmitRunnerOptions,
   input: SubmitRunnerInput,
 ): Promise<SubmitOutcome> {
-  // The pipeline's own copy honors the binding's text overrides.
   const text = resolveCardFormText(options.text);
 
   // 1. Validation gate — the binding has already rendered per-field errors.

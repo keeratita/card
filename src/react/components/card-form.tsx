@@ -104,7 +104,6 @@ export function CardForm({
     // shipped defaults from the context's default value.
     <CardFormTextContext.Provider value={formText}>
       <div className='kg-card-container'>
-        {/* 3D Card Preview */}
         <CreditCardPreview
           number={values.number}
           expiry={values.expiry}
@@ -115,7 +114,6 @@ export function CardForm({
           cardLabel={cardLabelText}
         />
 
-        {/* Form Fields */}
         <form
           ref={formRef}
           onSubmit={handleSubmit}
@@ -138,7 +136,6 @@ export function CardForm({
               headerLabel={formText.paymentMethod}
             />
 
-            {/* Error Messages */}
             {(paymentError || errors.number || errors.expiry || errors.cvc || errors.name) && (
               <div
                 className='error-text validation-error-msg'
@@ -149,7 +146,6 @@ export function CardForm({
               </div>
             )}
 
-            {/* Submit Button */}
             <SubmitButton
               isSubmitting={isTokenizing || isProcessing}
               tokenizing={isTokenizing}

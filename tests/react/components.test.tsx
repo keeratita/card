@@ -6,7 +6,6 @@ import { useCardForm, CardFormValues, UseCardFormParams } from '../../src/react/
 import { CARD_FORM_TEXT_EN } from '../../src/lang/en';
 import type { PaymentGateway, Token } from '../../src/core/domain/card';
 
-// Mock useCardForm hook
 vi.mock('../../src/react/useCardForm', () => ({
   useCardForm: vi.fn(),
 }));
@@ -131,7 +130,6 @@ describe('React Components', () => {
         />
       );
 
-      // CVC should show "•••" for 3 digit cvc
       expect(screen.getByText('•••')).toBeDefined();
     });
 
@@ -293,7 +291,6 @@ describe('React Components', () => {
         />
       );
 
-      // CardForm should render a form element
       const form = container.querySelector('form');
       expect(form).toBeDefined();
     });
@@ -375,7 +372,6 @@ describe('React Components', () => {
         />
       );
 
-      // Default button text is "Pay Now" from CARD_FORM_TEXT_EN
       expect(screen.getByRole('button')).toBeDefined();
     });
 
@@ -659,10 +655,9 @@ describe('React Components', () => {
         />
       );
 
-      // Was `preset="full"` (not a preset — resolves to zero fields) with
-      // toBeDefined on a querySelector result, which passes for null: a
-      // vacuous pair. A real preset must render the widget, scoped to this
-      // render's container.
+      // A `preset` that resolves to zero fields plus toBeDefined on a
+      // querySelector result would pass for null: a vacuous pair. A real
+      // preset must render the widget, scoped to this render's container.
       expect(
         container.querySelector('.country-autocomplete-wrapper'),
       ).not.toBeNull();

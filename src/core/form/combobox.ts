@@ -45,9 +45,8 @@ export type ComboboxAction =
        * Opens with a fresh list by default. `query` pre-applies a filter
        * (type-ahead from the closed trigger) and `highlight` pre-selects a row
        * (the current selection, so `aria-activedescendant` starts somewhere
-       * meaningful). Bindings must not spread the reduced state to seed these
-       * themselves — that is how "reopen highlights the selection" ended up a
-       * vanilla-only behavior.
+       * meaningful). Bindings must not spread the reduced state to seed
+       * these themselves.
        */
       type: 'open';
       query?: string;
@@ -141,12 +140,7 @@ export function isComboboxKeyHandled(command: ComboboxKeyCommand): boolean {
 }
 
 /**
- * The single source of truth for combobox keyboard behavior.
- *
- * Each binding used to hand-write this switch, and the same decisions drifted
- * apart — ArrowUp opened the list in vanilla but not in React/Angular, Enter
- * while closed selected a row in one binding and did nothing in another, and
- * the type-ahead modifier guard was copy-pasted three times. Anything about
+ * The single source of truth for combobox keyboard behavior: anything about
  * *which key does what* belongs here; bindings only execute the returned
  * command (and supply `count` when dispatching `move`, which they know and
  * this module must not).
@@ -321,14 +315,12 @@ export function comboboxStatusText(
 }
 
 /**
- * Margin left above an above-placement dropdown, so its top edge does not
- * touch the top of the viewport. Load-bearing for all three bindings —
- * change deliberately, not accidentally.
+ * Gap (px) between the panel and its anchor on either side. Single source
+ * of truth for all three bindings — the sheet adds no margin of its own,
+ * so every binding gets this distance; change it deliberately. The floor
+ * is 5px (input-to-panel separation); this sits above it so both
+ * placements clear it by construction.
  */
-/** Gap (px) between the panel and its anchor on either side. Single source
- *  of truth: the sheet no longer adds a margin of its own, so every binding
- *  gets the same distance. The floor is 5px (input-to-panel separation);
- *  this sits above it so both placements clear it by construction. */
 const DROPDOWN_GAP = 8;
 /** Distance kept from the viewport edges when clamping horizontally. */
 const VIEWPORT_PADDING = 12;

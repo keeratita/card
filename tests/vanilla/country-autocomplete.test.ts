@@ -7,21 +7,18 @@ describe('CountryAutocomplete Component', () => {
   let onSelectMock: (countryCode: string, country: { code: string; name: string }) => void;
   
   beforeEach(() => {
-    // Create container element
     container = document.createElement('div');
     document.body.appendChild(container);
     
-    // Setup mock callback
     onSelectMock = vi.fn();
   });
   
   afterEach(() => {
-    // Clean up
     document.body.removeChild(container);
     container.innerHTML = '';
-    // Clean up any dropdown elements in body — the results panel is appended
-    // to `document.body` (to escape overflow), so removing the container
-    // alone would leak it into later tests.
+    // The results panel is appended to `document.body` (to escape
+    // overflow), so removing the container alone would leak it into later
+    // tests.
     document
       .querySelectorAll('.autocomplete-dropdown-wrapper')
       .forEach((d) => d.remove());
@@ -114,7 +111,6 @@ describe('CountryAutocomplete Component', () => {
     });
 
     it('destroy should be callable without errors', () => {
-      // Destroy should not throw
       expect(() => autocomplete.destroy()).not.toThrow();
     });
   });
@@ -278,11 +274,9 @@ describe('CountryAutocomplete Component', () => {
         onSelect: onSelectMock
       });
       
-      // Set a country
       autocomplete.setValue('AU');
       expect(autocomplete.getValue()).toBe('Australia');
       
-      // Get the selected country
       const selected = autocomplete.getSelectedCountry();
       expect(selected?.code).toBe('AU');
       expect(selected?.name).toBe('Australia');

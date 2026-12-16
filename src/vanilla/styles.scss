@@ -223,10 +223,10 @@
 
 $ios-blue: var(--kg-accent, #0a84ff);
 
-// Shared combobox chrome — one source for the pieces the vanilla and React
-// families duplicated verbatim (the glass panel, the thin scrollbar). The
-// disclosure chevron is a token (--kg-chevron): its data-URI paints in the
-// mode's ink color. Family-specific structure (positioning, list element,
+// Shared combobox chrome — one source for the pieces both combobox families
+// use verbatim (the glass panel, the thin scrollbar). The disclosure
+// chevron is a token (--kg-chevron): its data-URI paints in the mode's ink
+// color. Family-specific structure (positioning, list element,
 // selected/loading states) stays with the family.
 
 @mixin kg-glass-panel {
@@ -239,11 +239,11 @@ $ios-blue: var(--kg-accent, #0a84ff);
   // ROW (the trigger's own rect only when there is no row), so the panel's
   // edges align with the field and the row is the width. A CSS min-width
   // would outrank that inline width and break the alignment on narrow rows.
-  // Tier 1 edge recipe — the same material family as the card faces: the
-  // uniform border was the glassmorphism tell, so the edge is directional
-  // light (lit rim, faint bottom, hairline, refraction vignette) plus a
-  // subtle sheen band. Reuses the face edge tokens, so the
-  // prefers-contrast: more pass covers panels automatically.
+  // Tier 1 edge recipe — the same material family as the card faces: a
+  // uniform border reads as the glassmorphism tell, so the edge is
+  // directional light (lit rim, faint bottom, hairline, refraction
+  // vignette) plus a subtle sheen band. Reuses the face edge tokens, so
+  // the prefers-contrast: more pass covers panels automatically.
   background-image: linear-gradient(115deg, transparent 42%, var(--kg-sheen-cool, rgba(255, 255, 255, 0.04)) 50%, transparent 58%);
   box-shadow:
     inset 0 1px 0 var(--kg-rim-lit, rgba(255, 255, 255, 0.34)),
@@ -291,7 +291,8 @@ $border-color: var(--kg-border, rgba(255, 255, 255, 0.08));
   border-radius: var(--kg-radius-container, 24px);
   padding: 24px;
   // Typography lives on the container and inherits downward — a universal
-  // selector here silently replaced consumer fonts inside the container.
+  // selector here would silently replace consumer fonts inside the
+  // container.
   // Descendants that opt out (.ios-input, .form-field__input) re-inherit
   // explicitly; buttons need `font-family: inherit` because they never
   // inherit by default.
@@ -342,8 +343,8 @@ $border-color: var(--kg-border, rgba(255, 255, 255, 0.08));
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  // The uniform border was the glassmorphism tell; the edge is now the
-  // asymmetric inset stack below — directional light, not a symmetric outline.
+  // The edge is the asymmetric inset stack below — directional light, not
+  // a symmetric outline; a uniform border reads as the glassmorphism tell.
   border: none;
 
   // Real frost: blur + saturate the backdrop showing through the

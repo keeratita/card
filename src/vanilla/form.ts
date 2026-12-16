@@ -46,9 +46,8 @@ import {
  *  `.card-<field>-input`. Single source for every special-case branch. */
 const COUNTRY_FIELD = 'country';
 
-/** The DOM nodes a submit phase writes to, queried once per submit so the
- *  phase methods mutate the same nodes the inline onPhase callback used to
- *  close over. */
+/** The DOM nodes a submit phase writes to, queried once per submit so
+ *  every phase method mutates the same node set. */
 interface SubmitPhaseDom {
   errorMsg: HTMLElement | null;
   submitBtn: HTMLButtonElement;
@@ -143,7 +142,6 @@ ${buildStatusPanelHtml(this.text)}
       '.payment-form-el',
     ) as HTMLFormElement;
 
-    // Inject optional fields dynamically before the Cardholder Name row
     const groupedList = containerWrapper.querySelector(
       '.ios-grouped-list',
     ) as HTMLElement;
@@ -340,8 +338,8 @@ ${buildStatusPanelHtml(this.text)}
       }
 
       // Keep the CVC bound brand-aware (Amex 4, everyone else 3) — the
-      // static template attribute used to advertise a 4th digit that Visa
-      // validation rejects on blur.
+      // static template's maxlength="4" would advertise a 4th digit that
+      // Visa validation rejects on blur.
       cvcInput.maxLength = getExpectedCvcLength(brand);
 
       target.closest('.ios-input-row')?.classList.remove('invalid');
@@ -362,7 +360,7 @@ ${buildStatusPanelHtml(this.text)}
     // Brand-aware CVC bound from the first keystroke: an empty number
     // detects as unknown → the 3-digit default (React parity: FormFieldsGroup
     // passes getExpectedCvcLength(brand) as maxLength). The number handler
-    // below retightens it as the brand resolves.
+    // retightens it as the brand resolves.
     cvcInput.maxLength = getExpectedCvcLength('unknown');
 
     this.on(cvcInput, 'input', (e) => {
@@ -529,9 +527,7 @@ ${buildStatusPanelHtml(this.text)}
     ) as HTMLButtonElement;
     const spinner = this.formEl.querySelector('.btn-spinner') as HTMLElement;
     const btnText = this.formEl.querySelector('.btn-text') as HTMLElement;
-    // The phase methods below write these same nodes — queried once per
-    // submit, exactly where the inline onPhase callback used to close over
-    // them.
+    // One node set for every phase method below — queried once per submit.
     const phaseDom: SubmitPhaseDom = {
       errorMsg,
       submitBtn,
@@ -562,11 +558,7 @@ ${buildStatusPanelHtml(this.text)}
         adapter: this.options.adapter,
         onSubmit: this.options.onSubmit,
         onError: this.options.onError,
-        // The pipeline's own copy (validation summary, payment-failed
-        // fallback) honors the same overrides the form renders with.
         text: this.options.text,
-        // The host await is bounded — a hung onSubmit surfaces as a
-        // failed phase instead of stranding the form.
         submitTimeoutMs: this.options.submitTimeoutMs,
         onPhase: (phase) => {
           if (phase.name === 'tokenizing') {
@@ -599,8 +591,8 @@ ${buildStatusPanelHtml(this.text)}
           return isFormValid;
         },
         scrub: () => {
-          // The security-critical dereference, now owned by one place:
-          // mask the number to its last four, clear the CVC.
+          // The security-critical dereference: mask the number to its last
+          // four, clear the CVC.
           const numberInput = this.getInput('number');
           if (numberInput) {
             numberInput.value = maskedNumberDisplay(numberInput.value);

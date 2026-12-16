@@ -28,7 +28,6 @@ const CreditCardPreviewMemo = memo(function CreditCardPreview({
       <div
         className={`card-inner credit-card-element ${isFlipped ? 'flipped' : ''}`}
       >
-        {/* Front of Card */}
         <div className='card-front'>
           <div className='card-header'>
             <div className='card-chip' />
@@ -66,7 +65,6 @@ const CreditCardPreviewMemo = memo(function CreditCardPreview({
           </div>
         </div>
 
-        {/* Back of Card */}
         <div className='card-back'>
           <div className='card-magnetic-strip' />
           <div className='card-signature-area'>

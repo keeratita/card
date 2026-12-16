@@ -66,9 +66,7 @@ if (
 
 // Mock scrollIntoView for jsdom
 if (typeof Element !== 'undefined') {
-  Element.prototype.scrollIntoView = function () {
-    // No-op for testing
-  };
+  Element.prototype.scrollIntoView = function () {};
 }
 
 // Mock getBoundingClientRect for more accurate tests

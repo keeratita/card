@@ -14,7 +14,6 @@ import {
 describe('Domain Validations', () => {
   describe('Luhn Check', () => {
     it('should validate valid card numbers', () => {
-      // Standard Luhn-valid numbers
       expect(luhnCheck('4242 4242 4242 4242')).toBe(true);
       expect(luhnCheck('4111 1111 1111 1111')).toBe(true);
     });
@@ -148,8 +147,8 @@ describe('Security Edge Cases', () => {
       // 19 digits, Luhn-valid — the longest number any network allows.
       expect(luhnCheck('4111111111111111110')).toBe(true);
       // Same prefix plus one digit: the length check runs before any slice,
-      // so the over-length input is rejected (the old slice-first order
-      // validated the truncated first 19 digits and returned true).
+      // so the over-length input is rejected (a slice-first order would
+      // validate the truncated first 19 digits and return true).
       expect(luhnCheck('41111111111111111109')).toBe(false);
     });
   });
@@ -167,7 +166,7 @@ describe('Security Edge Cases', () => {
       // SQL injection patterns in month get sanitized to digits, resulting in "11"
       // which is a valid month, so validation passes. The year fixture stays
       // far in the future (2099) so the assertion cannot rot with the calendar
-      // — a '26 fixture silently expired on 2026-12-01 when month 11 passed it.
+      // — a '26 fixture would silently expire once the clock passes it.
       expect(validateExpiry("' OR '1'='1", '99')).toBe(true);
     });
   });

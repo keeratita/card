@@ -80,9 +80,9 @@ export class CardModal {
             await result;
           }
         }
-        // No auto-close: the old 1.5s timer flashed the success panel by
-        // unread and AT never received it. The shopper dismisses the modal
-        // once they have seen the outcome.
+        // No auto-close: a timer-driven close flashes the success panel
+        // past the shopper and AT before either registers it. The shopper
+        // dismisses the modal once they have seen the outcome.
       },
     };
 
@@ -128,9 +128,9 @@ export class CardModal {
     document.addEventListener('keydown', this.focusTrapListener);
 
     requestAnimationFrame(() => {
-      // The close button precedes the form in the DOM — the old
-      // 'input, button' query landed focus there, so the first Enter press
-      // dismissed the checkout. Focus the first form input instead.
+      // The close button precedes the form in the DOM: a query that
+      // includes it would focus the button, making the first Enter press
+      // dismiss the checkout. Query the first input only.
       const firstInput = this.overlayEl.querySelector('input');
       if (firstInput) {
         firstInput.focus();
@@ -144,7 +144,6 @@ export class CardModal {
     this.overlayEl.classList.remove('active');
     modalRegistry.delete(this);
 
-    // Always remove both listeners when this modal closes
     document.removeEventListener('keydown', this.escapeListener);
     document.removeEventListener('keydown', this.focusTrapListener);
 

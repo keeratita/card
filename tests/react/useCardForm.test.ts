@@ -246,7 +246,6 @@ describe('React useCardForm Hook', () => {
       const onSubmit = vi.fn();
       const { result } = renderHook(() => useCardForm({ adapter, onSubmit }));
 
-      // Seed valid values and submit
       act(() => {
         Object.entries(VALID_CARD_VALUES).forEach(([name, value]) => {
           result.current.setFieldValue(name as keyof CardFormValues, value);
@@ -410,7 +409,7 @@ describe('React useCardForm Hook', () => {
 
       // The autofill/paste shape must survive as "12 / 25" — the input path
       // routes through reformatExpiryDate, which reduces the 4-digit year
-      // before formatExpiry truncates (the old path corrupted it to 12 / 20).
+      // before formatExpiry truncates.
       expect(result.current.values.expiry).toBe('12 / 25');
     });
   });
@@ -554,7 +553,6 @@ describe('React useCardForm Hook', () => {
         gateway: 'stripe',
         raw: {},
       });
-      // Replace the failing adapter with a succeeding one on retry
       const adapter2 = createMockAdapter(tokenize2 as PaymentGateway['tokenize']);
       const { result: result2 } = renderHook(() => useCardForm({ adapter: adapter2 }));
       act(() => {

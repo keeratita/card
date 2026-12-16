@@ -12,7 +12,6 @@ describe('Vanilla CardForm', () => {
       tokenize: async () => ({ id: 'tok_1', gateway: 'stripe', raw: {} })
     };
 
-    // Setup DOM
     document.body.innerHTML = '<div id="card-form-container"></div>';
   });
 
@@ -368,8 +367,8 @@ describe('Vanilla CardForm', () => {
 
       const cvcInput = document.querySelector('.card-cvc-input') as HTMLInputElement;
       // Unknown brand (empty number): the 3-digit default — React parity via
-      // getExpectedCvcLength('unknown'). The old static maxlength="4"
-      // advertised a 4th digit Visa validation rejects on blur.
+      // getExpectedCvcLength('unknown'). The static template's maxlength="4"
+      // would advertise a 4th digit Visa validation rejects on blur.
       expect(cvcInput.maxLength).toBe(3);
 
       // Amex resolves the bound to 4 when the number is typed.
@@ -570,13 +569,11 @@ describe('Vanilla CardForm', () => {
         new Event('submit', { bubbles: true, cancelable: true }),
       );
 
-      // The optional-field error span must be populated (was never matched
-      // when the lookup used `#<fieldId>-error` instead of `#card-<fieldId>-error`)
+      // The optional-field error span must be populated.
       const errorEl = document.getElementById('card-email-error');
       expect(errorEl).not.toBeNull();
       expect(errorEl?.textContent).toContain('email');
 
-      // And the row must be flagged invalid
       expect(emailInput.closest('.ios-input-row')?.classList.contains('invalid')).toBe(
         true,
       );
@@ -711,8 +708,8 @@ describe('Vanilla CardForm — input handlers (coverage)', () => {
 
   it('normalizes a pasted four-digit-year expiry on input', () => {
     new CardForm('#card-form-container', { adapter });
-    // The autofill/paste shape must survive as "12 / 25" — the old path
-    // truncated "122025" to "12 / 20", corrupting the year.
+    // The autofill/paste shape must survive as "12 / 25" — the handler
+    // reduces the 4-digit year before display formatting.
     expect(setInput('.card-expiry-input', '12/2025').value).toBe('12 / 25');
   });
 
@@ -1045,8 +1042,8 @@ describe('Vanilla CardForm — branch chasers (coverage)', () => {
     const country = document.querySelector<HTMLInputElement>(
       '.country-value-input',
     )!;
-    country.remove(); // input vanishes from the form subtree
-    expect(form.validateField('country')).toBe(true); // line 527 path
+    country.remove();
+    expect(form.validateField('country')).toBe(true); // the detached-input early return
   });
 
   it('labels the gateway card brand UNKNOWN for a brandless number', async () => {

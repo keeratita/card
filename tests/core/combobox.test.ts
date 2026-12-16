@@ -152,7 +152,7 @@ describe('Core Form - combobox', () => {
 
     it('includes value prefix/contains matches when includeValuePrefixMatch is set', () => {
       const prefix = comboboxFilter(items, 't', { includeValuePrefixMatch: true });
-      // Chad (value "TD") now matches via its value prefix.
+      // With the opt-in, Chad (value "TD") matches via its value prefix.
       expect(prefix.map((i) => i.value)).toContain('TD');
     });
 

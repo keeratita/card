@@ -217,7 +217,7 @@ describe('Angular Components - CountrySelectComponent (harness)', () => {
     await harness.toggle();
     await settle();
     // Raw-DOM keyboard flow, verbatim from the sibling suite: under the
-    // CDK's testbed TestElement, dispatchEvent(KeyboardEvent) did not
+    // CDK's testbed TestElement, dispatchEvent(KeyboardEvent) does not
     // surface to the (keydown) listener (sendKeys itself is fine — the
     // filter spec above drives the search field through the harness).
     const search = fixture.nativeElement.querySelector(

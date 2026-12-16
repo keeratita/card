@@ -2,7 +2,6 @@ import { describe, it, expect, vi } from 'vitest';
 import { createCardFormGroup, disposeCardFormGroup, CardFormGroupConfig } from '../../src/angular/form-group';
 import { FormControl, FormGroup } from '@angular/forms';
 
-// Mock Angular Forms
 vi.mock('@angular/forms', async () => {
   const actual = await vi.importActual('@angular/forms');
   return {
