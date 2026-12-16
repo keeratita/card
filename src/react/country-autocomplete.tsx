@@ -1,9 +1,7 @@
 import React, {
   useId,
   useReducer,
-  useState,
   useRef,
-  useEffect,
   useCallback,
   useMemo,
 } from 'react';
@@ -13,16 +11,21 @@ import {
   comboboxKeyCommand,
   executeComboboxCommand,
   comboboxStatusText,
-  computeDropdownPlacement,
-  resolveDropdownAnchor,
   INITIAL_COMBOBOX_STATE,
 } from '../core/form';
 import { getCountryByCode } from '../data/countries';
-import { createRafCoalescer } from '../shared/raf-coalesce';
+import type { Country } from '../data/countries';
 import {
-  isOutsideClick,
-  focusWasInsideList,
-} from '../shared/outside-click';
+  usePopoverSync,
+  usePopoverToggleSync,
+  useClickOutsideClose,
+  useEscapeClose,
+  useDropdownPosition,
+  useRepositionOnScrollResize,
+  useFocusSearchOnOpen,
+  useScrollHighlightIntoView,
+} from './country-autocomplete-hooks';
+import type { DropdownPosition } from './country-autocomplete-hooks';
 import { VISUALLY_HIDDEN_STYLE } from '../shared/visually-hidden';
 import { DROPDOWN_DEFAULT_MAX_HEIGHT, DROPDOWN_Z_INDEX } from '../core/constants';
 import { useCardFormText } from './text-context';
@@ -38,6 +41,215 @@ export interface CountryAutocompleteProps {
   invalid?: boolean;
   /** Id of the error element to associate with the trigger input. */
   describedBy?: string;
+}
+
+interface CountryTriggerProps {
+  inputRef: React.RefObject<HTMLInputElement | null>;
+  id: string | undefined;
+  displayText: string;
+  triggerPlaceholder: string;
+  isOpen: boolean;
+  listId: string;
+  invalid: boolean;
+  describedBy: string | undefined;
+  onClick: () => void;
+  onKeyDown: (event: React.KeyboardEvent<HTMLInputElement>) => void;
+}
+
+/**
+ * The disclosure trigger: an always-present read-only input that reports
+ * expansion and opens the list on click/keyboard.
+ */
+function CountryTrigger({
+  inputRef,
+  id,
+  displayText,
+  triggerPlaceholder,
+  isOpen,
+  listId,
+  invalid,
+  describedBy,
+  onClick,
+  onKeyDown,
+}: CountryTriggerProps) {
+  return (
+    <input
+      ref={inputRef}
+      id={id}
+      type='text'
+      className='country-autocomplete-input'
+      value={displayText}
+      readOnly
+      autoComplete='off'
+      onClick={onClick}
+      onKeyDown={onKeyDown}
+      placeholder={triggerPlaceholder}
+      aria-haspopup='listbox'
+      // The trigger is a disclosure button that always reports expansion;
+      // while open, the focused search input carries the combobox role and
+      // owns aria-activedescendant (same contract in the Angular binding).
+      // aria-controls is only set while the listbox exists in the DOM, so
+      // the IDREF never dangles while collapsed.
+      role='button'
+      aria-expanded={isOpen}
+      aria-controls={isOpen ? listId : undefined}
+      aria-label={triggerPlaceholder}
+      aria-invalid={invalid}
+      aria-describedby={invalid && describedBy ? describedBy : undefined}
+      tabIndex={0}
+    />
+  );
+}
+
+interface CountryDropdownListProps {
+  popoverRef: React.RefObject<HTMLDivElement | null>;
+  uid: string;
+  style: React.CSSProperties;
+  isOpen: boolean;
+  searchInputRef: React.RefObject<HTMLInputElement | null>;
+  searchPlaceholderText: string;
+  query: string;
+  onSearchChange: (event: React.ChangeEvent<HTMLInputElement>) => void;
+  onSearchKeyDown: (event: React.KeyboardEvent<HTMLInputElement>) => void;
+  activeOptionId: string | undefined;
+  searchAriaLabel: string;
+  listRef: React.RefObject<HTMLUListElement | null>;
+  listId: string;
+  listAriaLabel: string;
+  dropdownPosition: DropdownPosition | null;
+  countries: readonly Country[];
+  selectedCode: string;
+  highlightedIndex: number;
+  onSelect: (countryCode: string) => void;
+  statusText: string;
+  noResultsText: string;
+}
+
+/**
+ * The popover panel: search input, option list, and the live-region status
+ * announcement. The listbox renders only while open, so the trigger's
+ * aria-controls IDREF never dangles.
+ */
+function CountryDropdownList({
+  popoverRef,
+  uid,
+  style,
+  isOpen,
+  searchInputRef,
+  searchPlaceholderText,
+  query,
+  onSearchChange,
+  onSearchKeyDown,
+  activeOptionId,
+  searchAriaLabel,
+  listRef,
+  listId,
+  listAriaLabel,
+  dropdownPosition,
+  countries,
+  selectedCode,
+  highlightedIndex,
+  onSelect,
+  statusText,
+  noResultsText,
+}: CountryDropdownListProps) {
+  return (
+    <div
+      ref={(el) => {
+        popoverRef.current = el;
+        if (el) el.setAttribute('popover', 'auto');
+      }}
+      id={`${uid}-popover`}
+      className='country-autocomplete-dropdown-container'
+      style={style}
+    >
+      {isOpen && (
+        <div className='country-autocomplete-dropdown'>
+          <input
+            ref={searchInputRef}
+            type='text'
+            className='country-autocomplete-search'
+            placeholder={searchPlaceholderText}
+            value={query}
+            onChange={onSearchChange}
+            onKeyDown={onSearchKeyDown}
+            autoComplete='off'
+            role='combobox'
+            aria-expanded={true}
+            aria-haspopup='listbox'
+            aria-autocomplete='list'
+            aria-controls={listId}
+            aria-activedescendant={activeOptionId}
+            aria-label={searchAriaLabel}
+          />
+          <ul
+            ref={listRef}
+            id={listId}
+            className='country-autocomplete-list'
+            role='listbox'
+            aria-label={listAriaLabel}
+            style={
+              dropdownPosition
+                ? {
+                    maxHeight: `${Math.min(DROPDOWN_DEFAULT_MAX_HEIGHT, dropdownPosition.maxHeight)}px`,
+                  }
+                : undefined
+            }
+          >
+            {countries.length === 0 && (
+              <li
+                className='country-autocomplete-item country-autocomplete-empty'
+                role='option'
+                aria-disabled={true}
+              >
+                {noResultsText}
+              </li>
+            )}
+            {countries.map((country, index) => (
+              <li
+                key={country.code}
+                id={`${uid}-option-${country.code}`}
+                className={`country-autocomplete-item ${country.code === selectedCode ? 'selected' : ''} ${index === highlightedIndex ? 'highlighted' : ''}`}
+                role='option'
+                aria-selected={country.code === selectedCode}
+                aria-setsize={countries.length}
+                aria-posinset={index + 1}
+                data-code={country.code}
+                data-index={index}
+                onClick={() => onSelect(country.code)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    onSelect(country.code);
+                  }
+                }}
+              >
+                <span className='country-autocomplete-flag'>
+                  {country.emoji}
+                </span>
+                <span className='country-autocomplete-name'>
+                  {country.name}
+                </span>
+                <span className='country-autocomplete-code'>
+                  {country.code}
+                </span>
+              </li>
+            ))}
+          </ul>
+          {/* Announce filter results; the no-results state would otherwise
+              give screen-reader users no feedback at all. */}
+          <div
+            role='status'
+            aria-live='polite'
+            className='visually-hidden country-autocomplete-status'
+            style={VISUALLY_HIDDEN_STYLE}
+          >
+            {statusText}
+          </div>
+        </div>
+      )}
+    </div>
+  );
 }
 
 /**
@@ -72,18 +284,13 @@ export function CountryAutocomplete({
     INITIAL_COMBOBOX_STATE,
   );
   const { isOpen, query, highlightedIndex } = state;
-  const [dropdownPosition, setDropdownPosition] = useState<{
-    top: number;
-    left: number;
-    width: number;
-    maxHeight: number;
-  } | null>(null);
   const listId = `${uid}-list`;
   const containerRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const popoverRef = useRef<HTMLDivElement | null>(null);
+  const { dropdownPosition, updatePosition } = useDropdownPosition(inputRef);
 
   // Filter countries based on search term
   const filteredCountries = useMemo(
@@ -98,121 +305,13 @@ export function CountryAutocomplete({
     ? `${selectedCountry.emoji} ${selectedCountry.name}`
     : triggerPlaceholder;
 
-  // Sync isOpen state with popover show/hide. Feature-detect the popover
-  // API and only swallow the known DOMExceptions, so genuine programming
-  // errors (state/DOM desync) reach the integrator's error boundary
-  // instead of being silently erased.
-  useEffect(() => {
-    const popover = popoverRef.current;
-    if (!popover) return;
+  usePopoverSync(popoverRef, isOpen);
 
-    try {
-      if (isOpen) {
-        if (
-          document.activeElement !== popover &&
-          !popover.matches(':popover-open')
-        ) {
-          if (typeof popover.showPopover === 'function') {
-            popover.showPopover();
-          }
-        }
-      } else if (popover.matches(':popover-open')) {
-        if (typeof popover.hidePopover === 'function') {
-          popover.hidePopover();
-        }
-      }
-    } catch (error) {
-      const known =
-        error instanceof DOMException &&
-        (error.name === 'InvalidStateError' ||
-          error.name === 'NotSupportedError');
-      if (!known) throw error;
-    }
-  }, [isOpen]);
+  usePopoverToggleSync(popoverRef, isOpen, dispatch);
 
-  // Listen to popover toggle events to sync state back to React (e.g. on click-outside or Escape)
-  useEffect(() => {
-    const popover = popoverRef.current;
-    if (!popover) return;
+  useClickOutsideClose(containerRef, inputRef, dispatch, isOpen);
 
-    const handleToggle = (e: Event) => {
-      const toggleEvent = e as ToggleEvent;
-      const open = toggleEvent.newState === 'open';
-      if (open !== isOpen) {
-        dispatch(open ? { type: 'open' } : { type: 'close' });
-      }
-    };
-
-    popover.addEventListener('toggle', handleToggle);
-    return () => popover.removeEventListener('toggle', handleToggle);
-  }, [isOpen]);
-
-  // Handle click outside to close dropdown (Fallback for jsdom/older browsers)
-  useEffect(() => {
-    function handleClickOutside(event: MouseEvent) {
-      // The dropdown lives inside the container, so the container alone is
-      // the protected region. Same rule as the other bindings: if focus was
-      // inside the list, it must land back on the trigger instead of <body>.
-      if (isOutsideClick(event.target as Node, [containerRef.current])) {
-        const focusWasInside = focusWasInsideList(
-          [containerRef.current],
-          document.activeElement,
-        );
-        dispatch({ type: 'close' });
-        if (focusWasInside) inputRef.current?.focus();
-      }
-    }
-    if (isOpen) {
-      document.addEventListener('mousedown', handleClickOutside);
-    }
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, [isOpen]);
-
-  // Handle ESC key to close dropdown (Fallback for jsdom/older browsers)
-  useEffect(() => {
-    function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape' && !event.defaultPrevented) {
-        // Respect an ancestor that already handled Escape (host-app modal,
-        // dialog): a consumed event must not also dismiss this list.
-        // Same rule as the key-map path and click-outside: focus that sat
-        // inside the list (e.g. on a highlighted row reached by Tab) must
-        // land back on the trigger instead of dropping to <body>.
-        const focusWasInside = focusWasInsideList(
-          [containerRef.current],
-          document.activeElement,
-        );
-        dispatch({ type: 'close' });
-        if (focusWasInside) inputRef.current?.focus();
-      }
-    }
-    if (isOpen) {
-      document.addEventListener('keydown', handleKeyDown);
-    }
-    return () => document.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen]);
-
-  // Calculate and set dropdown position when it opens
-  const updatePosition = useCallback(() => {
-    if (!inputRef.current) return;
-
-    const rect = inputRef.current.getBoundingClientRect();
-    const rowRect =
-      inputRef.current.closest('.ios-input-row')?.getBoundingClientRect();
-    const anchor = resolveDropdownAnchor(rect, rowRect);
-    const placement = computeDropdownPlacement(
-      anchor,
-      DROPDOWN_DEFAULT_MAX_HEIGHT,
-      window.innerHeight,
-      { viewportWidth: window.innerWidth },
-    );
-
-    setDropdownPosition({
-      top: placement.top,
-      left: placement.left,
-      width: placement.width,
-      maxHeight: placement.maxHeight,
-    });
-  }, []);
+  useEscapeClose(containerRef, inputRef, dispatch, isOpen);
 
   // Use CSS transform for positioning to prevent layout thrashing and blinking
   const getDropdownStyle = useCallback(() => {
@@ -243,48 +342,11 @@ export function CountryAutocomplete({
     dispatch({ type: 'open' });
   }, [isOpen, updatePosition]);
 
-  // Reposition on scroll/resize - use passive listeners and throttle position updates
-  useEffect(() => {
-    if (!isOpen) return;
+  useRepositionOnScrollResize(isOpen, updatePosition);
 
-    const coalesceReposition = createRafCoalescer(updatePosition);
-    const handleScroll = () => coalesceReposition();
-    const handleResize = () => updatePosition();
+  useFocusSearchOnOpen(isOpen, searchInputRef);
 
-    window.addEventListener('scroll', handleScroll, {
-      passive: true,
-      capture: true,
-    });
-    window.addEventListener('resize', handleResize, { passive: true });
-
-    return () => {
-      window.removeEventListener('scroll', handleScroll, true);
-      window.removeEventListener('resize', handleResize);
-    };
-  }, [isOpen, updatePosition]);
-
-  // Focus search input when dropdown opens
-  useEffect(() => {
-    if (isOpen && searchInputRef.current) {
-      // Use requestAnimationFrame to ensure DOM is ready
-      requestAnimationFrame(() => {
-        searchInputRef.current?.focus();
-      });
-    }
-  }, [isOpen]);
-
-  // Scroll the highlighted item into view on navigation
-  useEffect(() => {
-    if (highlightedIndex >= 0 && listRef.current) {
-      const items = listRef.current.querySelectorAll(
-        '.country-autocomplete-item',
-      );
-      const item = items[highlightedIndex] as HTMLElement;
-      if (item) {
-        item.scrollIntoView({ block: 'nearest' });
-      }
-    }
-  }, [highlightedIndex]);
+  useScrollHighlightIntoView(listRef, highlightedIndex);
 
   const handleSelect = useCallback(
     (countryCode: string) => {
@@ -363,134 +425,49 @@ export function CountryAutocomplete({
     noResults: () => text.noCountriesFound(query),
     found: (count) => text.countriesFound(count),
   });
+  const searchAriaLabel = searchPlaceholder || text.searchCountriesAria;
+  const noResultsText = text.noCountriesFound(query);
 
   return (
     <div
       ref={containerRef}
       className={`country-autocomplete-wrapper ${className}`}
     >
-      <input
-        ref={inputRef}
+      <CountryTrigger
+        inputRef={inputRef}
         id={id}
-        type='text'
-        className='country-autocomplete-input'
-        value={displayText}
-        readOnly
-        autoComplete='off'
-        onClick={() => {
-          openDropdown();
-        }}
+        displayText={displayText}
+        triggerPlaceholder={triggerPlaceholder}
+        isOpen={isOpen}
+        listId={listId}
+        invalid={invalid}
+        describedBy={describedBy}
+        onClick={openDropdown}
         onKeyDown={handleMainInputKeyDown}
-        placeholder={triggerPlaceholder}
-        aria-haspopup='listbox'
-        // The trigger is a disclosure button that always reports expansion;
-        // while open, the focused search input carries the combobox role and
-        // owns aria-activedescendant (same contract in the Angular binding).
-        // aria-controls is only set while the listbox exists in the DOM, so
-        // the IDREF never dangles while collapsed.
-        role='button'
-        aria-expanded={isOpen}
-        aria-controls={isOpen ? listId : undefined}
-        aria-label={triggerPlaceholder}
-        aria-invalid={invalid}
-        aria-describedby={invalid && describedBy ? describedBy : undefined}
-        tabIndex={0}
       />
-      <div
-        ref={(el) => {
-          popoverRef.current = el;
-          if (el) el.setAttribute('popover', 'auto');
-        }}
-        id={`${uid}-popover`}
-        className='country-autocomplete-dropdown-container'
+      <CountryDropdownList
+        popoverRef={popoverRef}
+        uid={uid}
         style={getDropdownStyle()}
-      >
-        {isOpen && (
-          <div className='country-autocomplete-dropdown'>
-            <input
-              ref={searchInputRef}
-              type='text'
-              className='country-autocomplete-search'
-              placeholder={searchPlaceholderText}
-              value={query}
-              onChange={handleSearchChange}
-              onKeyDown={handleSearchKeyDown}
-              autoComplete='off'
-              role='combobox'
-              aria-expanded={true}
-              aria-haspopup='listbox'
-              aria-autocomplete='list'
-              aria-controls={listId}
-              aria-activedescendant={activeOptionId}
-              aria-label={searchPlaceholder || text.searchCountriesAria}
-            />
-            <ul
-              ref={listRef}
-              id={listId}
-              className='country-autocomplete-list'
-              role='listbox'
-              aria-label={text.countryList}
-              style={
-                dropdownPosition
-                  ? {
-                      maxHeight: `${Math.min(DROPDOWN_DEFAULT_MAX_HEIGHT, dropdownPosition.maxHeight)}px`,
-                    }
-                  : undefined
-              }
-            >
-              {filteredCountries.length === 0 && (
-                <li
-                  className='country-autocomplete-item country-autocomplete-empty'
-                  role='option'
-                  aria-disabled={true}
-                >
-                  {text.noCountriesFound(query)}
-                </li>
-              )}
-              {filteredCountries.map((country, index) => (
-                <li
-                  key={country.code}
-                  id={`${uid}-option-${country.code}`}
-                  className={`country-autocomplete-item ${country.code === value ? 'selected' : ''} ${index === highlightedIndex ? 'highlighted' : ''}`}
-                  role='option'
-                  aria-selected={country.code === value}
-                  aria-setsize={filteredCountries.length}
-                  aria-posinset={index + 1}
-                  data-code={country.code}
-                  data-index={index}
-                  onClick={() => handleSelect(country.code)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      handleSelect(country.code);
-                    }
-                  }}
-                >
-                  <span className='country-autocomplete-flag'>
-                    {country.emoji}
-                  </span>
-                  <span className='country-autocomplete-name'>
-                    {country.name}
-                  </span>
-                  <span className='country-autocomplete-code'>
-                    {country.code}
-                  </span>
-                </li>
-              ))}
-            </ul>
-            {/* Announce filter results; the no-results state would otherwise
-                give screen-reader users no feedback at all. */}
-            <div
-              role='status'
-              aria-live='polite'
-              className='visually-hidden country-autocomplete-status'
-              style={VISUALLY_HIDDEN_STYLE}
-            >
-              {statusText}
-            </div>
-          </div>
-        )}
-      </div>
+        isOpen={isOpen}
+        searchInputRef={searchInputRef}
+        searchPlaceholderText={searchPlaceholderText}
+        query={query}
+        onSearchChange={handleSearchChange}
+        onSearchKeyDown={handleSearchKeyDown}
+        activeOptionId={activeOptionId}
+        searchAriaLabel={searchAriaLabel}
+        listRef={listRef}
+        listId={listId}
+        listAriaLabel={text.countryList}
+        dropdownPosition={dropdownPosition}
+        countries={filteredCountries}
+        selectedCode={value}
+        highlightedIndex={highlightedIndex}
+        onSelect={handleSelect}
+        statusText={statusText}
+        noResultsText={noResultsText}
+      />
     </div>
   );
 }
