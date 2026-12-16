@@ -469,7 +469,7 @@ export class FormWithPresetsComponent {
     none: 'Core fields: Card Number, Expiry, CVC, Cardholder Name',
     us: 'Core fields + Country + Postal Code for US-specific forms',
     billing:
-      'Core fields + Full address (addressLine1, addressLine2, city, state, postalCode, country)',
+      'Core fields + Full address (addressLine1, city, state, postalCode, country)',
     contact: 'Core fields + Email + Phone for customer contact information',
   };
 
@@ -493,7 +493,6 @@ export class FormWithPresetsComponent {
       ],
       billing: [
         '- addressLine1 (required, billing address line 1)',
-        '- addressLine2 (optional, apartment/suite)',
         '- city (required, billing city)',
         '- state (required, billing state)',
         '- postalCode (required, billing postal code)',
