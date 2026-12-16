@@ -16,6 +16,7 @@
 
 import { reducedMotionScrollOptions } from '../../shared/reduced-motion';
 import { createRafCoalescer } from '../../shared/raf-coalesce';
+import { nextDomId, resolveContainer } from '../../shared/dom';
 import {
   comboboxFilter,
   comboboxReduce,
@@ -77,10 +78,6 @@ export interface AutocompleteDropdownConfig {
 // Estimated search input height inside the dropdown
 const SEARCH_INPUT_HEIGHT = 50;
 
-// Unique DOM-id namespace per instance, so multiple dropdowns on one page
-// never collide on aria-controls / aria-activedescendant IDREFs.
-let instanceCounter = 0;
-
 export class AutocompleteDropdown {
   private container: HTMLElement;
   private options: AutocompleteOption[];
@@ -99,7 +96,7 @@ export class AutocompleteDropdown {
   private lastHighlightIndex = -1;
   private lastSelectedIndex = -1;
 
-  private readonly uid = `autocomplete-${++instanceCounter}`;
+  private readonly uid = nextDomId('autocomplete');
   private inputEl!: HTMLInputElement;
   private searchInputEl!: HTMLInputElement;
   private dropdownEl!: HTMLElement;
@@ -127,7 +124,7 @@ export class AutocompleteDropdown {
   }
 
   constructor(config: AutocompleteDropdownConfig) {
-    this.container = this.resolveContainer(config.container);
+    this.container = resolveContainer(config.container);
     this.options = [...config.options];
     this.onSelect = config.onSelect;
     // Resolve the text surface before the placeholder defaults read it.
@@ -208,17 +205,6 @@ export class AutocompleteDropdown {
         this.updateHighlight();
       }
     }
-  }
-
-  private resolveContainer(container: HTMLElement | string): HTMLElement {
-    if (typeof container === 'string') {
-      const el = document.querySelector(container);
-      if (!el) {
-        throw new Error(`Container element not found: ${container}`);
-      }
-      return el as HTMLElement;
-    }
-    return container;
   }
 
   private render(): void {

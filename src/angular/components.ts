@@ -38,11 +38,8 @@ import {
 } from '../core/form';
 import { DROPDOWN_DEFAULT_MAX_HEIGHT, DROPDOWN_Z_INDEX } from '../core/constants';
 import { createRafCoalescer } from '../shared/raf-coalesce';
+import { nextDomId } from '../shared/dom';
 import type { ComboboxAction, ComboboxState } from '../core/form';
-
-// Unique DOM-id namespace per instance, so multiple country selects on one
-// page never collide on aria-controls / aria-activedescendant IDREFs.
-let nextInstanceId = 0;
 
 /** Angular component for searchable country dropdown with flag emojis. */
 @Component({
@@ -482,7 +479,7 @@ export class CountrySelectComponent {
   /** Distance from the trigger to the list top: dropdown offset + search row. */
   private static readonly SEARCH_ROW_OFFSET = 68;
 
-  private readonly uid = `kg-country-${++nextInstanceId}`;
+  private readonly uid = nextDomId('kg-country');
   /** Stable listbox id, referenced by both comboboxes' aria-controls. */
   readonly listId = `${this.uid}-list`;
   /** Stable trigger id, referenced by the label's `for`. */

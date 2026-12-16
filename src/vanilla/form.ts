@@ -27,6 +27,7 @@ import {
   prefersReducedMotion,
   reducedMotionScrollOptions,
 } from '../shared/reduced-motion';
+import { resolveContainer } from '../shared/dom';
 import { escapeHtml } from '../core/security';
 import { CountryAutocomplete } from './components/country-autocomplete';
 
@@ -87,17 +88,7 @@ export class CardForm {
   private listeners: Array<{ el: EventTarget | null; event: string; handler: EventListenerOrEventListenerObject | null }> = [];
 
   constructor(container: HTMLElement | string, options: CardFormOptions) {
-    if (typeof container === 'string') {
-      const el = document.querySelector(container);
-      if (!el) {
-        throw new Error(
-          `Container element not found for selector: ${container}`,
-        );
-      }
-      this.element = el as HTMLElement;
-    } else {
-      this.element = container;
-    }
+    this.element = resolveContainer(container);
 
     // Resolve the text surface before anything renders from it.
     this.text = resolveCardFormText(options.text);
