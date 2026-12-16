@@ -21,7 +21,13 @@ import {
   isOutsideClick,
   focusWasInsideList,
 } from '../../shared/outside-click';
-import { VISUALLY_HIDDEN_CSS } from '../../shared/visually-hidden';
+import {
+  buildDropdown,
+  buildResultsContainer,
+  buildSearchInput,
+  buildStatusRegion,
+  buildTriggerInput,
+} from './dropdown-builders';
 import {
   comboboxFilter,
   comboboxReduce,
@@ -219,65 +225,22 @@ export class AutocompleteDropdown {
     const wrapper = document.createElement('div');
     wrapper.className = 'autocomplete-dropdown-wrapper';
 
-    // Trigger input: a disclosure button (readOnly, so typed characters can
-    // never strand raw text in the field — they are forwarded into the
-    // dropdown's search box instead, see keydown). The combobox semantics
-    // live on the search input while open, in all three bindings.
-    this.inputEl = document.createElement('input');
-    this.inputEl.type = 'text';
-    this.inputEl.className = 'autocomplete-input';
-    this.inputEl.placeholder = this.placeholder;
-    this.inputEl.autocomplete = 'off';
-    this.inputEl.spellcheck = false;
-    this.inputEl.readOnly = true;
-    this.inputEl.setAttribute('role', 'button');
-    this.inputEl.setAttribute('aria-haspopup', 'listbox');
-    this.inputEl.setAttribute('aria-expanded', 'false');
-
-    // Dropdown container - positioned fixed to avoid overflow: hidden clipping
-    this.dropdownEl = document.createElement('div');
-    this.dropdownEl.className = 'autocomplete-dropdown';
-    this.dropdownEl.style.display = 'none';
-
-    // Search input (inside dropdown): while open, the focused element is
-    // the combobox, mirroring the React/Angular bindings.
-    const searchInput = document.createElement('input');
-    searchInput.type = 'text';
-    searchInput.className = 'autocomplete-search-input';
-    searchInput.placeholder = this.searchPlaceholder;
-    searchInput.autocomplete = 'off';
-    searchInput.spellcheck = false;
-    searchInput.setAttribute('role', 'combobox');
-    searchInput.setAttribute('aria-expanded', 'true');
-    searchInput.setAttribute('aria-haspopup', 'listbox');
-    searchInput.setAttribute('aria-autocomplete', 'list');
-    searchInput.setAttribute('aria-controls', `${this.uid}-list`);
-    searchInput.setAttribute('aria-activedescendant', '');
-    searchInput.setAttribute('aria-label', this.searchAriaLabel);
-    this.searchInputEl = searchInput;
-
-    // Results container: the listbox referenced by both comboboxes'
-    // aria-controls. Kept a sibling of the search input (not an ancestor)
-    // so options are direct listbox children.
-    this.resultsEl = document.createElement('div');
-    this.resultsEl.className = 'autocomplete-results';
-    this.resultsEl.style.maxHeight = `${this.maxHeight}px`;
-    this.resultsEl.setAttribute('role', 'listbox');
-    this.resultsEl.setAttribute('id', `${this.uid}-list`);
-    this.resultsEl.setAttribute('aria-label', this.text.optionsList);
-
-    // Polite live region announcing result counts (screen readers get no
-    // feedback from a filtered list otherwise). The inline SR-only styles
-    // mirror the .visually-hidden class: apps that do not import the
-    // library stylesheet must not render the live-region text.
-    this.statusEl = document.createElement('div');
-    this.statusEl.className = 'autocomplete-status visually-hidden';
-    this.statusEl.setAttribute('style', VISUALLY_HIDDEN_CSS);
-    this.statusEl.setAttribute('role', 'status');
-    this.statusEl.setAttribute('aria-live', 'polite');
+    this.inputEl = buildTriggerInput({ placeholder: this.placeholder });
+    this.dropdownEl = buildDropdown();
+    this.searchInputEl = buildSearchInput({
+      placeholder: this.searchPlaceholder,
+      uid: this.uid,
+      ariaLabel: this.searchAriaLabel,
+    });
+    this.resultsEl = buildResultsContainer({
+      uid: this.uid,
+      maxHeight: this.maxHeight,
+      ariaLabel: this.text.optionsList,
+    });
+    this.statusEl = buildStatusRegion();
 
     // Assemble dropdown
-    this.dropdownEl.appendChild(searchInput);
+    this.dropdownEl.appendChild(this.searchInputEl);
     this.dropdownEl.appendChild(this.resultsEl);
     this.dropdownEl.appendChild(this.statusEl);
 
@@ -381,6 +344,29 @@ export class AutocompleteDropdown {
   private open(initialQuery = ''): void {
     if (this.isOpen) return;
 
+    this.applyOpenState(initialQuery);
+    this.positionDropdown();
+    this.setTriggerExpanded(true);
+    this.attachGlobalListeners();
+
+    // Recalculate the position now that the dropdown is displayed, so the
+    // actual rendered height (which may differ from the estimate) is used to
+    // decide whether to render above or below the input.
+    this.repositionDropdown();
+
+    // Bring the highlighted (selected) option into view. Without this a
+    // mid-list selection (e.g. "Thailand") reopens with no visible highlight
+    // because the highlighted row is scrolled out of the results viewport.
+    this.scrollToHighlighted();
+
+    this.focusSearch();
+  }
+
+  /**
+   * Reducer `open` reset, then the search box synced to the (re)set query
+   * and the filtered list re-rendered — one state-write pass.
+   */
+  private applyOpenState(initialQuery: string): void {
     this.state = comboboxReduce(this.state, {
       type: 'open',
       query: initialQuery,
@@ -394,10 +380,14 @@ export class AutocompleteDropdown {
     this.searchInputEl.value = initialQuery;
     this.applyFilter(initialQuery);
     this.renderResults();
+  }
 
-    // Position the dropdown using fixed positioning to escape all parent
-    // overflow constraints. Use the configured maxHeight + search input
-    // height as the initial height estimate.
+  /**
+   * Position the dropdown using fixed positioning to escape all parent
+   * overflow constraints. Use the configured maxHeight + search input
+   * height as the initial height estimate.
+   */
+  private positionDropdown(): void {
     const inputRect = this.inputEl.getBoundingClientRect();
     const anchor = this.placementAnchor(inputRect);
     const dropdownHeight = this.maxHeight + SEARCH_INPUT_HEIGHT;
@@ -413,20 +403,10 @@ export class AutocompleteDropdown {
       { viewportWidth: window.innerWidth },
     );
     this.applyPlacement(placement);
-    this.setTriggerExpanded(true);
-    this.attachGlobalListeners();
+  }
 
-    // Recalculate the position now that the dropdown is displayed, so the
-    // actual rendered height (which may differ from the estimate) is used to
-    // decide whether to render above or below the input.
-    this.repositionDropdown();
-
-    // Bring the highlighted (selected) option into view. Without this a
-    // mid-list selection (e.g. "Thailand") reopens with no visible highlight
-    // because the highlighted row is scrolled out of the results viewport.
-    this.scrollToHighlighted();
-
-    // Focus search input
+  /** Focus the search input. */
+  private focusSearch(): void {
     setTimeout(() => {
       this.searchInputEl.focus();
       this.searchInputEl.select();
@@ -471,11 +451,22 @@ export class AutocompleteDropdown {
     // (option copy, selection scan, reducer dispatches).
     if (!this.isOpen) return;
 
+    this.applyCloseState();
+    this.resetFilterState();
+    this.restoreFocusToTrigger();
+  }
+
+  /** Hides the dropdown, flips the trigger's ARIA state, and detaches the
+   *  global listeners that only exist while open. */
+  private applyCloseState(): void {
     this.dispatch({ type: 'close' });
     this.dropdownEl.style.display = 'none';
     this.setTriggerExpanded(false);
     this.detachGlobalListeners();
+  }
 
+  /** Clears the search input and restores the full option list. */
+  private resetFilterState(): void {
     // Clear the search input
     const searchInput = this.dropdownEl.querySelector(
       '.autocomplete-search-input',
@@ -486,7 +477,10 @@ export class AutocompleteDropdown {
 
     // Always reset to all options (don't keep filtered results)
     this.filteredOptions = [...this.options];
+  }
 
+  /** Returns focus to the trigger when it was inside the dropdown. */
+  private restoreFocusToTrigger(): void {
     // If focus is inside the dropdown (search box, clicked row), return it
     // to the trigger so keyboard users keep their place in the tab order —
     // clicking elsewhere leaves focus where the user put it.
