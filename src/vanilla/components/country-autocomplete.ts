@@ -6,13 +6,13 @@
  */
 
 import { AutocompleteDropdown, AutocompleteOption } from './autocomplete-dropdown';
-import { COUNTRIES, getCountryByCode } from '../../data/countries';
+import { COUNTRIES, getCountryByCode, type Country } from '../../data/countries';
 import { resolveCardFormText } from '../../lang/text';
 import type { CardFormTextOverrides } from '../../lang/text';
 
 export interface CountryAutocompleteConfig {
   container: HTMLElement | string;
-  onSelect: (countryCode: string, country: typeof COUNTRIES[0]) => void;
+  onSelect: (countryCode: string, country: Country) => void;
   placeholder?: string;
   searchPlaceholder?: string;
   noResultsText?: string;
@@ -72,7 +72,7 @@ export class CountryAutocomplete {
     return this.autocomplete.getValue();
   }
 
-  public getSelectedCountry(): typeof COUNTRIES[0] | undefined {
+  public getSelectedCountry(): Country | undefined {
     const selected = this.autocomplete.getSelectedOption();
     if (selected) {
       return getCountryByCode(selected.value);

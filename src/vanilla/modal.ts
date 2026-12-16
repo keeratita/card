@@ -27,8 +27,8 @@ export class CardModal {
    *  text overrides the inner form renders with. */
   private readonly text: CardFormText;
   private previousFocus: HTMLElement | null = null;
-  private handleEscape!: (e: KeyboardEvent) => void;
-  private handleFocusTrap!: (e: KeyboardEvent) => void;
+  private escapeListener!: (e: KeyboardEvent) => void;
+  private focusTrapListener!: (e: KeyboardEvent) => void;
   /** Pending close-teardown timer (cancelled by a reopen or destroy). */
   private closeTeardownTimer: number | null = null;
 
@@ -100,8 +100,8 @@ export class CardModal {
       closeBtnEl.addEventListener('click', () => this.closeIfIdle());
     }
 
-    this.handleEscape = this._handleEscape.bind(this);
-    this.handleFocusTrap = this._handleFocusTrap.bind(this);
+    this.escapeListener = this.handleEscape.bind(this);
+    this.focusTrapListener = this.handleFocusTrap.bind(this);
   }
 
   public open(): void {
@@ -124,8 +124,8 @@ export class CardModal {
     }
 
     this.overlayEl.classList.add('active');
-    document.addEventListener('keydown', this.handleEscape);
-    document.addEventListener('keydown', this.handleFocusTrap);
+    document.addEventListener('keydown', this.escapeListener);
+    document.addEventListener('keydown', this.focusTrapListener);
 
     requestAnimationFrame(() => {
       // The close button precedes the form in the DOM — the old
@@ -145,8 +145,8 @@ export class CardModal {
     modalRegistry.delete(this);
 
     // Always remove both listeners when this modal closes
-    document.removeEventListener('keydown', this.handleEscape);
-    document.removeEventListener('keydown', this.handleFocusTrap);
+    document.removeEventListener('keydown', this.escapeListener);
+    document.removeEventListener('keydown', this.focusTrapListener);
 
     // Restore overflow when last modal closes
     if (modalRegistry.size === 0) {
@@ -164,8 +164,8 @@ export class CardModal {
   }
 
   public destroy(): void {
-    document.removeEventListener('keydown', this.handleEscape);
-    document.removeEventListener('keydown', this.handleFocusTrap);
+    document.removeEventListener('keydown', this.escapeListener);
+    document.removeEventListener('keydown', this.focusTrapListener);
 
     this.close();
     // destroy is terminal: cancel the teardown close() just scheduled so
@@ -223,12 +223,12 @@ export class CardModal {
    */
   private detachStaleListenersIfOrphaned(): boolean {
     if (this.overlayEl.isConnected) return false;
-    document.removeEventListener('keydown', this.handleEscape);
-    document.removeEventListener('keydown', this.handleFocusTrap);
+    document.removeEventListener('keydown', this.escapeListener);
+    document.removeEventListener('keydown', this.focusTrapListener);
     return true;
   }
 
-  private _handleEscape(e: KeyboardEvent): void {
+  private handleEscape(e: KeyboardEvent): void {
     if (this.detachStaleListenersIfOrphaned()) return;
     if (e.key === 'Escape') {
       this.closeIfIdle();
@@ -246,10 +246,11 @@ export class CardModal {
     this.close();
   }
 
-  private _handleFocusTrap(e: KeyboardEvent): void {
-    // NOTE: no orphan guard here — open() attaches _handleEscape first, so
-    // on any keydown the escape handler runs first and its guard already
-    // neutralized this listener pair when the overlay left the document.
+  private handleFocusTrap(e: KeyboardEvent): void {
+    // NOTE: no orphan guard here — open() attaches the escape listener
+    // first, so on any keydown the escape handler runs first and its guard
+    // already neutralized this listener pair when the overlay left the
+    // document.
     if (e.key !== 'Tab') return;
 
     // Only enabled elements are real tab stops: the submit button is
