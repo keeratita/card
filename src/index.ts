@@ -36,7 +36,7 @@ export {
   formatCvc,
 } from './core/formatters/card-formatter';
 
-// Additional formatters (documented in docs/react-usage.md)
+// Additional formatters (listed in the README's API reference).
 export {
   formatPhone,
   reformatExpiryDate,

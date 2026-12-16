@@ -278,6 +278,7 @@ Options may supply `customRender(option)` returning HTML for rich rows (use `san
 - **HTTPS enforced.** Tokenization throws on insecure origins, with `localhost`/`127.0.0.1` exempt.
 - **Publishable keys only — enforced.** Everything shipped to the browser is public. The adapter constructors accept only `pk_test_…`/`pk_live_…` (Stripe) and `pkey_test_…`/`pkey_live_…` (Omise) and throw for anything else — secret (`sk_…`, `skey_…`), restricted (`rk_…`), or mistyped keys included.
 - **Sanitized input.** All user input passes through `sanitizeInput`/`escapeHtml` before reaching the DOM.
+- **Private disclosure path.** Report vulnerabilities privately per [SECURITY.md](SECURITY.md) — GitHub private vulnerability reporting, with email as a fallback.
 
 ### Gateway requirements & caveats
 

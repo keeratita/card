@@ -79,7 +79,7 @@
   "bugs": {
     "url": "https://github.com/keeratita/card/issues"
   },
-  "homepage": "https://github.com/keeratita/card#readme",
+  "homepage": "https://keeratita.github.io/card/",
   "license": "MIT",
   "peerDependencies": {
     "@angular/core": ">=21.0.0",
