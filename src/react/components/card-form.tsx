@@ -6,7 +6,7 @@ import {
   Token,
 } from '../../core/domain/card';
 import type { CardFormTextOverrides } from '../../lang/text';
-import { reducedMotionScrollOptions } from '../../vanilla/reduced-motion';
+import { reducedMotionScrollOptions } from '../../shared/reduced-motion';
 import { useCardForm, CardFormValues } from '../useCardForm';
 import { CardFormTextContext } from '../text-context';
 import { CreditCardPreview } from './card-preview';

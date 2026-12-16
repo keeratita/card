@@ -26,7 +26,7 @@ import {
 import {
   prefersReducedMotion,
   reducedMotionScrollOptions,
-} from './reduced-motion';
+} from '../shared/reduced-motion';
 import { escapeHtml } from '../core/security';
 import { CountryAutocomplete } from './components/country-autocomplete';
 

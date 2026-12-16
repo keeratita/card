@@ -14,7 +14,7 @@
  * core in `src/core/form/combobox.ts`. This class is a thin DOM binder.
  */
 
-import { reducedMotionScrollOptions } from '../reduced-motion';
+import { reducedMotionScrollOptions } from '../../shared/reduced-motion';
 import {
   comboboxFilter,
   comboboxReduce,
