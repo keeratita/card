@@ -1,8 +1,10 @@
 import { ADAPTER_TEXT_EN } from '../../lang/en';
+import { currentLocation, isAbortError } from './env';
 
 export function enforceHttps(): void {
-  if (typeof window === 'undefined' || !window.location) return;
-  const { protocol, hostname } = window.location;
+  const location = currentLocation();
+  if (!location) return;
+  const { protocol, hostname } = location;
   if (
     protocol === 'http:' &&
     hostname !== 'localhost' &&
@@ -82,9 +84,7 @@ export async function fetchJsonWithTimeout<T = unknown>(
  * original error is preserved as both `cause` and `raw`.
  */
 export function normalizeNetworkError(error: unknown): NetworkError {
-  // DOMException inherits from Error in modern browsers, so the AbortError
-  // check must come first or timeouts would surface as generic network errors.
-  if (error instanceof DOMException && error.name === 'AbortError') {
+  if (isAbortError(error)) {
     return new NetworkError(
       ADAPTER_TEXT_EN.requestTimeout,
       error,
