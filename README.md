@@ -65,8 +65,6 @@ per-file; what you ship is the entry plus the chunks its imports need.
 
 ## Quick start
 
-### Vanilla — inline form
-
 ```ts
 import { StripeAdapter } from '@keeratita/card';
 import { CardForm } from '@keeratita/card/vanilla';
@@ -74,8 +72,6 @@ import { CardForm } from '@keeratita/card/vanilla';
 const form = new CardForm('#inline-payment-form', {
   adapter: new StripeAdapter({ publicKey: 'pk_test_your_stripe_key' }),
   preset: 'billing', // addressLine1, city, state, postalCode, country
-  cardLabel: 'Visa Platinum',
-  submitButtonText: 'Pay Now',
   onSubmit: async ({ token }) => {
     // Verify on your backend; throw to roll the form back to its previous state.
     const res = await fetch('/api/charge', {
@@ -88,97 +84,14 @@ const form = new CardForm('#inline-payment-form', {
 });
 ```
 
-### Vanilla — checkout modal
+Each binding has a dedicated API guide — full quick starts (inline form, checkout
+modal, headless hook, reactive forms), every export with props and defaults,
+submit-lifecycle contracts, worked text-override and error-taxonomy examples,
+accessibility notes, and pitfalls — verified against the source:
 
-```ts
-import { OmiseAdapter } from '@keeratita/card';
-import { CardModal } from '@keeratita/card/vanilla';
-
-const checkout = new CardModal({
-  adapter: new OmiseAdapter({ publicKey: 'pkey_test_your_omise_key' }),
-  preset: 'us', // postalCode + country
-  onSubmit: async ({ token }) => processPayment(token),
-});
-
-button.addEventListener('click', () => checkout.open());
-```
-
-### React — headless hook
-
-`useCardForm` owns field state, masking, brand detection, flip state and tokenization, so you render whatever markup you want:
-
-```tsx
-import { StripeAdapter } from '@keeratita/card';
-import { useCardForm } from '@keeratita/card/react';
-
-export default function CheckoutForm() {
-  const {
-    values, brand, errors, isTokenizing, isProcessing, paymentError, isFlipped,
-    handleChange, handleBlur, handleCvcFocus, handleCvcBlur, handleSubmit,
-  } = useCardForm({
-    adapter: new StripeAdapter({ publicKey: 'pk_test_stripe_key' }),
-    onSubmit: async ({ token }) => chargeCard(token.id),
-  });
-
-  return (
-    <form onSubmit={handleSubmit}>
-      <div className={`card-inner ${isFlipped ? 'flipped' : ''}`}>
-        <div className='card-number-display'>{values.number || '•••• •••• •••• ••••'}</div>
-        <div className='card-type-label'>{brand.toUpperCase()}</div>
-      </div>
-
-      <input name='number' value={values.number} onChange={handleChange} onBlur={handleBlur} placeholder='Card Number' />
-      {errors.number && <span>{errors.number}</span>}
-
-      <input
-        type='password'
-        name='cvc'
-        value={values.cvc}
-        onChange={handleChange}
-        onFocus={handleCvcFocus}
-        onBlur={(e) => { handleBlur(e); handleCvcBlur(); }}
-        placeholder='CVC'
-      />
-
-      <button type='submit' disabled={isTokenizing || isProcessing}>
-        {isTokenizing ? 'Tokenizing...' : isProcessing ? 'Processing...' : 'Pay'}
-      </button>
-      {paymentError && <div role='alert'>{paymentError}</div>}
-    </form>
-  );
-}
-```
-
-Pre-built React components (`CardForm`, `CreditCardPreview`, `FormField`, `CardNumberInput`, `ExpiryInput`, `CvcInput`, `FormFieldsGroup`, `SubmitButton`, `CountryAutocomplete`) are exported from `@keeratita/card/react`.
-
-### Angular — reactive forms
-
-Targets Angular v21+ and uses signal-based APIs (`input()`/`output()`/`computed()`, `@if`/`@for`, `inject()`, standalone components).
-
-```ts
-import { Component } from '@angular/core';
-import { FormGroup } from '@angular/forms';
-import { createCardFormGroup, CardNumberDirective, CardExpiryDirective, CardCvcDirective } from '@keeratita/card/angular';
-
-@Component({
-  selector: 'app-checkout',
-  standalone: true,
-  imports: [CardNumberDirective, CardExpiryDirective, CardCvcDirective],
-  template: `
-    <form [formGroup]="checkoutForm">
-      <input kgCardNumber formControlName="number" placeholder="•••• •••• •••• ••••" />
-      <input kgCardExpiry formControlName="expiry" placeholder="MM/YY" />
-      <input kgCardCvc type="password" formControlName="cvc" [cardNumber]="number" placeholder="•••" />
-    </form>
-  `,
-})
-export class CheckoutComponent {
-  checkoutForm: FormGroup = createCardFormGroup({ preset: 'us' });
-  get number() { return this.checkoutForm.get('number')?.value ?? ''; }
-}
-```
-
-Individual validators (`creditCardValidator`, `expiryValidator`, `cvcValidator('number')`, `countryValidator`, …) are exported for hand-built form groups.
+- **Vanilla JS** — [docs/vanilla.md](https://github.com/keeratita/card/blob/main/docs/vanilla.md): `CardForm`, `CardModal`, `AutocompleteDropdown`, `CountryAutocomplete`
+- **React** — [docs/react.md](https://github.com/keeratita/card/blob/main/docs/react.md): `useCardForm`, the pre-built component set, `CountryAutocomplete`, success summary
+- **Angular** — [docs/angular.md](https://github.com/keeratita/card/blob/main/docs/angular.md): `createCardFormGroup`, validators, directives, `kg-country-select`, `CardSubmit` service
 
 ## API reference
 
@@ -191,12 +104,12 @@ Individual validators (`creditCardValidator`, `expiryValidator`, `cvcValidator('
 | `fields`           | `OptionalCardField[]` | No       | Explicit list of optional fields to render                         |
 | `cardLabel`        | `string`              | No       | Overrides the gateway text in the preview's top-right              |
 | `submitButtonText` | `string`              | No       | Submit label (default `'Pay Now'`)                                 |
-| `text`             | `CardFormTextOverrides` | No      | Additive copy overrides — any subset of the shipped text, merged over the defaults for every string the form renders |
+| `text`             | `CardFormTextOverrides` | No      | Additive copy overrides for the form's own strings (button, status, live-region copy); optional-field labels/placeholders and per-field validation messages are not overridden — see the binding guides |
 | `submitTimeoutMs`  | `number`                | No       | How long the host `onSubmit` may run before the form treats it as failed and re-enables (default 60000). A hung backend cannot park the form forever |
 | `onSubmit`         | `Function`            | No       | Runs after tokenization; async results are awaited (double-loading) |
 | `onError`          | `Function`            | No       | Fires on validation errors or gateway failures                     |
 
-The same `text` option exists on the React hook (`UseCardFormParams`), the React `CardForm` component, and the Angular `CardSubmitConfig`; the shipped copy is exported as `CARD_FORM_TEXT_EN` from the package root so overrides can be built against it. In React, the resolved copy rides down through `CardFormTextContext`, so library components inside a `CardForm` (or any custom provider) render the overridden strings.
+The same `text` option exists on the React hook (`UseCardFormParams`), the React `CardForm` component, and the Angular `CardSubmitConfig` (plus `CountrySelectComponent`'s `text` input); the shipped copy is exported as `CARD_FORM_TEXT_EN` from the package root so overrides can be built against it — note the `/angular` entry does not re-export it; import from the root. In React, the resolved copy rides down through `CardFormTextContext`, so library components inside a `CardForm` (or any custom provider) render the overridden strings. `submitTimeoutMs` availability differs by surface: vanilla options, the React **hook only** (the React `CardForm` component does not expose it), and the Angular `CardSubmitConfig`. Worked override examples live in each binding guide.
 
 `submitTimeoutMs` is available on all three surfaces too. The host `onSubmit` await is bounded: when your callback outlives the bound, the submit fails with a timeout error on `onError` and the UI re-enables — the token already exists at that point, so make your backend idempotent (or treat the timeout as "verify before retrying").
 
@@ -257,7 +170,7 @@ In Angular, drop in `<kg-country-select controlName="country" [value]="selected"
 
 ## Reusable autocomplete
 
-`AutocompleteDropdown` is the iOS-styled combobox behind the country field, usable for any searchable list.
+`AutocompleteDropdown` is the iOS-styled combobox behind the country field, usable for any searchable list. Full API in the [Vanilla](https://github.com/keeratita/card/blob/main/docs/vanilla.md) guide; the React ([guide](https://github.com/keeratita/card/blob/main/docs/react.md)) and Angular ([guide](https://github.com/keeratita/card/blob/main/docs/angular.md)) equivalents are `CountryAutocomplete` and `kg-country-select`.
 
 ```ts
 import { AutocompleteDropdown, type AutocompleteOption } from '@keeratita/card/vanilla';

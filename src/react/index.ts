@@ -33,6 +33,6 @@ export type { FormFieldProps } from './form-field';
 
 // Text surface: the resolved copy rides down through this context. Custom
 // compositions that mix library components can provide their own resolved
-// text (resolveCardFormText from the root entry) at any level; components
-// outside any provider read the shipped defaults.
+// text (built from the root entry's CARD_FORM_TEXT_EN) at any level;
+// components outside any provider read the shipped defaults.
 export { CardFormTextContext, useCardFormText } from './text-context';
