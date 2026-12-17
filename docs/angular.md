@@ -32,11 +32,17 @@ Or register the file path in `angular.json`:
 
 ```json
 {
-  "projects": { "your-app": {
-    "architect": { "build": { "options": {
-      "styles": ["node_modules/@keeratita/card/dist/vanilla/styles.min.css"]
-    }}}}
-  }}
+  "projects": {
+    "your-app": {
+      "architect": {
+        "build": {
+          "options": {
+            "styles": ["node_modules/@keeratita/card/dist/vanilla/styles.min.css"]
+          }
+        }
+      }
+    }
+  }
 }
 ```
 
@@ -125,7 +131,7 @@ interface UpdateCardFormGroupConfig extends CardFormGroupConfig {
 }
 ```
 
-- **`createCardFormGroup`** builds a `FormGroup` with twelve controls: `number`, `expiry`, `cvc`, `name` (each `required` + its structural validator) and `addressLine1`, `addressLine2`, `city`, `state`, `postalCode`, `country`, `email`, `phone` (all present; `required` only when active — see [Presets](#presets--optional-fields)). It also subscribes to `number.valueChanges` and re-runs the CVC validator, so the CVC length constraint follows the brand as you type; the group status tracks the CVC flip.
+- **`createCardFormGroup`** builds a `FormGroup` with twelve controls: `number`, `expiry`, `cvc`, `name` (each `required` + its structural validator) and `addressLine1`, `addressLine2`, `city`, `state`, `postalCode`, `country`, `email`, `phone` (all present; `required` only when active — see [Presets](#presets--optional-fields)). It also subscribes to `number.valueChanges` and re-runs the CVC validator, so the CVC length constraint follows the brand as you type; the re-validation propagates with `emitEvent: false`, so the group's status follows the CVC control's validity without event-ordering races.
 - **`updateCardFormGroup`** re-applies required/format validators in place when the preset or field list changes. Prefer it over recreating the group: replacing the `FormGroup` reference makes `FormGroupDirective` tear down and rebuild every `formControlName` binding in the same change-detection pass as signal-driven `@if` blocks, which produces "Cannot find control" errors during the transition.
 - **`disposeCardFormGroup`** releases the CVC cross-validation subscription (tracked per group in a `WeakMap`). Call it when you destroy the component that owns the group.
 
