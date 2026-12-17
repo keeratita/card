@@ -366,6 +366,12 @@ export function CountryAutocomplete({
   );
 
   const selectHighlighted = useCallback(() => {
+    // Defensive re-check of the core combobox invariant: `select` is only
+    // dispatched while the highlight sits inside the filtered set, and every
+    // reducer path (open/close/setQuery/move) keeps it in range — so the
+    // false path is unreachable through the public API. The binding cannot
+    // drive it without mocking React internals.
+    /* istanbul ignore else */
     if (highlightedIndex >= 0 && highlightedIndex < filteredCountries.length) {
       handleSelect(filteredCountries[highlightedIndex].code);
     }

@@ -476,6 +476,23 @@ describe('CountryAutocomplete Component', () => {
       expect(mockOnChange).toHaveBeenCalledWith('TH');
     });
 
+    it('dismisses the open list with Enter on the trigger when nothing is highlighted', () => {
+      const { container } = render(
+        <CountryAutocomplete value="" onChange={mockOnChange} />
+      );
+
+      const mainInput = container.querySelector('.country-autocomplete-input') as HTMLInputElement;
+      fireEvent.click(mainInput);
+
+      // Enter on the open trigger with no highlighted row dismisses the list
+      // instead of committing — and the resulting close must not move focus
+      // (restoreFocusToTrigger is false for the trigger target).
+      fireEvent.keyDown(mainInput, { key: 'Enter' });
+
+      expect(document.querySelector('.country-autocomplete-dropdown')).toBeNull();
+      expect(mockOnChange).not.toHaveBeenCalled();
+    });
+
     it('should open dropdown with ArrowDown when closed', () => {
       const { container } = render(
         <CountryAutocomplete value="" onChange={mockOnChange} />
@@ -1093,6 +1110,127 @@ describe('CountryAutocomplete Component', () => {
       const popovers = container.querySelectorAll('[popover]');
       expect(popovers[0].hasAttribute('data-popover-open')).toBe(false);
       expect(popovers[1].contains(open[0])).toBe(true);
+    });
+  });
+
+  // The rows carry their own activation handler for the case where focus
+  // lands directly on an option (programmatic/screen-reader focus), so
+  // Enter/Space must commit on the row itself — not only through the search
+  // input's activedescendant key map.
+  describe('option keyboard activation', () => {
+    function openListAndGetFirstRow() {
+      const { container } = render(
+        <CountryAutocomplete value="" onChange={mockOnChange} />,
+      );
+      const trigger = container.querySelector(
+        '.country-autocomplete-input',
+      ) as HTMLInputElement;
+      fireEvent.click(trigger);
+      const row = document.querySelector('[data-code="AF"]') as HTMLElement;
+      return { trigger, row };
+    }
+
+    it('selects the option with Enter and consumes the key', () => {
+      const { row } = openListAndGetFirstRow();
+
+      // Dispatched natively (cancelable + bubbling) so the assertion reads
+      // defaultPrevented off the real event object, matching the consume
+      // policy tests above.
+      const event = new KeyboardEvent('keydown', {
+        key: 'Enter',
+        bubbles: true,
+        cancelable: true,
+      });
+      act(() => {
+        row.dispatchEvent(event);
+      });
+
+      expect(mockOnChange).toHaveBeenCalledWith('AF');
+      expect(event.defaultPrevented).toBe(true);
+      expect(document.querySelector('.country-autocomplete-dropdown')).toBeNull();
+    });
+
+    it('selects the option with Space', () => {
+      const { row } = openListAndGetFirstRow();
+
+      fireEvent.keyDown(row, { key: ' ' });
+
+      expect(mockOnChange).toHaveBeenCalledWith('AF');
+    });
+
+    it('leaves other keys on an option untouched (no selection, list stays open)', () => {
+      const { row } = openListAndGetFirstRow();
+
+      const event = new KeyboardEvent('keydown', {
+        key: 'a',
+        bubbles: true,
+        cancelable: true,
+      });
+      act(() => {
+        row.dispatchEvent(event);
+      });
+
+      expect(mockOnChange).not.toHaveBeenCalled();
+      expect(event.defaultPrevented).toBe(false);
+      expect(document.querySelector('[data-code="AF"]')).not.toBeNull();
+    });
+  });
+
+  describe('invalid state association', () => {
+    it('links the described error element when the trigger is invalid', () => {
+      const { container } = render(
+        <CountryAutocomplete
+          value=""
+          onChange={mockOnChange}
+          invalid
+          describedBy="country-error"
+        />,
+      );
+
+      const input = container.querySelector(
+        '.country-autocomplete-input',
+      ) as HTMLInputElement;
+      expect(input.getAttribute('aria-invalid')).toBe('true');
+      expect(input.getAttribute('aria-describedby')).toBe('country-error');
+    });
+
+    it('omits aria-describedby when invalid without an error id (no dangling IDREF)', () => {
+      const { container } = render(
+        <CountryAutocomplete value="" onChange={mockOnChange} invalid />,
+      );
+
+      const input = container.querySelector(
+        '.country-autocomplete-input',
+      ) as HTMLInputElement;
+      expect(input.getAttribute('aria-invalid')).toBe('true');
+      expect(input.hasAttribute('aria-describedby')).toBe(false);
+    });
+  });
+
+  describe('external popover open (toggle sync)', () => {
+    it('renders the unpositioned list when the popover opens without a component-driven measurement', () => {
+      const { container } = render(
+        <CountryAutocomplete value="" onChange={mockOnChange} />,
+      );
+      const popover = container.querySelector(
+        '.country-autocomplete-dropdown-container',
+      ) as HTMLElement;
+
+      // A host-driven open (e.g. an external showPopover call) fires toggle
+      // before the component ever measured the trigger: the list must render
+      // in its unpositioned fallback instead of keeping stale geometry or
+      // crashing.
+      const toggle = new Event('toggle');
+      Object.assign(toggle, { newState: 'open' });
+      fireEvent(popover, toggle);
+
+      expect(document.querySelector('.country-autocomplete-dropdown')).not.toBeNull();
+      const list = document.querySelector(
+        '.country-autocomplete-list',
+      ) as HTMLElement;
+      expect(list.style.maxHeight).toBe('');
+      // No placement measured yet: the container carries no fixed geometry.
+      expect(popover.style.position).toBe('');
     });
   });
 });

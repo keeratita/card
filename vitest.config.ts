@@ -13,7 +13,7 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       reporter: ['text', 'json', 'html'],
-      include: ['src/**/*.ts'],
+      include: ['src/**/*.ts', 'src/**/*.tsx'],
       exclude: ['src/**/*.test.ts', 'node_modules/**', 'dist/**'],
       // Ratchet pinned at the suite's level: dropping coverage fails CI
       // instead of silently eroding the 100% claim.

@@ -111,4 +111,31 @@ describe('CvcInput', () => {
     const iosRow = container.querySelector('.ios-input-row');
     expect(iosRow?.classList.contains('invalid')).toBe(false);
   });
+
+  it('should call handleCvcBlur before onBlur when the optional callback is provided', () => {
+    const order: string[] = [];
+    const handleCvcBlur = vi.fn(() => {
+      order.push('handleCvcBlur');
+    });
+    const onBlurOrdered = vi.fn(() => {
+      order.push('onBlur');
+    });
+
+    render(
+      <CvcInput
+        {...defaultProps}
+        onBlur={onBlurOrdered}
+        handleCvcBlur={handleCvcBlur}
+      />
+    );
+
+    const input = screen.getByLabelText(/cvc/i);
+    fireEvent.blur(input);
+
+    expect(handleCvcBlur).toHaveBeenCalledTimes(1);
+    expect(onBlurOrdered).toHaveBeenCalledTimes(1);
+    // The CVC-specific callback fires first so hosts can run CVC bookkeeping
+    // (e.g. flip-the-card restore) before the shared blur handler runs.
+    expect(order).toEqual(['handleCvcBlur', 'onBlur']);
+  });
 });
