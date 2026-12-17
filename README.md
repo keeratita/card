@@ -44,6 +44,25 @@ Every class is plain CSS — override any of them in your own stylesheet to matc
 
 Or theme it properly: the whole sheet is driven by a `--kg-*` token set — override tokens on a scope class (`.kg-theme-light` / `.kg-theme-dark`, or your own) instead of chasing individual rules.
 
+## Bundle size
+
+Measured on the current build (minified; gzip in parentheses):
+
+| Artifact | Size |
+| --- | --- |
+| Root entry (`.`) | 5.8 KB (2.2 KB) |
+| `/vanilla` | 31.8 KB (7.9 KB) |
+| `/react` | 20.9 KB (7.0 KB) |
+| `/angular` (compiled Angular metadata) | 73.1 KB (16.9 KB) |
+| Shared country-data chunk (fetched once) | 31.9 KB (9.5 KB) |
+| Stylesheet (`styles.min.css`) | 32.5 KB (5.5 KB) |
+
+The package declares itself side-effect-free outside the stylesheets and the
+Angular entry, so bundlers tree-shake what you do not import: a consumer that
+pulls two helpers from the root entry ships ~8 KB minified — the 244-country
+dataset and the brand-logo maps are dropped when unused. Entry sizes are
+per-file; what you ship is the entry plus the chunks its imports need.
+
 ## Quick start
 
 ### Vanilla — inline form
